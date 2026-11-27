@@ -53,6 +53,13 @@ extern struct Library *MUIMasterBase;
 //  #define MYDEBUG 1
 #include "debug.h"
 
+/* A MUIA_Frame value: a MUIV_Frame_ number (0..MUIV_Frame_Count-1) or a
+ * spec string (an address above 100, get_intframe). The numbers between
+ * index no frame (frames[] has MUIV_Frame_Count): no frame then. */
+#define AREA_FRAME_VALUE(v) \
+    ((ULONG)(v) - MUIV_Frame_Count <= 100 - MUIV_Frame_Count \
+        ? MUIV_Frame_None : (IPTR)(v))
+
 /****** Area.mui/MUIC_Area ************
 *
 *   NAME
@@ -1336,7 +1343,7 @@ static IPTR Area__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_Frame:
-            data->mad_Frame = tag->ti_Data;
+            data->mad_Frame = AREA_FRAME_VALUE(tag->ti_Data);
             break;
 
         case MUIA_FramePhantomHoriz:
@@ -1611,7 +1618,7 @@ static IPTR Area__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Frame:
             /* this is not documented in MUI but it is possible,
                and needed to suppress frame for external images */
-            data->mad_Frame = tag->ti_Data;
+            data->mad_Frame = AREA_FRAME_VALUE(tag->ti_Data);
             if (muiGlobalInfo(obj)) {
                 area_frame_sizes(obj, data, FALSE);
             }
