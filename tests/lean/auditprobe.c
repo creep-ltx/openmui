@@ -29,6 +29,7 @@
  *   ctxtrap    RMBTRAP over an object with a context menu, pointer moved by the runner (#82)
  *   listclear  a scrolled list with an active row cleared, against an empty one (#87)
  *   winpos     a window with an ID moved; a new application opens it there again (#68)
+ *   dirlist    a Dirlist given its directory while shown, against one made with it (#81)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -906,6 +907,31 @@ static void case_winpos(void)
     winpos_run(0);
 }
 
+/* a Dirlist given its directory while shown, against one made with it
+ * (#81: read quiet, one repaint) */
+static ULONG dirlist_run(int later)
+{
+    Object *app, *win, *dl;
+    ULONG sum;
+    app = app_with_tags(VGroup, Child, (IPTR)(ListviewObject, MUIA_Listview_List,
+        (IPTR)(dl = DirlistObject, InputListFrame,
+            later ? TAG_IGNORE : MUIA_Dirlist_Directory, (IPTR)"SYS:Prefs", End), End),
+        End, &win, MUIA_Window_Height, 150);
+    if (!app) return 0;
+    set(win, MUIA_Window_Open, TRUE);
+    if (later) set(dl, MUIA_Dirlist_Directory, (IPTR)"SYS:Prefs");
+    Delay(5);
+    sum = area_sum(dl);
+    MUI_DisposeObject(app);
+    return sum;
+}
+
+static void case_dirlist(void)
+{
+    ULONG a = dirlist_run(1), b = dirlist_run(0);
+    printf("dirlist: set while shown %s (%08lx %08lx)\n", a == b ? "same" : "DIFFERENT", a, b);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -940,6 +966,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "ctxtrap")) case_ctxtrap();
     else if (!strcmp(c, "listclear")) case_listclear();
     else if (!strcmp(c, "winpos")) case_winpos();
+    else if (!strcmp(c, "dirlist")) case_dirlist();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);

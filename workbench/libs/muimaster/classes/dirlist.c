@@ -299,6 +299,16 @@ static void ReadDirectory(Object *obj, struct Dirlist_DATA *data)
                         MUIV_List_Insert_Bottom);
                 }               /* for(;;) */
 
+                /* a read that failed (not the end of the drawer): the
+                 * status stays Invalid (MUI has no "failed") instead of
+                 * Valid, and no sort */
+                if (!success)
+                {
+                    UnLock(lock);
+                    FreeDosObject(DOS_FIB, fib);
+                    return;
+                }
+
                 /* sorted as MUIA_Dirlist_SortType, SortDirs and
                  * SortHighLow ask (MUIM_List_Compare below), as MUI does:
                  * drawers first, then by name, by default */
@@ -402,6 +412,9 @@ IPTR Dirlist__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 
     if (directory_changed)
     {
+        /* quiet while it is read, as ReRead: one repaint at the end, not
+         * one per entry that widened a column and again for the sort */
+        set(obj, MUIA_List_Quiet, TRUE);
         if (data->status == MUIV_Dirlist_Status_Valid)
         {
             DoMethod(obj, MUIM_List_Clear);
@@ -417,7 +430,7 @@ IPTR Dirlist__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         {
             ReadDirectory(obj, data);
         }
-
+        set(obj, MUIA_List_Quiet, FALSE);
     }
 
     return (msg->MethodID == OM_SET) ? DoSuperMethodA(cl, obj,
