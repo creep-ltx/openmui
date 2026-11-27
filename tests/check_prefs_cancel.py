@@ -42,6 +42,9 @@ class PrefsHarness:
         self.trap(self.symbols['_DoMethod'], self.method)
         self.trap(self.symbols['_snprintf'], self.format_path)
         self.trap(self.symbols['_aslfilerequest'], self.file_request)
+        # Cancel/Revert after a Test put back the ENV file (and BehaveAs)
+        # as they were at the start, byte for byte: DOS, not modelled here
+        self.trap(self.symbols['_restore_env'], self.restore_env)
         self.trap(MASTER - 36, self.dispose)
         self.trap(INTUITION - 648, self.set_attrs)
 
@@ -86,6 +89,10 @@ class PrefsHarness:
         self.mem.w_block(self.arg(0), (template % 'TESTAPP').encode() + b'\0')
         self.cpu.w_reg(0, 0)
 
+    def restore_env(self):
+        # (the name is the program's appname, not set in this harness)
+        self.events.append(('restore',))
+
     def file_request(self):
         self.mem.w_block(self.arg(3), b'RAM:import.prefs\0')
         self.cpu.w_reg(0, 1)
@@ -122,7 +129,8 @@ class PrefsHarness:
         assert self.cpu.r_sp() == STACK, name
 
     def changes(self):
-        return [event for event in self.events if event[0] in ('save', 'reload')]
+        return [event for event in self.events
+                if event[0] in ('save', 'reload', 'restore')]
 
 
 def check(path):
@@ -144,7 +152,7 @@ def check(path):
             h.events.clear()
             h.call(action)
             assert h.value == 10
-            assert h.changes()[0] == ('save', 'ENV:OpenMUI/TESTAPP.prefs', 10)
+            assert h.changes()[0][0] == 'restore'
             assert len(h.changes()) == 2, 'restore once and reload own prefs'
             h.events.clear()
             h.call('main_cancel_pressed')
@@ -166,7 +174,7 @@ def check(path):
         assert created[2] in h.configs, 'Application owns its live configuration'
         h.events.clear()
         h.call('main_cancel_pressed')
-        assert h.changes()[0] == ('save', 'ENV:OpenMUI/TESTAPP.prefs', 10)
+        assert h.changes()[0][0] == 'restore'
 
         for action, paths in (
                 ('main_use_pressed', ['ENV:OpenMUI/TESTAPP.prefs']),

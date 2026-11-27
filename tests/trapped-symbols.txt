@@ -291,6 +291,7 @@ _main_save_pressed
 _main_test_pressed
 _main_use_pressed
 _metaDispatcher
+_restore_env
 _snprintf
 _zmod_area_mui45
 _zmod_load_custom_frame
