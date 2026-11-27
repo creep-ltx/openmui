@@ -1535,13 +1535,17 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
     {
         switch (tag->ti_Tag)
         {
-        case MUIA_List_HScrollerVisibility:
         case MUIA_List_SortColumn:
-        case MUIA_List_Editable:
         case MUIA_List_CompareHook:
         case MUIA_List_ConstructHook:
         case MUIA_List_DestructHook:
         case MUIA_List_DisplayHook:
+            List_SetPlain(data, tag);
+            data->flags &= ~LIST_DIMSVALID;   /* a hook: sizes measured again */
+            break;
+        /* no row size depends on these */
+        case MUIA_List_HScrollerVisibility:
+        case MUIA_List_Editable:
         case MUIA_List_AutoVisible:
         case MUIA_List_ShowDropMarks:
         case MUIA_List_DragSortable:
@@ -1549,7 +1553,6 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Listview_MultiSelect: /* private set */
         case MUIA_Listview_DefClickColumn:
             List_SetPlain(data, tag);
-            data->flags &= ~LIST_DIMSVALID;   /* a hook: sizes measured again */
             break;
         case MUIA_List_Stripes:
             List_SetPlain(data, tag);
@@ -4937,7 +4940,10 @@ static const struct { ULONG id; APTR method; } list_methods[] =
     { MUIM_List_TestPos, (APTR)List__MUIM_TestPos },
     { MUIM_List_Remove, (APTR)List__MUIM_Remove + 1 },
     { MUIM_List_Insert, (APTR)List__MUIM_Insert + 1 },
-    { MUIM_HandleEvent, (APTR)List__MUIM_HandleEvent + 1 },
+    /* no row changes size in an event (a title click sorts, an edit ends
+     * through MUIM_List_Redraw): MUI 3.8 measures 13 rows of 200 after one,
+     * OpenMUI measured all again (tests/lean/auditprobe.c listdims) */
+    { MUIM_HandleEvent, (APTR)List__MUIM_HandleEvent },
     { MUIM_Draw, (APTR)List__MUIM_Draw },
     { MUIM_List_Redraw, (APTR)List__MUIM_Redraw + 1 },
     { MUIM_List_Destruct, (APTR)List__MUIM_Destruct },

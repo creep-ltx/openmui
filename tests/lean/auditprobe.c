@@ -23,6 +23,7 @@
  *   input      signal input handlers under MUIM_Application_Input and NewInput (#28)
  *   cx         a MUI program in a NewInput loop for Exchange to Hide, Show and Remove (#29, #30)
  *   listscroll a list scrolled up one row against the same drawn whole (#36)
+ *   listdims   rows a relayout measures, before and after one event the list handled (#76)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -711,6 +712,44 @@ static void case_listscroll(void)
     printf("listscroll: scrolled up one row %s (%08lx %08lx)\n", a == b ? "same" : "DIFFERENT", a, b);
 }
 
+/* a 200-row list with a counting display hook: how many rows a window
+ * relayout measures, without and after one event the list handled (#76) */
+static LONG count_calls;
+static LONG count_func(struct Hook *h, char **array, char *entry)
+{
+    count_calls++;
+    array[0] = entry ? entry : (char *)"Title";
+    return 0;
+}
+static struct Hook count_hook = { {NULL, NULL}, (HOOKFUNC)HookEntry, (HOOKFUNC)count_func, NULL };
+
+static void case_listdims(void)
+{
+    Object *app, *win, *list, *grp;
+    static const char *many[201];
+    static char names[200][12];
+    struct IntuiMessage im;
+    int i;
+    for (i = 0; i < 200; i++) { sprintf(names[i], "Row %d", i); many[i] = names[i]; }
+    many[200] = NULL;
+    app = app_with_tags(grp = VGroup, Child, (IPTR)(ListviewObject, MUIA_Listview_List,
+        (IPTR)(list = ListObject, InputListFrame, MUIA_List_DisplayHook, (IPTR)&count_hook, End), End),
+        End, &win, MUIA_Window_Height, 150);
+    if (!app) return;
+    DoMethod(list, MUIM_List_Insert, (IPTR)many, -1, MUIV_List_Insert_Bottom);
+    set(win, MUIA_Window_Open, TRUE);
+    count_calls = 0;
+    DoMethod(grp, MUIM_Group_InitChange); DoMethod(grp, MUIM_Group_ExitChange);
+    printf("listdims: relayout measures/draws %ld rows\n", (long)count_calls);
+    memset(&im, 0, sizeof(im));
+    im.Class = IDCMP_RAWKEY; im.Code = 0x40 | 0x80;   /* a released key */
+    DoMethod(list, MUIM_HandleEvent, (IPTR)&im, 0);
+    count_calls = 0;
+    DoMethod(grp, MUIM_Group_InitChange); DoMethod(grp, MUIM_Group_ExitChange);
+    printf("listdims: after one event, relayout %ld rows\n", (long)count_calls);
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -739,6 +778,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "input")) case_input();
     else if (!strcmp(c, "cx")) case_cx();
     else if (!strcmp(c, "listscroll")) case_listscroll();
+    else if (!strcmp(c, "listdims")) case_listdims();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
