@@ -270,8 +270,10 @@ AROS_UFH3(ULONG, Popobject_Open_Function,
             WindowContents, (IPTR)data->object,
             data->light ? TAG_MORE : TAG_IGNORE, (IPTR) light_tags, End;
 
+        /* a Window that fails disposes its contents (WindowContents is
+         * one of the children zune_dispose_children frees) */
         if (!data->wnd)
-            return 0;
+            return data->object = NULL, 0;
 
         DoMethod(_app(obj), OM_ADDMEMBER, (IPTR) data->wnd);
 
