@@ -495,8 +495,11 @@ IPTR Pendisplay__OM_GET(struct IClass *cl, Object *obj,
             case PST_MUI:
             case PST_CMAP:
             case PST_SYS:
-                GetRGB32(muiRenderInfo(obj)->mri_Colormap,
-                    data->pen & 0xffff, 1, (ULONG *)&data->rgb);
+                /* a pen is held only between Setup and Cleanup: before,
+                 * there is no render info (and pen -1 is no colour) */
+                if (data->pen != -1)
+                    GetRGB32(muiRenderInfo(obj)->mri_Colormap,
+                        data->pen & 0xffff, 1, (ULONG *)&data->rgb);
                 break;
             case PST_RGB:
                 data->rgb = intpenspec.p_rgb;
