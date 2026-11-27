@@ -168,6 +168,27 @@ AROS_UFH3S(IPTR, key_edit_hook,
     return TRUE;
     AROS_USERFUNC_EXIT
 }
+/* A key (or click) captured into the setting: its two text buffers off
+ * the dispatcher's frame, which every method of the object paid
+ * (1288 bytes) */
+static __attribute__((noinline)) IPTR keyadjust_key(Object *obj,
+    struct KeyadjustData *d, struct IntuiMessage *imsg)
+{
+    char key[160];
+    if (!capture_key(imsg, key)) return imsg->Class == IDCMP_RAWKEY ? MUI_EventHandlerRC_Eat : 0;
+    char value[1024]; value[0] = 0;
+    if (d->append && d->multiple)
+    {
+        strlcat(value, (APTR)XGET(d->string, MUIA_String_Contents), sizeof(value));
+        if (*value) strlcat(value, ",", sizeof(value));
+    }
+    if (strlcat(value, key, sizeof(value)) >= sizeof(value))
+    { DisplayBeep(_screen(obj)); return MUI_EventHandlerRC_Eat; }
+    d->append = FALSE;
+    set(obj, MUIA_Keyadjust_Key, value);
+    return MUI_EventHandlerRC_Eat;
+}
+
 BOOPSI_DISPATCHER(IPTR, Keyadjust_Dispatcher, cl, obj, msg)
 {
     struct KeyadjustData *d;
@@ -261,19 +282,7 @@ fail:   CoerceMethod(cl, obj, OM_DISPOSE); return 0;
             }
             if (!d->mouse) return 0;
         }
-        char key[160];
-        if (!capture_key(imsg, key)) return imsg->Class == IDCMP_RAWKEY ? MUI_EventHandlerRC_Eat : 0;
-        char value[1024]; value[0] = 0;
-        if (d->append && d->multiple)
-        {
-            strlcat(value, (APTR)XGET(d->string, MUIA_String_Contents), sizeof(value));
-            if (*value) strlcat(value, ",", sizeof(value));
-        }
-        if (strlcat(value, key, sizeof(value)) >= sizeof(value))
-        { DisplayBeep(_screen(obj)); return MUI_EventHandlerRC_Eat; }
-        d->append = FALSE;
-        set(obj, MUIA_Keyadjust_Key, value);
-        return MUI_EventHandlerRC_Eat;
+        return keyadjust_key(obj, d, imsg);
     }
     case MUIM_Zune_KeyChanged:
         superset(cl, obj, MUIA_Keyadjust_Key, XGET(d->string, MUIA_String_Contents));
