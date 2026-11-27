@@ -7,6 +7,7 @@
  *   radio      RadioObject without MUIA_Radio_Entries: must return NULL (#3)
  *   screen     with a screen mode in the settings, the application's screen is closed (#4)
  *   request40  MUI_Request with 40 labels (answered by keys from outside) (#5)
+ *   popwin     a window with an open Popobject removed and disposed: its popup goes too (#18)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -189,6 +190,50 @@ static void case_request40(void)
     printf("request40: done\n");
 }
 
+static int app_windows(Object *app)
+{
+    struct List *l = NULL;
+    struct Node *n;
+    int k = 0;
+    get(app, MUIA_Application_WindowList, &l);
+    if (!l) return -1;
+    for (n = l->lh_Head; n->ln_Succ; n = n->ln_Succ) k++;
+    return k;
+}
+
+/* a Popobject whose popup was opened, in a window that is removed and
+ * disposed while the application lives: the popup window must go too (#18) */
+static void case_popwin(void)
+{
+    Object *app, *win, *w2, *pop;
+    app = app_with(VGroup, Child, (IPTR)SimpleButton((IPTR)"Main"), End, &win);
+    if (!app) { printf("popwin: no application\n"); return; }
+    w2 = WindowObject, MUIA_Window_Title, (IPTR)"PopWin",
+        WindowContents, (IPTR)(VGroup,
+            Child, (IPTR)(pop = PopobjectObject,
+                MUIA_Popstring_String, (IPTR)(StringObject, StringFrame, End),
+                MUIA_Popstring_Button, (IPTR)PopButton(MUII_PopUp),
+                MUIA_Popobject_Object, (IPTR)(ListviewObject,
+                    MUIA_Listview_List, (IPTR)(ListObject, InputListFrame, End), End),
+                End),
+            End), End;
+    if (!w2) { printf("popwin: no window\n"); MUI_DisposeObject(app); return; }
+    DoMethod(app, OM_ADDMEMBER, (IPTR)w2);
+    printf("popwin: windows %d\n", app_windows(app));
+    set(win, MUIA_Window_Open, TRUE);
+    set(w2, MUIA_Window_Open, TRUE);
+    DoMethod(pop, MUIM_Popstring_Open);
+    Delay(20);
+    printf("popwin: popup opened, windows %d\n", app_windows(app));
+    set(w2, MUIA_Window_Open, FALSE);
+    DoMethod(app, OM_REMMEMBER, (IPTR)w2);
+    MUI_DisposeObject(w2);
+    printf("popwin: window disposed, windows %d\n", app_windows(app));
+    Delay(20);
+    MUI_DisposeObject(app);
+    printf("popwin: done\n");
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -201,6 +246,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "gauge")) case_gauge();
     else if (!strcmp(c, "gauge2")) case_gauge2();
     else if (!strcmp(c, "screen")) case_screen();
+    else if (!strcmp(c, "popwin")) case_popwin();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
