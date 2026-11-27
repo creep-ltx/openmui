@@ -719,15 +719,18 @@ struct BitMapNode *CreateBitMapNodeA(struct TagItem *tagList)
             bmn = NULL;
         }
 
-        if (bmn && sourcealpha)
+        /* See notes in BltBitMapNode: the ARGB copy is drawn only on a
+         * true-colour screen, and only CyberGraphX can read one (a plain
+         * AGA machine has no CyberGfxBase: no copy, no read through it) */
+        if (bmn && sourcealpha && CyberGfxBase
+            && GetBitMapAttr(bmn->bmn_BitMap, BMA_DEPTH) > 8
+            && (bmn->bmn_BitMapBuffer =
+                AllocVec(bmn->bmn_Width * bmn->bmn_Height * sizeof(ULONG),
+                MEMF_ANY)))
         {
-            /* See notes in BltBitMapNode */
             struct RastPort temp_rp;
             InitRastPort(&temp_rp);
             temp_rp.BitMap = bmn->bmn_BitMap;
-            bmn->bmn_BitMapBuffer =
-                AllocVec(bmn->bmn_Width * bmn->bmn_Height * sizeof(ULONG),
-                MEMF_ANY);
             ReadPixelArray(bmn->bmn_BitMapBuffer, 0, 0,
                 bmn->bmn_Width * sizeof(ULONG), &temp_rp, 0, 0,
                 bmn->bmn_Width, bmn->bmn_Height, RECTFMT_ARGB);
