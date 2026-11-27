@@ -20,6 +20,7 @@
  *   dragclose  a window closed while a drag from it is on, three rounds: memory (#17)
  *   popscreen  a Popscreen opened and closed with its first screen chosen (#19)
  *   round      rounded Button/Text frames from the settings, for a grab (#16, #26)
+ *   input      signal input handlers under MUIM_Application_Input and NewInput (#28)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -598,6 +599,55 @@ static void case_round(void)
     MUI_DisposeObject(app);
 }
 
+/* MUIM_Application_Input (the old loop) and signal input handlers: a
+ * handler on a signal of our own, the signal set or not, Input called;
+ * how often does the handler run (#28) */
+#define IHPROBE_METHOD 0xfec70001UL
+static int ih_calls;
+static ULONG ih_dispatch(struct IClass *cl __asm("a0"), Object *obj __asm("a2"), Msg msg __asm("a1"))
+{
+    if (msg->MethodID == IHPROBE_METHOD) { ih_calls++; return 0; }
+    return DoSuperMethodA(cl, obj, msg);
+}
+
+static void case_input(void)
+{
+    struct MUI_CustomClass *mcc;
+    struct MUI_InputHandlerNode ihn;
+    Object *app, *win, *o;
+    BYTE sig;
+    ULONG sigs;
+    int i;
+
+    if (!(mcc = MUI_CreateCustomClass(NULL, MUIC_Area, NULL, 4, (APTR)ih_dispatch))) return;
+    o = NewObject(mcc->mcc_Class, NULL, TAG_DONE);
+    app = app_with(VGroup, Child, (IPTR)o, Child, (IPTR)SimpleButton((IPTR)"B"), End, &win);
+    if (!app || (sig = AllocSignal(-1)) < 0) { printf("input: setup failed\n"); return; }
+    memset(&ihn, 0, sizeof(ihn));
+    ihn.ihn_Object = o;
+    ihn.ihn_Signals = 1UL << sig;
+    ihn.ihn_Method = IHPROBE_METHOD;
+    DoMethod(app, MUIM_Application_AddInputHandler, (IPTR)&ihn);
+    set(win, MUIA_Window_Open, TRUE);
+    ih_calls = 0;
+    for (i = 0; i < 5; i++) { sigs = 0; DoMethod(app, MUIM_Application_Input, (IPTR)&sigs); }
+    printf("input: Input x5, signal not set: handler ran %d times\n", ih_calls);
+    ih_calls = 0;
+    for (i = 0; i < 5; i++) { SetSignal(1UL << sig, 1UL << sig); sigs = 0; DoMethod(app, MUIM_Application_Input, (IPTR)&sigs); }
+    printf("input: Input x5, signal set before each: handler ran %d times, signal still set %d\n",
+        ih_calls, (SetSignal(0, 0) & (1UL << sig)) != 0);
+    ih_calls = 0;
+    for (i = 0; i < 5; i++) { sigs = 0; DoMethod(app, MUIM_Application_NewInput, (IPTR)&sigs); }
+    printf("input: NewInput x5 with 0: handler ran %d times\n", ih_calls);
+    ih_calls = 0;
+    for (i = 0; i < 5; i++) { sigs = 1UL << sig; DoMethod(app, MUIM_Application_NewInput, (IPTR)&sigs); }
+    printf("input: NewInput x5 with its signal: handler ran %d times\n", ih_calls);
+    DoMethod(app, MUIM_Application_RemInputHandler, (IPTR)&ihn);
+    MUI_DisposeObject(app);
+    FreeSignal(sig);
+    MUI_DeleteCustomClass(mcc);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -623,6 +673,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "dragclose")) case_dragclose();
     else if (!strcmp(c, "popscreen")) case_popscreen();
     else if (!strcmp(c, "round")) case_round();
+    else if (!strcmp(c, "input")) case_input();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
