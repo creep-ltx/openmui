@@ -165,39 +165,25 @@ BOOL zune_gradientspec_setup(struct MUI_ImageSpec_intern *spec,
 
     if (!(mri->mri_Flags & MUIMRI_TRUECOLOR))
     {
+        /* the start colour's pen only: a palette screen draws a
+         * gradient in that one colour (modules.c, imspec_gradientdraw.c);
+         * an end pen as well took a palette entry nothing drew with */
         ULONG *rgbptr = spec->u.gradient.start_rgb;
-        ULONG *penptr = &spec->u.gradient.start_pen;
-        BOOL *flagptr = &spec->u.gradient.start_pen_is_allocated;
-        LONG pen, i;
+        ULONG r = rgbptr[0] * 0x01010101;
+        ULONG g = rgbptr[1] * 0x01010101;
+        ULONG b = rgbptr[2] * 0x01010101;
+        LONG pen;
 
         struct TagItem obp_tags[] = {
             {OBP_FailIfBad, FALSE},
             {TAG_DONE}
         };
 
-        for (i = 0; i < 2; i++)
-        {
-            ULONG r = rgbptr[0] * 0x01010101;
-            ULONG g = rgbptr[1] * 0x01010101;
-            ULONG b = rgbptr[2] * 0x01010101;
-
-            pen = ObtainBestPenA(mri->mri_Colormap, r, g, b, obp_tags);
-
-            if (pen == -1)
-            {
-                *flagptr = FALSE;
-                *penptr = FindColor(mri->mri_Colormap, r, g, b, -1);
-            }
-            else
-            {
-                *flagptr = TRUE;
-                *penptr = pen;
-            }
-
-            rgbptr = spec->u.gradient.end_rgb;
-            penptr = &spec->u.gradient.end_pen;
-            flagptr = &spec->u.gradient.end_pen_is_allocated;
-        }
+        pen = ObtainBestPenA(mri->mri_Colormap, r, g, b, obp_tags);
+        spec->u.gradient.start_pen_is_allocated = pen != -1;
+        spec->u.gradient.start_pen = pen != -1 ? (ULONG)pen
+            : FindColor(mri->mri_Colormap, r, g, b, -1);
+        spec->u.gradient.end_pen_is_allocated = FALSE;
 
     }
     else
