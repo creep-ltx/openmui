@@ -69,9 +69,8 @@ extern struct Library *MUIMasterBase;
 /*
  * Clear list, enumerate public-screen node names under list lock, unlock
  * and select first case-insensitive String match or first entry for empty
- * unmatched string. Return TRUE even on insertion failure. Names remain
- * borrowed after unlock; requires non-NULL readable string and stable nodes
- * during later use.
+ * unmatched string. Return TRUE even on insertion failure. The list keeps
+ * copies of the names; requires a non-NULL readable string.
  */
 LONG PopscreenStrObjFunc(struct Hook *hook, Object *popup, Object *str)
 {
@@ -137,7 +136,7 @@ void PopscreenObjStrFunc(struct Hook *hook, Object *popup, Object *str)
  * Construct List/Listview popup, install embedded conversion hooks and
  * double-click Close(TRUE) notification; return superclass object or NULL.
  * Requires inherited button/string. Preserve child arrangement and follow
- * Popobject window ownership; no list string-copy hooks are installed.
+ * Popobject window ownership; the list copies its strings.
  */
 IPTR Popscreen__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 {
@@ -148,6 +147,10 @@ IPTR Popscreen__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         MUIA_Popobject_Object, (IPTR) (lv = (Object *) ListviewObject,
             MUIA_Listview_List, (IPTR) (list = (Object *) ListObject,
                 InputListFrame,
+                /* copies: a screen's name is Intuition's, and the screen
+                 * may close while the popup shows it */
+                MUIA_List_ConstructHook, MUIV_List_ConstructHook_String,
+                MUIA_List_DestructHook, MUIV_List_DestructHook_String,
                 End),
             End),
         TAG_MORE, (IPTR) msg->ops_AttrList);
