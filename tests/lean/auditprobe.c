@@ -25,6 +25,7 @@
  *   listscroll a list scrolled up one row against the same drawn whole (#36)
  *   listdims   rows a relayout measures, before and after one event the list handled (#76)
  *   numwidth   Slider and Numericbutton widths for five ranges, open time (#40, #77)
+ *   menucheck  a menu check item set to its own state 2000 times: time (#78)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -779,6 +780,34 @@ static void case_numwidth(void)
     MUI_DisposeObject(app);
 }
 
+/* a window with a menu strip; a check item set to the state it already
+ * has, 2000 times: how long (#78) */
+static void case_menucheck(void)
+{
+    Object *app, *win, *item;
+    struct DateStamp a, b;
+    int i;
+    app = ApplicationObject, MUIA_Application_Title, (IPTR)"AuditProbe",
+        MUIA_Application_Base, (IPTR)"AUDITPROBE",
+        MUIA_Application_Menustrip, (IPTR)(MenustripObject,
+            Child, (IPTR)(MenuObject, MUIA_Menu_Title, (IPTR)"Project",
+                Child, (IPTR)(item = MenuitemObject, MUIA_Menuitem_Title, (IPTR)"Check",
+                    MUIA_Menuitem_Checkit, TRUE, MUIA_Menuitem_Checked, TRUE, End),
+                Child, (IPTR)(MenuitemObject, MUIA_Menuitem_Title, (IPTR)"Other", End),
+                End), End),
+        SubWindow, (IPTR)(win = WindowObject, MUIA_Window_Title, (IPTR)"AuditProbe",
+            WindowContents, (IPTR)(VGroup, Child, (IPTR)SimpleButton((IPTR)"B"), End), End), End;
+    if (!app) { printf("menucheck: no application\n"); return; }
+    set(win, MUIA_Window_Open, TRUE);
+    DateStamp(&a);
+    for (i = 0; i < 2000; i++)
+        set(item, MUIA_Menuitem_Checked, TRUE);
+    DateStamp(&b);
+    printf("menucheck: 2000 unchanged sets took %ld ticks\n",
+        (long)((b.ds_Minute - a.ds_Minute) * 3000 + b.ds_Tick - a.ds_Tick));
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -809,6 +838,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "listscroll")) case_listscroll();
     else if (!strcmp(c, "listdims")) case_listdims();
     else if (!strcmp(c, "numwidth")) case_numwidth();
+    else if (!strcmp(c, "menucheck")) case_menucheck();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
