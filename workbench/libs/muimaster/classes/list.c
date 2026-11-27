@@ -2870,8 +2870,9 @@ IPTR List__MUIM_Clear(struct IClass *cl, Object *obj,
 /* Show a changed row (pos), or every row (pos < 0): now, or, while the
  * list is quiet, when it stops being (what MUIM_List_Redraw does: the row
  * marked, a pending full redraw kept, LIST_CHANGED for Quiet FALSE). */
-static __attribute__((noinline)) void List_ShowChange(Object *obj,
-    struct MUI_ListData *data, LONG pos)
+static __attribute__((noinline)) void List_ShowChange(
+    Object *obj __asm("a0"), struct MUI_ListData *data __asm("a1"),
+    LONG pos __asm("d0"))
 {
     if (data->flags & LIST_QUIET)
     {
