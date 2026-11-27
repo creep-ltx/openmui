@@ -140,18 +140,23 @@ void PopscreenObjStrFunc(struct Hook *hook, Object *popup, Object *str)
  */
 IPTR Popscreen__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 {
+    /* the list copies its strings: a screen's name is Intuition's, and the
+     * screen may close while the popup shows it (a constant tag list: no
+     * room on the frame for them) */
+    static const struct TagItem list_tags[] =
+    {
+        { MUIA_Frame, MUIV_Frame_InputList },
+        { MUIA_List_ConstructHook, (IPTR) MUIV_List_ConstructHook_String },
+        { MUIA_List_DestructHook, (IPTR) MUIV_List_DestructHook_String },
+        { TAG_DONE, 0 }
+    };
     Object *lv, *list;
 
     obj = (Object *) DoSuperNewTags
         (cl, obj, NULL,
         MUIA_Popobject_Object, (IPTR) (lv = (Object *) ListviewObject,
-            MUIA_Listview_List, (IPTR) (list = (Object *) ListObject,
-                InputListFrame,
-                /* copies: a screen's name is Intuition's, and the screen
-                 * may close while the popup shows it */
-                MUIA_List_ConstructHook, MUIV_List_ConstructHook_String,
-                MUIA_List_DestructHook, MUIV_List_DestructHook_String,
-                End),
+            MUIA_Listview_List, (IPTR) (list = (Object *)
+                MUI_NewObjectA(MUIC_List, (struct TagItem *) list_tags)),
             End),
         TAG_MORE, (IPTR) msg->ops_AttrList);
 

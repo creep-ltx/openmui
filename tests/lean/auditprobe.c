@@ -18,6 +18,7 @@
  *   dtpic      a Dtpic with state images: chip RAM while shown (#15, #95)
  *   frame0     rounded frame specs with width 0 (#16)
  *   dragclose  a window closed while a drag from it is on, three rounds: memory (#17)
+ *   popscreen  a Popscreen opened and closed with its first screen chosen (#19)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -563,6 +564,24 @@ static void case_dragclose(void)
     MUI_DisposeObject(app);
 }
 
+/* a Popscreen opened and closed (#19: its list copies the names) */
+static void case_popscreen(void)
+{
+    Object *app, *win, *ps, *str;
+    STRPTR text = NULL;
+    app = app_with(VGroup, Child, (IPTR)(ps = MUI_NewObject("Popscreen.mui",
+        MUIA_Popstring_String, (IPTR)(str = StringObject, StringFrame, End),
+        MUIA_Popstring_Button, (IPTR)PopButton(MUII_PopUp), TAG_DONE)), End, &win);
+    if (!app) { printf("popscreen: no application\n"); return; }
+    set(win, MUIA_Window_Open, TRUE);
+    DoMethod(ps, MUIM_Popstring_Open);
+    Delay(25);
+    DoMethod(ps, MUIM_Popstring_Close, TRUE);
+    get(str, MUIA_String_Contents, &text);
+    printf("popscreen: chosen \"%s\"\n", text ? (char *)text : "(none)");
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -586,6 +605,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "dtpic")) case_dtpic();
     else if (!strcmp(c, "frame0")) case_frame0();
     else if (!strcmp(c, "dragclose")) case_dragclose();
+    else if (!strcmp(c, "popscreen")) case_popscreen();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
