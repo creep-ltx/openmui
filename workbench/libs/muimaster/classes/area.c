@@ -1761,7 +1761,10 @@ static IPTR Area__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             /* events forwarded to Area need the live block (Setup makes
              * it for an object that has a menu then) */
             if (tag->ti_Data && (_flags(obj) & MADF_SETUP))
+            {
                 zune_area_live(obj, cl);
+                zune_window_ctxmenus(_win(obj));
+            }
             break;
 
 
@@ -3359,6 +3362,8 @@ static IPTR Area__MUIM_Setup(struct IClass *cl, Object *obj,
     }
 
     if (data->mad_InputMode != MUIV_InputMode_None || AREA_CONTEXTMENU(data)) {
+        if (AREA_CONTEXTMENU(data))
+            zune_window_ctxmenus(_win(obj));
         data->mad_Live->ehn.ehn_Events = IDCMP_MOUSEBUTTONS;
         DoMethod(_win(obj), MUIM_Window_AddEventHandler, (IPTR)&data->mad_Live->ehn);
     }

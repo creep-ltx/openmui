@@ -1236,6 +1236,9 @@ struct MUI_WindowData
                                          * around the program's root */
 #define MUIWF_WRAPBORDERS       (1<<21) /* and its scrollbars are in the
                                          * window's border */
+#define MUIWF_CTXMENUS          (1<<22) /* an object with a context menu
+                                         * was set up since the window's
+                                         * last Setup (Area tells) */
 
 /* Bubble help delays in IntuiTicks (1/10 s), from the settings as on
  * MUI 3.8 (2.0 s and 0.3 s by default); Zune used fixed 1.0 and 0.3 s */
@@ -1739,6 +1742,13 @@ static void RemoveEventHandler(struct MUI_WindowData *data,
  * place is the same), with one walk for the IDCMP mask instead of two,
  * no list search and no dispatch. A button's press and its release each
  * change its handler's events (opbench "button click"). */
+/* Area: an object with a context menu is set up in window (mouse moves
+ * then look for the object under the pointer, RMBTRAP) */
+void zune_window_ctxmenus(Object *window __asm("a0"))
+{
+    muiWindowData(window)->wd_Flags |= MUIWF_CTXMENUS;
+}
+
 void zune_window_handler_events(Object *window,
     struct MUI_EventHandlerNode *ehn, ULONG events)
 {
@@ -3636,7 +3646,10 @@ static void HandleInputEvent(Object *win, struct MUI_WindowData *data,
         if (!UpdatePointer(win, data, event->MouseX, event->MouseY, &cursor))
             goto finished;
 
-        if (ObjectUnderPointer(data, data->wd_RootObject,
+        /* the walk only in a window with context menus: most have none,
+         * and it is an OM_GET per level at every mouse move */
+        if ((data->wd_Flags & MUIWF_CTXMENUS)
+            && ObjectUnderPointer(data, data->wd_RootObject,
                 event->MouseX, event->MouseY, ContextMenuUnderPointerCheck))
         {
             AROS_ATOMIC_OR(iWin->Flags, WFLG_RMBTRAP);
@@ -5180,7 +5193,9 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
         return FALSE;
     }
 
-    /* I got display info, so calculate your display dependant data */
+    /* I got display info, so calculate your display dependant data
+     * (objects with a context menu say so again: zune_window_ctxmenus) */
+    data->wd_Flags &= ~MUIWF_CTXMENUS;
     if (!DoSetupMethod(data->wd_RootObject, &data->wd_RenderInfo))
     {
         WindowUnsetup(obj, data, 1);

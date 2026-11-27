@@ -26,6 +26,7 @@
  *   listdims   rows a relayout measures, before and after one event the list handled (#76)
  *   numwidth   Slider and Numericbutton widths for five ranges, open time (#40, #77)
  *   menucheck  a menu check item set to its own state 2000 times: time (#78)
+ *   ctxtrap    RMBTRAP over an object with a context menu, pointer moved by the runner (#82)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -808,6 +809,43 @@ static void case_menucheck(void)
     MUI_DisposeObject(app);
 }
 
+/* RMBTRAP follows the pointer over an object with a context menu: the
+ * object's centre is printed, the runner moves the pointer there and away;
+ * the window's RMBTRAP is printed each second for 6 s (#82) */
+static void case_ctxtrap(void)
+{
+    Object *app, *win, *txt, *strip;
+    struct Window *w = NULL;
+    ULONG sigs = 0;
+    int t;
+    strip = MenustripObject, Child, (IPTR)(MenuObject, MUIA_Menu_Title, (IPTR)"Ctx",
+        Child, (IPTR)(MenuitemObject, MUIA_Menuitem_Title, (IPTR)"Item", End), End), End;
+    /* a menu strip of its own: without one the window traps the right
+     * button anyway */
+    app = ApplicationObject, MUIA_Application_Title, (IPTR)"AuditProbe",
+        MUIA_Application_Base, (IPTR)"AUDITPROBE",
+        MUIA_Application_Menustrip, (IPTR)(MenustripObject,
+            Child, (IPTR)(MenuObject, MUIA_Menu_Title, (IPTR)"Project",
+                Child, (IPTR)(MenuitemObject, MUIA_Menuitem_Title, (IPTR)"Quit", End), End), End),
+        SubWindow, (IPTR)(win = WindowObject, MUIA_Window_Title, (IPTR)"AuditProbe",
+            WindowContents, (IPTR)(VGroup, Child, (IPTR)(txt = TextObject, TextFrame,
+                MUIA_Text_Contents, (IPTR)"Context menu here", MUIA_ContextMenu, (IPTR)strip, End),
+                Child, (IPTR)SimpleButton((IPTR)"Plain button here"), End), End), End;
+    if (!app) { printf("ctxtrap: no application\n"); return; }
+    set(win, MUIA_Window_Open, TRUE);
+    get(win, MUIA_Window_Window, &w);
+    printf("ctxtrap: at %d %d\n", w->LeftEdge + (_mleft(txt) + _mright(txt)) / 2,
+        w->TopEdge + (_mtop(txt) + _mbottom(txt)) / 2);
+    fflush(stdout);
+    for (t = 0; t < 60; t++) {
+        DoMethod(app, MUIM_Application_NewInput, (IPTR)&sigs);
+        if (t % 10 == 9) { printf("ctxtrap: RMBTRAP %d\n", (w->Flags & WFLG_RMBTRAP) != 0); fflush(stdout); }
+        Delay(5);
+    }
+    MUI_DisposeObject(app);
+    MUI_DisposeObject(strip);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -839,6 +877,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "listdims")) case_listdims();
     else if (!strcmp(c, "numwidth")) case_numwidth();
     else if (!strcmp(c, "menucheck")) case_menucheck();
+    else if (!strcmp(c, "ctxtrap")) case_ctxtrap();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
