@@ -535,6 +535,12 @@ void deinit_gui(void)
             DisposeObject(main_page_entries[i].group);
         }
 
+        /* Dispose the icons which were created by MUI_Query for extenal classes
+           and xxxclass_get_icon() for internal classes: before the .mcp
+           library closes, the icon may be of a class in it */
+        DisposeObject(main_page_entries[i].mcp_icon);
+        main_page_entries[i].mcp_icon = NULL;
+
         if (main_page_entries[i].mcp_library)
         {
             main_page_entries[i].cl = NULL; /* Prevent MUI_DeleteCustomClass call below */
@@ -555,9 +561,6 @@ void deinit_gui(void)
             MUI_DeleteCustomClass(main_page_entries[i].cl);
             main_page_entries[i].cl = NULL;
         }
-        /* Dispose the icons which were created by MUI_Query for extenal classes
-           and xxxclass_get_icon() for internal classes */
-        DisposeObject(main_page_entries[i].mcp_icon);
     }
 
     if (main_page_group_displayed != main_page_space)
