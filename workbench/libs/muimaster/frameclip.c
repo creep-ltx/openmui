@@ -54,14 +54,23 @@ zune_frame_create_clip_region(int left, int top, int width,
     if (radius * 2 > height)
         radius = height / 2;
 
-    /* Add main rectangular area (excluding corner areas) */
+    /* Add main rectangular area (excluding corner areas): the bands
+     * above and below the corners whenever there are corners (with the
+     * radius at half the height the middle is empty, and without them the
+     * inside was the corner pixels alone) */
 
-    /* Top rectangle (above corners) */
-    if (radius < height / 2) {
+    if (radius > 0) {
+        /* Top rectangle (above corners) */
         rect.MinX = left + radius;
         rect.MinY = top;
         rect.MaxX = left + width - radius - 1;
         rect.MaxY = top + radius - 1;
+        if (rect.MinX <= rect.MaxX && rect.MinY <= rect.MaxY)
+            OrRectRegion(region, &rect);
+
+        /* Bottom rectangle (below corners) */
+        rect.MinY = top + height - radius;
+        rect.MaxY = top + height - 1;
         if (rect.MinX <= rect.MaxX && rect.MinY <= rect.MaxY)
             OrRectRegion(region, &rect);
     }
@@ -74,57 +83,39 @@ zune_frame_create_clip_region(int left, int top, int width,
     if (rect.MinX <= rect.MaxX && rect.MinY <= rect.MaxY)
         OrRectRegion(region, &rect);
 
-    /* Bottom rectangle (below corners) */
-    if (radius < height / 2) {
-        rect.MinX = left + radius;
-        rect.MinY = top + height - radius;
-        rect.MaxX = left + width - radius - 1;
-        rect.MaxY = top + height - 1;
-        if (rect.MinX <= rect.MaxX && rect.MinY <= rect.MaxY)
-            OrRectRegion(region, &rect);
-    }
-
-    /* Add rounded corner pixels using circle algorithm */
+    /* The rounded corners: in each row the pixels inside the circle are
+     * the ones from the first inside one to the corner's inner edge, so
+     * one span per row and corner (it was one region call per pixel). */
     int x, y;
+    /* Use a more conservative threshold to prevent background leaking */
+    int threshold = (radius > 2) ? (radius - 2) * (radius - 2) : 1;
 
-    /* For each corner, calculate which pixels are inside the rounded area */
     for (y = 0; y < radius; y++) {
+        int dy = radius - y - 1;
+
         for (x = 0; x < radius; x++) {
-            /* Check if pixel is inside circle using distance formula */
             int dx = radius - x - 1;
-            int dy = radius - y - 1;
-            /* Use a more conservative threshold to prevent background leaking */
-            int threshold = (radius > 2) ? (radius - 2) * (radius - 2) : 1;
-            if (dx * dx + dy * dy < threshold) {
-                /* Top-left corner */
-                rect.MinX = left + x;
-                rect.MinY = top + y;
-                rect.MaxX = left + x;
-                rect.MaxY = top + y;
-                OrRectRegion(region, &rect);
-
-                /* Top-right corner */
-                rect.MinX = left + width - x - 1;
-                rect.MinY = top + y;
-                rect.MaxX = left + width - x - 1;
-                rect.MaxY = top + y;
-                OrRectRegion(region, &rect);
-
-                /* Bottom-left corner */
-                rect.MinX = left + x;
-                rect.MinY = top + height - y - 1;
-                rect.MaxX = left + x;
-                rect.MaxY = top + height - y - 1;
-                OrRectRegion(region, &rect);
-
-                /* Bottom-right corner */
-                rect.MinX = left + width - x - 1;
-                rect.MinY = top + height - y - 1;
-                rect.MaxX = left + width - x - 1;
-                rect.MaxY = top + height - y - 1;
-                OrRectRegion(region, &rect);
-            }
+            if (dx * dx + dy * dy < threshold)
+                break;
         }
+        if (x == radius)
+            continue;   /* no pixel of this row is inside */
+
+        /* Top-left and top-right corners */
+        rect.MinY = rect.MaxY = top + y;
+        rect.MinX = left + x;
+        rect.MaxX = left + radius - 1;
+        OrRectRegion(region, &rect);
+        rect.MinX = left + width - radius;
+        rect.MaxX = left + width - x - 1;
+        OrRectRegion(region, &rect);
+
+        /* Bottom-left and bottom-right corners */
+        rect.MinY = rect.MaxY = top + height - y - 1;
+        OrRectRegion(region, &rect);
+        rect.MinX = left + x;
+        rect.MaxX = left + radius - 1;
+        OrRectRegion(region, &rect);
     }
 
     return region;

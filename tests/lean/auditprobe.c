@@ -19,6 +19,7 @@
  *   frame0     rounded frame specs with width 0 (#16)
  *   dragclose  a window closed while a drag from it is on, three rounds: memory (#17)
  *   popscreen  a Popscreen opened and closed with its first screen chosen (#19)
+ *   round      rounded Button/Text frames from the settings, for a grab (#16, #26)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -56,9 +57,11 @@ static Object *app_with(Object *contents, Object **win)
 static int open_close(Object *app, Object *win)
 {
     IPTR open = 0;
+    char v[4];
     set(win, MUIA_Window_Open, TRUE);
     get(win, MUIA_Window_Open, &open);
-    Delay(10);
+    /* ENV:auditgrab: 3 s for a grab from outside */
+    Delay(GetVar("auditgrab", v, sizeof(v), 0) > 0 ? 150 : 10);
     set(win, MUIA_Window_Open, FALSE);
     return (int)open;
 }
@@ -582,6 +585,19 @@ static void case_popscreen(void)
     MUI_DisposeObject(app);
 }
 
+/* with rounded Button and Text frames in the settings (ENV:OpenMUI/
+ * global.prefs): a button and a text frame, for a grab (#16, #26) */
+static void case_round(void)
+{
+    Object *app, *win;
+    app = app_with(VGroup, Child, (IPTR)SimpleButton((IPTR)"Rounded button"),
+        Child, (IPTR)(TextObject, TextFrame, MUIA_Background, MUII_FILL,
+            MUIA_Text_Contents, (IPTR)"Text frame, width 0", End), End, &win);
+    if (!app) { printf("round: no application\n"); return; }
+    printf("round: window %s\n", open_close(app, win) ? "opened" : "did not open");
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -606,6 +622,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "frame0")) case_frame0();
     else if (!strcmp(c, "dragclose")) case_dragclose();
     else if (!strcmp(c, "popscreen")) case_popscreen();
+    else if (!strcmp(c, "round")) case_round();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
