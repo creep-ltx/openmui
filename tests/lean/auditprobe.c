@@ -99,6 +99,46 @@ static void case_gauge(void)
     MUI_DisposeObject(g);
 }
 
+static void gauge_get(Object *g, const char *what)
+{
+    IPTR cur = 0;
+    get(g, MUIA_Gauge_Current, &cur);
+    printf("gauge2: %s %ld\n", what, (long)cur);
+}
+
+/* how Current, Divide and Max combine, for MUI 3.8 / MUI 5 to answer */
+static void case_gauge2(void)
+{
+    Object *g;
+    if (!(g = GaugeObject, MUIA_Gauge_Max, 100, MUIA_Gauge_Divide, 10,
+        MUIA_Gauge_Current, 50, End)) return;
+    gauge_get(g, "new Max 100 Divide 10 Current 50:");
+    set(g, MUIA_Gauge_Current, 2000);
+    gauge_get(g, "set Current 2000:");
+    set(g, MUIA_Gauge_Current, 300);
+    gauge_get(g, "set Current 300:");
+    set(g, MUIA_Gauge_InfoText, (IPTR)"y");
+    gauge_get(g, "set InfoText:");
+    set(g, MUIA_Gauge_Divide, 5);
+    gauge_get(g, "set Divide 5:");
+    set(g, MUIA_Gauge_Current, 300);
+    gauge_get(g, "set Current 300 again:");
+    SetAttrs(g, MUIA_Gauge_Current, 400, MUIA_Gauge_Divide, 2, TAG_DONE);
+    gauge_get(g, "set Current 400 then Divide 2:");
+    SetAttrs(g, MUIA_Gauge_Divide, 4, MUIA_Gauge_Current, 200, TAG_DONE);
+    gauge_get(g, "set Divide 4 then Current 200:");
+    set(g, MUIA_Gauge_Max, 10);
+    gauge_get(g, "set Max 10:");
+    MUI_DisposeObject(g);
+    if (!(g = GaugeObject, MUIA_Gauge_Current, 50, MUIA_Gauge_Divide, 10,
+        MUIA_Gauge_Max, 100, End)) return;
+    gauge_get(g, "new Current 50 Divide 10 Max 100:");
+    MUI_DisposeObject(g);
+    if (!(g = GaugeObject, MUIA_Gauge_Divide, 10, MUIA_Gauge_Current, 500, End)) return;
+    gauge_get(g, "new Divide 10 Current 500 (Max default):");
+    MUI_DisposeObject(g);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -109,6 +149,7 @@ int main(int argc, char **argv)
     if (!strcmp(c, "bodychunk")) case_bodychunk();
     else if (!strcmp(c, "radio")) case_radio();
     else if (!strcmp(c, "gauge")) case_gauge();
+    else if (!strcmp(c, "gauge2")) case_gauge2();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
     return 0;
