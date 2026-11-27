@@ -3446,9 +3446,15 @@ static IPTR Area__MUIM_Cleanup(struct IClass *cl, Object *obj,
         if (x && x->hiehn.ehn_Events)
             DoMethod(_win(obj), MUIM_Window_RemEventHandler, (IPTR)&x->hiehn);
 
-        /* Remove the event handler if it has been added */
+        /* Remove the event handler if it has been added, and say so:
+         * mad_Live outlives the Setup, and the next Setup adds the node
+         * only when the input mode or a context menu asks for it, so a
+         * mask left here would remove a node that is in no list */
         if (data->mad_Live->ehn.ehn_Events)
+        {
             DoMethod(_win(obj), MUIM_Window_RemEventHandler, (IPTR)&data->mad_Live->ehn);
+            data->mad_Live->ehn.ehn_Events = 0;
+        }
     }
 
     D(bug("Area cleanup %p active=%p\n", obj,

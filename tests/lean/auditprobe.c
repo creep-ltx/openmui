@@ -11,6 +11,7 @@
  *   cfgwin     opens its settings in the prefs program and quits (the runner saves there) (#7)
  *   listquiet  List Select / Exchange while quiet show the same as without quiet (#8)
  *   listsort   sorted inserts that widen a column or are already in order draw like a fresh list (#9)
+ *   ctxoff     context menu taken away while the window is closed, reopened (#12)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -378,6 +379,29 @@ static void case_listsort(void)
         a == b ? "same" : "DIFFERENT", a, b, c == d ? "same" : "DIFFERENT", c, d);
 }
 
+/* a text with a context menu (its handler added at Setup); the menu taken
+ * away while the window is closed; open and close again, three times:
+ * the handler must not be removed twice (#12) */
+static void case_ctxoff(void)
+{
+    Object *app, *win, *txt, *strip;
+    int i;
+    strip = MenustripObject, Child, (IPTR)(MenuObject, MUIA_Menu_Title, (IPTR)"Ctx",
+        Child, (IPTR)(MenuitemObject, MUIA_Menuitem_Title, (IPTR)"Item", End), End), End;
+    app = app_with(VGroup, Child, (IPTR)(txt = TextObject, MUIA_Text_Contents, (IPTR)"Context",
+        MUIA_ContextMenu, (IPTR)strip, End),
+        Child, (IPTR)SimpleButton((IPTR)"Other"), End, &win);
+    if (!app) { printf("ctxoff: no application\n"); return; }
+    for (i = 0; i < 3; i++) {
+        open_close(app, win);
+        set(txt, MUIA_ContextMenu, i & 1 ? (IPTR)strip : 0);
+    }
+    printf("ctxoff: window opened and closed 3 times\n");
+    MUI_DisposeObject(app);
+    MUI_DisposeObject(strip);
+    printf("ctxoff: done\n");
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -394,6 +418,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "cfgwin")) case_cfgwin();
     else if (!strcmp(c, "listquiet")) case_listquiet();
     else if (!strcmp(c, "listsort")) case_listsort();
+    else if (!strcmp(c, "ctxoff")) case_ctxoff();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
