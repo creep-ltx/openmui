@@ -2998,7 +2998,10 @@ IPTR List__MUIM_Redraw(struct IClass *cl, Object *obj,
         else
             pos = msg->pos;
 
-        if (pos != -1)
+        /* a row that is there: a stale number (after a Remove) or a
+         * negative one other than the special values marked a flag
+         * outside the rows */
+        if (pos >= 0 && pos < data->entries_num)
         {
             data->entries[pos].flags |= ENTRY_RENDER;
             if (!(data->flags & LIST_QUIET))
