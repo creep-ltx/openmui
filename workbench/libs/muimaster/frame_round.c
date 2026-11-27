@@ -450,8 +450,16 @@ static void frame_rounded_draw(const struct ZuneFrameGfx *zf, struct dt_frame_im
     if (width <= radius * 2 + 4 || height <= radius * 2 + 4)
         return; /* Need space for radius plus some margin */
 
-    /* Use the frame width from the frame image struct */
+    /* Use the frame width from the frame image struct: at least one
+     * pixel (a "b" spec can give 0, and RectFill with its bottom above
+     * its top freezes OS 3.1), at most half the frame */
     int frame_width = fi ? fi->frame_width : 1;
+    if (frame_width < 1)
+        frame_width = 1;
+    if (frame_width > width / 2)
+        frame_width = width / 2;
+    if (frame_width > height / 2)
+        frame_width = height / 2;
 
     SetAPen(rp, mri->mri_Pens[light_pen]);
     /* Top edge: from end of left curve to start of right curve */

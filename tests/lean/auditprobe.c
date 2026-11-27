@@ -16,6 +16,7 @@
  *   volumes    a Volumelist shown for 3 s (#11)
  *   cfgswap    OpenMUI only: the application's settings replaced 20 times, memory (#14)
  *   dtpic      a Dtpic with state images: chip RAM while shown (#15, #95)
+ *   frame0     rounded frame specs with width 0 (#16)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -519,6 +520,19 @@ static void case_dtpic(void)
     MUI_DisposeObject(app);
 }
 
+/* a rounded frame spec ("b") with width 0 (#16) */
+static void case_frame0(void)
+{
+    Object *app, *win;
+    app = app_with(VGroup, Child, (IPTR)(TextObject, MUIA_Frame, (IPTR)"b02222",
+        MUIA_Text_Contents, (IPTR)"Rounded, width 0", End),
+        Child, (IPTR)(TextObject, MUIA_Frame, (IPTR)"b022228",
+        MUIA_Text_Contents, (IPTR)"Rounded, radius 8", End), End, &win);
+    if (!app) { printf("frame0: no application\n"); return; }
+    printf("frame0: window %s\n", open_close(app, win) ? "opened" : "did not open");
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -540,6 +554,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "volumes")) case_volumes();
     else if (!strcmp(c, "cfgswap")) case_cfgswap();
     else if (!strcmp(c, "dtpic")) case_dtpic();
+    else if (!strcmp(c, "frame0")) case_frame0();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
