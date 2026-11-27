@@ -4137,8 +4137,8 @@ IPTR Group__MUIM_Layout(struct IClass *cl, Object *obj,
  * group's own path for its children alone (a page switch, a scroll). A
  * page group shows the title group and the active page without ShowMe
  * filtering; others their ShowMe children that did not disappear (a
- * virtual group only those inside its box). Hide hides the title and the
- * active page, or every drawable child. Child results are ignored.
+ * virtual group only those inside its box). Hide hides every drawable
+ * child. Child results are ignored.
  */
 IPTR Group__MUIM_Show(struct IClass *cl, Object *obj,
     struct MUIP_Show *msg)
@@ -4155,13 +4155,15 @@ IPTR Group__MUIM_Show(struct IClass *cl, Object *obj,
         Object *title = group_title(data);
         LONG page = data->active_page + 1;
 
+        /* a child shown already (a page that ShowMe TRUE showed, a
+         * page a Remove moved to the active place) is not shown twice */
         FOR_CHILD(&data->childlist, n, child)
-            if (child == title)
-                DoShowMethod(child);   /* not counted as a page */
-            else if (!--page)
+            if (child == title || !--page)
             {
-                DoShowMethod(child);
-                break;
+                if (!(_flags(child) & MADF_CANDRAW))
+                    DoShowMethod(child);
+                if (child != title)
+                    break;
             }
     }
     else
@@ -4181,24 +4183,13 @@ IPTR Group__MUIM_Hide(struct IClass *cl, Object *obj,
     struct MinNode *n;
     Object *child;
 
-    if (data->flags & GROUP_PAGEMODE)
-    {
-        Object *title = group_title(data);
-        LONG page = data->active_page + 1;
-
-        FOR_CHILD(&data->childlist, n, child)
-            if (child == title)
-                DoHideMethod(child);   /* not counted as a page */
-            else if (!--page)
-            {
-                DoHideMethod(child);
-                break;
-            }
-    }
-    else
-        FOR_CHILD(&data->childlist, n, child)
-            if (_flags(child) & MADF_CANDRAW)
-                DoHideMethod(child);
+    /* every drawable child, pages too: the shown page need not be the
+     * active one (a Remove before it moved the numbers, ShowMe TRUE showed
+     * another), and a page left shown drew over the others and took
+     * clicks */
+    FOR_CHILD(&data->childlist, n, child)
+        if (_flags(child) & MADF_CANDRAW)
+            DoHideMethod(child);
 
     if (msg)
         return DoSuperMethodA(cl, obj, (Msg) msg);

@@ -12,6 +12,7 @@
  *   listquiet  List Select / Exchange while quiet show the same as without quiet (#8)
  *   listsort   sorted inserts that widen a column or are already in order draw like a fresh list (#9)
  *   ctxoff     context menu taken away while the window is closed, reopened (#12)
+ *   pages      page group: ShowMe off/on of an inactive page, a page removed before the active one (#10)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -402,6 +403,59 @@ static void case_ctxoff(void)
     printf("ctxoff: done\n");
 }
 
+/* page groups (#10). what 0: ShowMe FALSE then TRUE on the inactive page 2;
+ * what 1: page 0 removed while page 1 is active (then page index 0 is
+ * what was page 1... as the library numbers it); ref: built that way */
+static ULONG pages_run(int what, int ref)
+{
+    Object *app, *win, *pg, *p0, *p1, *p2;
+    ULONG sum;
+    p0 = TextObject, TextFrame, MUIA_Text_Contents, (IPTR)"Page zero\nzero zero", End;
+    p1 = TextObject, TextFrame, MUIA_Text_Contents, (IPTR)"Page one", End;
+    p2 = VGroup, Child, (IPTR)SimpleButton((IPTR)"Two A"), Child, (IPTR)SimpleButton((IPTR)"Two B"), End;
+    if (ref && what == 1) {
+        MUI_DisposeObject(p0);
+        pg = VGroup, MUIA_Group_PageMode, TRUE, Child, (IPTR)p1, Child, (IPTR)p2, End;
+    } else
+        pg = VGroup, MUIA_Group_PageMode, TRUE, Child, (IPTR)p0, Child, (IPTR)p1, Child, (IPTR)p2, End;
+    app = app_with(VGroup, Child, (IPTR)pg, End, &win);
+    if (!app) return 0;
+    if (what == 1 && !ref) set(pg, MUIA_Group_ActivePage, 1);
+    set(win, MUIA_Window_Open, TRUE);
+    Delay(2);
+    if (!ref && what == 0) {
+        set(p2, MUIA_ShowMe, FALSE);
+        set(p2, MUIA_ShowMe, TRUE);
+    }
+    if (!ref && what == 1) {
+        DoMethod(pg, MUIM_Group_InitChange);
+        DoMethod(pg, OM_REMMEMBER, (IPTR)p0);
+        DoMethod(pg, MUIM_Group_ExitChange);
+        MUI_DisposeObject(p0);
+    }
+    /* a page that is not shown must not draw: ask the hidden ones to */
+    if (!ref && what == 0) { MUI_Redraw(p2, MADF_DRAWOBJECT); }
+    if (!ref && what == 1) { MUI_Redraw(p1, MADF_DRAWOBJECT); }
+    Delay(5);
+    sum = area_sum(pg);
+    {
+        IPTR act = 0;
+        get(pg, MUIA_Group_ActivePage, &act);
+        printf("pages: what %d ref %d active page %ld\n", what, ref, (long)act);
+    }
+    set(win, MUIA_Window_Open, FALSE);
+    MUI_DisposeObject(app);
+    return sum;
+}
+
+static void case_pages(void)
+{
+    ULONG a = pages_run(0, 0), b = pages_run(0, 1);
+    ULONG c = pages_run(1, 0), d = pages_run(1, 1);
+    printf("pages: showme toggle %s (%08lx %08lx), remove before active %s (%08lx %08lx)\n",
+        a == b ? "same" : "DIFFERENT", a, b, c == d ? "same" : "DIFFERENT", c, d);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -419,6 +473,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "listquiet")) case_listquiet();
     else if (!strcmp(c, "listsort")) case_listsort();
     else if (!strcmp(c, "ctxoff")) case_ctxoff();
+    else if (!strcmp(c, "pages")) case_pages();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
