@@ -21,6 +21,7 @@
  *   popscreen  a Popscreen opened and closed with its first screen chosen (#19)
  *   round      rounded Button/Text frames from the settings, for a grab (#16, #26)
  *   input      signal input handlers under MUIM_Application_Input and NewInput (#28)
+ *   cx         a MUI program in a NewInput loop for Exchange to Hide, Show and Remove (#29, #30)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -648,6 +649,36 @@ static void case_input(void)
     MUI_DeleteCustomClass(mcc);
 }
 
+/* commodities Exchange against a MUI program: an ordinary NewInput loop
+ * (Wait on the signals it returns) for 40 s, telling what arrives: the
+ * Quit return id, a Ctrl-C, Iconified changing (#29, #30) */
+static void case_cx(void)
+{
+    Object *app, *win;
+    ULONG sigs = 0, t;
+    IPTR ic = 0, last = 0;
+    LONG id;
+    app = ApplicationObject, MUIA_Application_Title, (IPTR)"CxProbe",
+        MUIA_Application_Base, (IPTR)"CXPROBE", MUIA_Application_Description, (IPTR)"auditprobe cx",
+        SubWindow, (IPTR)(win = WindowObject, MUIA_Window_Title, (IPTR)"CxProbe",
+            WindowContents, (IPTR)(VGroup, Child, (IPTR)SimpleButton((IPTR)"Button"), End), End), End;
+    if (!app) { printf("cx: no application\n"); return; }
+    set(win, MUIA_Window_Open, TRUE);
+    printf("cx: running\n"); fflush(stdout);
+    for (t = 0; t < 400; t++) {
+        id = DoMethod(app, MUIM_Application_NewInput, (IPTR)&sigs);
+        if (id == MUIV_Application_ReturnID_Quit) { printf("cx: Quit return id\n"); break; }
+        get(app, MUIA_Application_Iconified, &ic);
+        if (ic != last) { printf("cx: Iconified %ld\n", (long)ic); fflush(stdout); last = ic; }
+        if (SetSignal(0, 0) & SIGBREAKF_CTRL_C) { printf("cx: Ctrl-C is set\n"); SetSignal(0, SIGBREAKF_CTRL_C); break; }
+        if (sigs) { ULONG got = Wait(sigs | SIGBREAKF_CTRL_C); if (got & SIGBREAKF_CTRL_C) { printf("cx: Ctrl-C\n"); break; } }
+        else Delay(5);
+        if (!sigs) Delay(5);
+    }
+    if (t == 400) printf("cx: nothing ended it\n");
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -674,6 +705,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "popscreen")) case_popscreen();
     else if (!strcmp(c, "round")) case_round();
     else if (!strcmp(c, "input")) case_input();
+    else if (!strcmp(c, "cx")) case_cx();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
