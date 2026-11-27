@@ -13,6 +13,7 @@
  *   listsort   sorted inserts that widen a column or are already in order draw like a fresh list (#9)
  *   ctxoff     context menu taken away while the window is closed, reopened (#12)
  *   pages      page group: ShowMe off/on of an inactive page, a page removed before the active one (#10)
+ *   volumes    a Volumelist shown for 3 s (#11)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -456,6 +457,21 @@ static void case_pages(void)
         a == b ? "same" : "DIFFERENT", a, b, c == d ? "same" : "DIFFERENT", c, d);
 }
 
+/* a Volumelist in a window for 3 s (the runner grabs it) (#11) */
+static void case_volumes(void)
+{
+    Object *app, *win, *vl;
+    IPTR n = 0;
+    app = app_with_tags(VGroup, Child, (IPTR)(ListviewObject, MUIA_Listview_List,
+        (IPTR)(vl = VolumelistObject, InputListFrame, End), End), End, &win, MUIA_Window_Width, 560);
+    if (!app) { printf("volumes: no application\n"); return; }
+    get(vl, MUIA_List_Entries, &n);
+    set(win, MUIA_Window_Open, TRUE);
+    printf("volumes: %ld rows\n", (long)n);
+    Delay(150);
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -474,6 +490,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "listsort")) case_listsort();
     else if (!strcmp(c, "ctxoff")) case_ctxoff();
     else if (!strcmp(c, "pages")) case_pages();
+    else if (!strcmp(c, "volumes")) case_volumes();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
