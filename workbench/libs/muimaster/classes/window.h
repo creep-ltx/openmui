@@ -374,6 +374,8 @@ struct MUI_RenderInfoTail
     struct dt_frame_image *FrameImage[16];
     LONG ActivePen;     /* the settings' colour of the active object
                          * (Navigation page), a MUI_ObtainPen token or -1 */
+    LONG OutlinePen;    /* the settings' rounded frame outline colour, a
+                         * MUI_ObtainPen token or -1 (Halfshadow) */
 };
 
 struct MUI_RenderInfo

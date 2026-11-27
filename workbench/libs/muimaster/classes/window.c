@@ -1428,6 +1428,13 @@ static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI
      * shine, by default: no pen of its own then) */
     mri->mri_Tail->ActivePen = MUI_ObtainPen(mri, (struct MUI_PenSpec *)
         muiGlobalInfo(obj)->mgi_Prefs->active_object_color, 0);
+    /* the rounded frame outline: its own pen, so bevels keep Halfshadow */
+    {
+        CONST_STRPTR outline =
+            muiGlobalInfo(obj)->mgi_Prefs->frame_outline_color;
+        mri->mri_Tail->OutlinePen = outline[0]
+            ? MUI_ObtainPen(mri, (struct MUI_PenSpec *)outline, 0) : -1;
+    }
 }
 
 /* Unlock the render info's public screen if it was locked, forget the
@@ -1586,6 +1593,9 @@ static void CleanupRenderInfoPens(struct MUI_RenderInfo *mri,
     if (mri->mri_Tail->ActivePen != -1)
         MUI_ReleasePen(mri, mri->mri_Tail->ActivePen);
     mri->mri_Tail->ActivePen = -1;
+    if (mri->mri_Tail->OutlinePen != -1)
+        MUI_ReleasePen(mri, mri->mri_Tail->OutlinePen);
+    mri->mri_Tail->OutlinePen = -1;
 }
 
 static void CloseRenderInfoFonts(struct MUI_RenderInfo *mri)

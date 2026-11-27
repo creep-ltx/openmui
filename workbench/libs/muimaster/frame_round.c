@@ -440,7 +440,7 @@ static void fill_corner_connections(struct RastPort *rp, int left, int top,
 
 static void frame_rounded_draw(const struct ZuneFrameGfx *zf, struct dt_frame_image *fi,
                                struct MUI_RenderInfo *mri, int left, int top, int width,
-                               int height, MPen light_pen, MPen dark_pen)
+                               int height, ULONG light_pen, ULONG dark_pen)
 {
     struct RastPort *rp = mri->mri_RastPort;
 
@@ -461,7 +461,7 @@ static void frame_rounded_draw(const struct ZuneFrameGfx *zf, struct dt_frame_im
     if (frame_width > height / 2)
         frame_width = height / 2;
 
-    SetAPen(rp, mri->mri_Pens[light_pen]);
+    SetAPen(rp, light_pen);
     /* Top edge: from end of left curve to start of right curve */
     RectFill(rp, left + radius, top, left + width - radius - 1,
              top + frame_width - 1);
@@ -469,7 +469,7 @@ static void frame_rounded_draw(const struct ZuneFrameGfx *zf, struct dt_frame_im
     RectFill(rp, left, top + radius, left + frame_width - 1,
              top + height - radius - 1);
 
-    SetAPen(rp, mri->mri_Pens[dark_pen]);
+    SetAPen(rp, dark_pen);
     /* Bottom edge: from end of left curve to start of right curve */
     RectFill(rp, left + radius, top + height - frame_width,
              left + width - radius - 1, top + height - 1);
@@ -480,20 +480,20 @@ static void frame_rounded_draw(const struct ZuneFrameGfx *zf, struct dt_frame_im
     if (frame_width < 2) {
         /* Top-left corner: center at (left+radius, top+radius) */
         draw_smooth_corner(rp, left + radius, top + radius, radius,
-                           mri->mri_Pens[light_pen], 2);
+                           light_pen, 2);
 
         /* Top-right corner: center at (left+width-radius-1, top+radius) */
         draw_smooth_corner(rp, left + width - radius - 1, top + radius, radius,
-                           mri->mri_Pens[light_pen], 1);
+                           light_pen, 1);
 
         /* Bottom-left corner: center at (left+radius, top+height-radius-1) */
         draw_smooth_corner(rp, left + radius, top + height - radius - 1, radius,
-                           mri->mri_Pens[dark_pen], 4);
+                           dark_pen, 4);
 
         /* Bottom-right corner: center at (left+width-radius-1, top+height-radius-1)
          */
         draw_smooth_corner(rp, left + width - radius - 1, top + height - radius - 1,
-                           radius, mri->mri_Pens[dark_pen], 8);
+                           radius, dark_pen, 8);
     } else {
         /* Draw solid rounded corners by filling the corner areas pixel by pixel */
         int x, y;
@@ -512,14 +512,14 @@ static void frame_rounded_draw(const struct ZuneFrameGfx *zf, struct dt_frame_im
                 if (distance_sq < outer_radius_sq &&
                         (inner_radius <= 0 || distance_sq >= inner_radius_sq)) {
                     /* Top-left corner */
-                    SetAPen(rp, mri->mri_Pens[light_pen]);
+                    SetAPen(rp, light_pen);
                     WritePixel(rp, left + x, top + y);
 
                     /* Top-right corner - mirror x coordinate */
                     WritePixel(rp, left + width - x - 1, top + y);
 
                     /* Bottom-left corner - mirror y coordinate */
-                    SetAPen(rp, mri->mri_Pens[dark_pen]);
+                    SetAPen(rp, dark_pen);
                     WritePixel(rp, left + x, top + height - y - 1);
 
                     /* Bottom-right corner - mirror both x and y coordinates */
@@ -533,7 +533,16 @@ static void frame_rounded_draw(const struct ZuneFrameGfx *zf, struct dt_frame_im
 
     /* Ensure perfect connections between curves and straight lines */
     fill_corner_connections(rp, left, top, width, height, radius,
-                            mri->mri_Pens[light_pen], mri->mri_Pens[dark_pen]);
+                            light_pen, dark_pen);
+}
+
+/* The outline's pen: the settings' MUICFG_Frame_OutlineColor if set,
+ * else Halfshadow */
+static ULONG rounded_outline_pen(struct MUI_RenderInfo *mri)
+{
+    LONG pen = mri->mri_Tail ? mri->mri_Tail->OutlinePen : -1;
+
+    return pen != -1 ? MUIPEN(pen) : mri->mri_Pens[MPEN_HALFSHADOW];
 }
 
 /**
@@ -543,8 +552,9 @@ static void frame_rounded_up_draw(const struct ZuneFrameGfx *zf, struct dt_frame
                                   struct MUI_RenderInfo *mri, int left, int top, int width,
                                   int height)
 {
-    frame_rounded_draw(zf, fi, mri, left, top, width, height,
-                       MPEN_HALFSHADOW, MPEN_HALFSHADOW);
+    ULONG pen = rounded_outline_pen(mri);
+
+    frame_rounded_draw(zf, fi, mri, left, top, width, height, pen, pen);
 }
 
 /**
@@ -554,8 +564,9 @@ static void frame_rounded_down_draw(const struct ZuneFrameGfx *zf, struct dt_fra
                                     struct MUI_RenderInfo *mri, int left, int top,
                                     int width, int height)
 {
-    frame_rounded_draw(zf, fi, mri, left, top, width, height,
-                       MPEN_HALFSHADOW, MPEN_HALFSHADOW);
+    ULONG pen = rounded_outline_pen(mri);
+
+    frame_rounded_draw(zf, fi, mri, left, top, width, height, pen, pen);
 }
 
 #ifdef ZUNE_FRAMES_MODULE
