@@ -2903,6 +2903,7 @@ static IPTR Application__MUIM_SetUDataOnce(struct IClass *cl, Object *obj,
 *       MUICFG_String_ActiveText, MUICFG_String_Cursor,
 *       MUICFG_String_MarkedBackground, MUICFG_String_MarkedText,
 *       MUICFG_ActiveObject_Color, MUICFG_Pen_Shine .. MUICFG_Pen_Mark,
+*       MUICFG_Frame_OutlineColor,
 *       MUICFG_PublicScreen.
 *
 *   RESULT
@@ -3683,6 +3684,7 @@ static IPTR Application__MUIM_SetConfigItem(struct IClass *cl, Object *obj,
             case MUICFG_Pen_Text:
             case MUICFG_Pen_Fill:
             case MUICFG_Pen_Mark:
+            case MUICFG_Frame_OutlineColor:
             case MUICFG_PublicScreen:
                 {
                     struct List *windows;
