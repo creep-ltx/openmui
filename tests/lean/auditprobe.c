@@ -6,6 +6,7 @@
  *   bodychunk  a 320 x 4 Bodychunk, 8 planes + mask, ByteRun1, in an open window (#2)
  *   radio      RadioObject without MUIA_Radio_Entries: must return NULL (#3)
  *   screen     with a screen mode in the settings, the application's screen is closed (#4)
+ *   request40  MUI_Request with 40 labels (answered by keys from outside) (#5)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -167,6 +168,27 @@ static void case_screen(void)
         (long)(chip - AvailMem(MEMF_CHIP)));
 }
 
+/* MUI_Request with 40 labels: at most 32 buttons, no stack damage (#5);
+ * the runner answers it with keys */
+static void case_request40(void)
+{
+    Object *app, *win;
+    static char labels[64 * 4];
+    char *p = labels, nv[8];
+    LONG r, n = 40;
+    int i;
+    /* ENV:auditn: another number of labels (up to 64) */
+    if (GetVar("auditn", nv, sizeof(nv), 0) > 0) { StrToLong(nv, &n); if (n < 1 || n > 64) n = 40; }
+    for (i = 0; i < n; i++) { if (i) *p++ = '|'; *p++ = 'A' + (i % 26); *p++ = '0' + i / 26; }
+    *p = 0;
+    app = app_with(VGroup, Child, (IPTR)SimpleButton((IPTR)"Button"), End, &win);
+    if (!app) { printf("request40: no application\n"); return; }
+    r = MUI_Request(app, NULL, 0, (char *)"Req40", labels, (char *)"forty buttons", NULL);
+    printf("request40: %ld labels, returned %ld\n", (long)n, (long)r);
+    MUI_DisposeObject(app);
+    printf("request40: done\n");
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -179,6 +201,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "gauge")) case_gauge();
     else if (!strcmp(c, "gauge2")) case_gauge2();
     else if (!strcmp(c, "screen")) case_screen();
+    else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
     return 0;

@@ -124,8 +124,7 @@ static void muiDataStreamFromFormat(CONST_STRPTR format, APTR dataStream,  ULONG
         MUI_Request() supplies positional formatting arguments, not tags.
 
     BUGS
-        The 32-button array has no bounds check. More labels can overwrite
-        memory. A button-construction failure can leave a partial requester.
+        A button-construction failure can leave a partial requester.
         Application return IDs are neither saved nor replayed. IDs from
         1 through the number of constructed buttons plus 1 can terminate
         the requester even if they came from another application action;
@@ -163,7 +162,7 @@ static void muiDataStreamFromFormat(CONST_STRPTR format, APTR dataStream,  ULONG
 
     Object *req_wnd;
     Object *req_group;
-    Object *req_but[32]; /* shouldn't be more than 32 buttons per requester */
+    Object **req_but;
 
 #ifdef __AROS__
     /* Repack IPTR[] to RAWARG */
@@ -267,10 +266,22 @@ static void muiDataStreamFromFormat(CONST_STRPTR format, APTR dataStream,  ULONG
 
     if (req_wnd)
     {
-        char *gadgs = StrDup(gadgets);
+        /* the button pointers and a copy of the labels in one block: one
+         * pointer per label, as many as there are (MUI 3.8 makes 33 and
+         * more; 40 fail there only because the window is too wide) */
+        char *gadgs = NULL;
+        ULONG n = 1, len = 0;
+
+        if (gadgets)
+        {
+            for (; gadgets[len]; len++)
+                if (gadgets[len] == '|')
+                    n++;
+            gadgs = AllocVec(n * sizeof(Object *) + len + 1, MEMF_ANY);
+        }
         if (gadgs)
         {
-            char *current = gadgs;
+            char *current = gadgs + n * sizeof(Object *);
             int active = -1;
             int num_gads = 0;
             IPTR isopen = FALSE;
@@ -278,7 +289,9 @@ static void muiDataStreamFromFormat(CONST_STRPTR format, APTR dataStream,  ULONG
 //            set(app, MUIA_Application_Sleep, TRUE);
             DoMethod(app, OM_ADDMEMBER, (IPTR)req_wnd);
 
-            while(current)
+            req_but = (Object **)gadgs;
+            CopyMem(gadgets, current, len + 1);
+            while (current)
             {
                 char *next = strchr(current,'|');
                 if (next) *next++ = 0;
@@ -295,7 +308,6 @@ static void muiDataStreamFromFormat(CONST_STRPTR format, APTR dataStream,  ULONG
                 current = next;
             }
 
-            FreeVec(gadgs);
             DoMethod(req_group, MUIM_Group_InitChange);
 
             /* MUI 3.8: one button between two pairs of spaces, several
@@ -336,7 +348,8 @@ static void muiDataStreamFromFormat(CONST_STRPTR format, APTR dataStream,  ULONG
                      (IPTR)app, 2, MUIM_Application_ReturnID, 1);
 
             /* now activate that button with a starting "*" */
-            if(active != -1) set(req_wnd, MUIA_Window_ActiveObject, (IPTR) req_but[active]);
+            if (active != -1 && active < num_gads)
+                set(req_wnd, MUIA_Window_ActiveObject, (IPTR) req_but[active]);
 
             /* lets collect the waiting returnIDs now */
             // COLLECT_RETURNIDS;
@@ -375,9 +388,12 @@ static void muiDataStreamFromFormat(CONST_STRPTR format, APTR dataStream,  ULONG
             // REISSUE_RETURNIDS;
 
 //            set(app, MUIA_Application_Sleep, FALSE);
+            /* added above only when the labels could be copied: removing
+             * a window that was never added unlinks a zero node */
+            DoMethod(app, OM_REMMEMBER, (IPTR)req_wnd);
+            FreeVec(gadgs);
         }
 
-        DoMethod(app, OM_REMMEMBER, (IPTR)req_wnd);
         MUI_DisposeObject(req_wnd);
     }
     return result;
