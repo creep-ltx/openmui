@@ -140,6 +140,7 @@ struct Ent
     UBYTE kind;
     char *path;
     char *backup;
+    LONG size;      /* as installed ("SIZE" line), or -1: not written down */
 };
 
 static struct Ent ents[MAXENT];
@@ -473,13 +474,18 @@ static BOOL read_manifest(void)
         else if (len > 4 && !strncmp(line, "NEW ", 4) && nents < MAXENT)
         {
             ents[nents].kind = E_NEW;
+            ents[nents].size = -1;
             ents[nents++].path = dupstr(line + 4, len - 4);
         }
         else if (len > 9 && !strncmp(line, "REPLACED ", 9) && nents < MAXENT)
         {
             ents[nents].kind = E_REPLACED;
+            ents[nents].size = -1;
             ents[nents++].path = dupstr(line + 9, len - 9);
         }
+        else if (len > 5 && !strncmp(line, "SIZE ", 5) && nents
+            && ents[nents - 1].kind != E_DIR)
+            StrToLong((STRPTR)line + 5, &ents[nents - 1].size);
         else if (len > 7 && !strncmp(line, "BACKUP ", 7) && nents
             && ents[nents - 1].kind == E_REPLACED)
             ents[nents - 1].backup = dupstr(line + 7, len - 7);
@@ -814,6 +820,28 @@ static void delete_home_later(void)
     }
 }
 
+/* Has the file at path changed since it was installed (its size is not
+ * the one written down)? A file the user put over OpenMUI's since (a
+ * newer NList.mcc from Aminet) is not OpenMUI's to delete. Records from
+ * before sizes were written down say nothing: FALSE. */
+static BOOL changed_since(struct Ent *e, const char *path)
+{
+    BPTR lock;
+    struct FileInfoBlock *fib;
+    BOOL changed = FALSE;
+
+    if (e->size < 0 || !(lock = Lock((STRPTR)path, ACCESS_READ)))
+        return FALSE;
+    if ((fib = AllocDosObject(DOS_FIB, NULL)))
+    {
+        if (Examine(lock, fib))
+            changed = fib->fib_Size != e->size;
+        FreeDosObject(DOS_FIB, fib);
+    }
+    UnLock(lock);
+    return changed;
+}
+
 static int do_uninstall(BOOL settings, BOOL askfirst)
 {
     char p[PATHLEN], b[PATHLEN];
@@ -841,6 +869,12 @@ static int do_uninstall(BOOL settings, BOOL askfirst)
             parked_name(p, i);
             if (DeleteFile((STRPTR)p))
                 removed++;
+            continue;
+        }
+        if (changed_since(e, e->path))
+        {
+            say1(MSG_CHANGED_KEPT, e->path);
+            kept++;
             continue;
         }
         if (DeleteFile((STRPTR)e->path))

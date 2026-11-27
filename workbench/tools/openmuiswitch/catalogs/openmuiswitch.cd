@@ -115,3 +115,5 @@ Kept %s: OpenMUI's drawer has a file of that name.\n
 MSG_OLD_MOVED (//)
 Moved to OpenMUI's drawers: %s\n
 ;
+MSG_CHANGED_KEPT (//)
+Kept %s: it has changed since OpenMUI installed it.\n
