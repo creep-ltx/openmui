@@ -266,9 +266,14 @@ IPTR Imagedisplay__OM_SET(struct IClass *cl, Object *obj,
         switch (tag->ti_Tag)
         {
         case MUIA_Imagedisplay_Spec:
-            if (data->spec)
-                zune_image_spec_free(data->spec);
+        {
+            /* the copy first: the new spec may be the old one's own text
+             * (a get of MUIA_Imagedisplay_Spec set back) */
+            STRPTR old = data->spec;
+
             data->spec = zune_image_spec_duplicate(tag->ti_Data);
+            if (old)
+                zune_image_spec_free(old);
 
             if (_flags(obj) & MADF_CANDRAW)
                 zune_imspec_hide(data->img);
@@ -286,6 +291,7 @@ IPTR Imagedisplay__OM_SET(struct IClass *cl, Object *obj,
 
             MUI_Redraw(obj, MADF_DRAWOBJECT);
             break;
+        }
         }
     }
 
@@ -342,8 +348,12 @@ IPTR Imagedisplay__MUIM_Cleanup(struct IClass *cl, Object *obj,
 {
     struct Imagedisplay_DATA *data = INST_DATA(cl, obj);
 
-    if (data->spec)
-        zune_imspec_cleanup(data->img);
+    /* also with no spec (its copy failed after a set): the image set up
+     * before is still there; none left behind for the next cleanup */
+    struct MUI_ImageSpec_intern *img = data->img;
+
+    data->img = NULL;
+    zune_imspec_cleanup(img);
     return DoSuperMethodA(cl, obj, (Msg) msg);
 }
 
