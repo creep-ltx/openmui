@@ -17,6 +17,7 @@
  *   cfgswap    OpenMUI only: the application's settings replaced 20 times, memory (#14)
  *   dtpic      a Dtpic with state images: chip RAM while shown (#15, #95)
  *   frame0     rounded frame specs with width 0 (#16)
+ *   dragclose  a window closed while a drag from it is on, three rounds: memory (#17)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -533,6 +534,35 @@ static void case_frame0(void)
     MUI_DisposeObject(app);
 }
 
+/* a drag started (MUIM_DoDrag) and its window closed while it is on:
+ * memory before the drag and after the close, three times (#17) */
+static void case_dragclose(void)
+{
+    Object *app, *win, *txt;
+    int i;
+    app = app_with(VGroup, Child, (IPTR)(txt = TextObject, TextFrame,
+        MUIA_Draggable, TRUE, MUIA_Text_Contents, (IPTR)"Drag me, a long text to drag", End),
+        Child, (IPTR)SimpleButton((IPTR)"Other"), End, &win);
+    if (!app) { printf("dragclose: no application\n"); return; }
+    for (i = 0; i < 3; i++) {
+        ULONG chip, any, sigs = 0;
+        set(win, MUIA_Window_Open, TRUE);
+        Delay(5);
+        chip = AvailMem(MEMF_CHIP); any = AvailMem(MEMF_ANY);
+        DoMethod(txt, MUIM_DoDrag, 10, 5, 0);
+        DoMethod(app, MUIM_Application_NewInput, (IPTR)&sigs);
+        Delay(10);
+        DoMethod(app, MUIM_Application_NewInput, (IPTR)&sigs);
+        set(win, MUIA_Window_Open, FALSE);
+        set(win, MUIA_Window_Open, TRUE);
+        Delay(5);
+        printf("dragclose: round %d, %ld bytes less (chip %ld)\n", i,
+            (long)(any - AvailMem(MEMF_ANY)), (long)(chip - AvailMem(MEMF_CHIP)));
+        set(win, MUIA_Window_Open, FALSE);
+    }
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -555,6 +585,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "cfgswap")) case_cfgswap();
     else if (!strcmp(c, "dtpic")) case_dtpic();
     else if (!strcmp(c, "frame0")) case_frame0();
+    else if (!strcmp(c, "dragclose")) case_dragclose();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);

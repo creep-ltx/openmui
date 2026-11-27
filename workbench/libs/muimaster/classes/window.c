@@ -5283,10 +5283,27 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
  * application. Return TRUE; Sleep nesting and AppWindow registration are
  * not reset here.
  */
+/* A drag from this window still on when it closes (a program closes it
+ * from a timer, ARexx or a DragReport): end it as a close-window event
+ * ends one (zune_drag_event's finish: the image taken off the screen, the
+ * target told DragFinish, the drag image deleted, the source no longer
+ * dragging). Without this only the DragNDrop was freed at cleanup. */
+static __attribute__((noinline)) void WindowEndDrag(Object *obj,
+    struct MUI_WindowData *data)
+{
+    struct IntuiMessage m;
+
+    m.Class = IDCMP_CLOSEWINDOW;
+    m.IDCMPWindow = data->wd_RenderInfo.mri_Window;
+    zune_drag_event(obj, &data->wd_Drag, &m);
+}
+
 static ULONG WindowClose(struct IClass *cl, Object *obj)
 {
     struct MUI_WindowData *data = INST_DATA(cl, obj);
 
+    if (data->wd_DragObject)
+        WindowEndDrag(obj, data);
     CancelWindowGuards(data);
     data->wd_Flags &= ~MUIWF_REFITPENDING;
 
