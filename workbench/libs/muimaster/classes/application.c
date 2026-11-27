@@ -1817,8 +1817,19 @@ static IPTR Application__OM_DISPOSE(struct IClass *cl, Object *obj,
 
     if (data->app_RexxPort)
     {
-        app_drain(data->app_RexxPort);
+        struct Message *m;
+
+        /* out of the port list first, so no script finds it any more,
+         * then the commands still queued answered as failed (a command
+         * arriving between a drain and RemPort was never answered, and
+         * a drained one looked successful: rm_Result1 0) */
         RemPort(data->app_RexxPort);
+        while ((m = GetMsg(data->app_RexxPort)))
+        {
+            ((struct RexxMsg *)m)->rm_Result1 = RETURN_FAIL;
+            ((struct RexxMsg *)m)->rm_Result2 = 0;
+            ReplyMsg(m);
+        }
         FreeVec(data->app_RexxPort->mp_Node.ln_Name);
         DeleteMsgPort(data->app_RexxPort);
     }
