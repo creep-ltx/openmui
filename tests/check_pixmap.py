@@ -30,7 +30,7 @@ class Pixmap:
         self.fail = fail
         self.peak = 0
         self.mem.w16(CLASS + 32, DATA - OBJECT)
-        self.mem.w_block(DATA + 60, b'\xff' * 1024)  # no acquired pens
+        self.mem.w_block(DATA + 60, b'\xff' * 512)  # no acquired pens (WORD[256])
         for name, value in [('_SysBase', EXEC), ('_UtilityBase', UTILITY),
                             ('___UtilityBase', UTILITY)]:
             if name in self.symbols:
