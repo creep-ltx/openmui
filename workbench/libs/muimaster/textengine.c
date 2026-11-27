@@ -460,13 +460,23 @@ static ZTextLine *zune_text_parse_line(CONST_STRPTR *s_ptr,
                 *argtype = ZTEXT_ARG_NONE;
                 continue;
             }
+            /* the marker last: nothing to underline, and the letter's
+             * ++s would step over the terminator */
+            if (!*++s)
+            {
+                zc->text_start = zc->text;
+                break;
+            }
             zc->style |= FSF_UNDERLINED;
-            zc->text_start = ++s;
+            zc->text_start = s;
             zc->text = ++s;
             zune_text_chunk_new(zc);
             zc->text_start = s;
             zc->style = styleback;
             *argtype = ZTEXT_ARG_NONE;
+            /* s is on the character after the letter: parse it too (a
+             * line break, an escape code or the terminator) */
+            continue;
         }
         zc->text = ++s;
     }
