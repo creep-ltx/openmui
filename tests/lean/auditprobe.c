@@ -9,12 +9,14 @@
  *   request40  MUI_Request with 40 labels (answered by keys from outside) (#5)
  *   popwin     a window with an open Popobject removed and disposed: its popup goes too (#18)
  *   cfgwin     opens its settings in the prefs program and quits (the runner saves there) (#7)
+ *   listquiet  List Select / Exchange while quiet show the same as without quiet (#8)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/intuition.h>
+#include <proto/graphics.h>
 #include <intuition/intuitionbase.h>
 #include <proto/muimaster.h>
 #include <clib/alib_protos.h>
@@ -264,6 +266,56 @@ static void case_cfgwin(void)
     printf("cfgwin: application gone, free memory filled\n");
 }
 
+static const char *rows20[] = { "one", "two", "three", "four", "five", "six",
+    "seven", "eight", "nine", "ten", "eleven", "twelve", NULL };
+
+/* a checksum of what obj shows: its pixels through ReadPixel */
+static ULONG area_sum(Object *o)
+{
+    struct RastPort *rp = _rp(o);
+    ULONG sum = 0;
+    WORD x, y;
+    for (y = _mtop(o); y <= _mbottom(o); y++)
+        for (x = _mleft(o); x <= _mright(o); x += 2)
+            sum = sum * 31 + ReadPixel(rp, x, y) + 1;
+    return sum;
+}
+
+/* one list window: rows inserted and row 3 selected, while quiet or not;
+ * then exchange rows 0 and 5 the same way (#8). Returns the list's pixels. */
+static ULONG listquiet_run(int quiet, int what)
+{
+    Object *app, *win, *list;
+    ULONG sum = 0;
+    app = app_with(VGroup, Child, (IPTR)(ListviewObject, MUIA_Listview_List,
+        (IPTR)(list = ListObject, InputListFrame, MUIA_List_ConstructHook, MUIV_List_ConstructHook_String,
+            MUIA_List_DestructHook, MUIV_List_DestructHook_String, End),
+        MUIA_Listview_MultiSelect, MUIV_Listview_MultiSelect_Default, End), End, &win);
+    if (!app) return 0;
+    set(win, MUIA_Window_Open, TRUE);
+    DoMethod(list, MUIM_List_Insert, (IPTR)rows20, 3, MUIV_List_Insert_Bottom);
+    if (quiet) set(list, MUIA_List_Quiet, TRUE);
+    DoMethod(list, MUIM_List_Clear);
+    DoMethod(list, MUIM_List_Insert, (IPTR)rows20, -1, MUIV_List_Insert_Bottom);
+    if (what == 0)
+        DoMethod(list, MUIM_List_Select, 3, MUIV_List_Select_On, NULL);
+    else
+        DoMethod(list, MUIM_List_Exchange, 0, 5);
+    if (quiet) set(list, MUIA_List_Quiet, FALSE);
+    Delay(5);
+    sum = area_sum(list);
+    MUI_DisposeObject(app);
+    return sum;
+}
+
+static void case_listquiet(void)
+{
+    ULONG a = listquiet_run(0, 0), b = listquiet_run(1, 0);
+    ULONG c = listquiet_run(0, 1), d = listquiet_run(1, 1);
+    printf("listquiet: select %s (%08lx %08lx), exchange %s (%08lx %08lx)\n",
+        a == b ? "same" : "DIFFERENT", a, b, c == d ? "same" : "DIFFERENT", c, d);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -278,6 +330,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "screen")) case_screen();
     else if (!strcmp(c, "popwin")) case_popwin();
     else if (!strcmp(c, "cfgwin")) case_cfgwin();
+    else if (!strcmp(c, "listquiet")) case_listquiet();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);

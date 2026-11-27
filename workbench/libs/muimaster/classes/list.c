@@ -2867,6 +2867,35 @@ IPTR List__MUIM_Clear(struct IClass *cl, Object *obj,
 *
 */
 
+/* Show a changed row (pos), or every row (pos < 0): now, or, while the
+ * list is quiet, when it stops being (what MUIM_List_Redraw does: the row
+ * marked, a pending full redraw kept, LIST_CHANGED for Quiet FALSE). */
+static __attribute__((noinline)) void List_ShowChange(Object *obj,
+    struct MUI_ListData *data, LONG pos)
+{
+    if (data->flags & LIST_QUIET)
+    {
+        data->flags |= LIST_CHANGED;
+        if (pos < 0)
+            data->update = UPDATEMODE_ALL;
+        else
+        {
+            data->entries[pos].flags |= ENTRY_RENDER;
+            if (!(data->update & UPDATEMODE_ALL))
+                data->update = UPDATEMODE_NEEDED;
+        }
+        return;
+    }
+    if (pos < 0)
+        data->update = UPDATEMODE_ALL;
+    else
+    {
+        data->update = UPDATEMODE_ENTRY;
+        data->update_pos = pos;
+    }
+    MUI_Redraw(obj, MADF_DRAWUPDATE);
+}
+
 IPTR List__MUIM_Exchange(struct IClass *cl, Object *obj,
     struct MUIP_List_Exchange *msg)
 {
@@ -2917,13 +2946,8 @@ IPTR List__MUIM_Exchange(struct IClass *cl, Object *obj,
         ULONG t = a[0]; a[0] = b[0]; b[0] = t;
         t = a[1]; a[1] = b[1]; b[1] = t;
 
-        data->update = UPDATEMODE_ENTRY;
-        data->update_pos = pos1;
-        MUI_Redraw(obj, MADF_DRAWUPDATE);
-
-        data->update = UPDATEMODE_ENTRY;
-        data->update_pos = pos2;
-        MUI_Redraw(obj, MADF_DRAWUPDATE);
+        List_ShowChange(obj, data, pos1);
+        List_ShowChange(obj, data, pos2);
 
         return TRUE;
     }
@@ -3308,17 +3332,8 @@ IPTR List__MUIM_Select(struct IClass *cl, Object *obj,
     }
 
     /* Redraw unless it was just an enquiry */
-    if (msg->seltype != MUIV_List_Select_Ask)
-    {
-        if (count > 1)
-            data->update = UPDATEMODE_ALL;
-        else
-        {
-            data->update = UPDATEMODE_ENTRY;
-            data->update_pos = pos;
-        }
-        MUI_Redraw(obj, MADF_DRAWUPDATE);
-    }
+    if (msg->seltype != MUIV_List_Select_Ask && count > 0)
+        List_ShowChange(obj, data, count > 1 ? -1 : pos);
    
     return 0;
 }
