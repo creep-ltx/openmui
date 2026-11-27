@@ -1,0 +1,115 @@
+/* auditprobe CASE: one case of the 2026-11-27 code audit's fixes (docs/lean/audit-2026-11-27.md),
+ * run on OpenMUI and on MUI 3.8 / MUI 5 for the expected behaviour. Run it under
+ * "memtally guard" to see overruns of the library's own blocks (reported through wasabi debug).
+ * The case is the argument or, under memtally (no arguments), ENV:auditcase.
+ * Prints "CASE: ..." lines; never needs input.
+ *   bodychunk  a 320 x 4 Bodychunk, 8 planes + mask, ByteRun1, in an open window (#2)
+ *   radio      RadioObject without MUIA_Radio_Entries: must return NULL (#3)
+ *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
+ * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
+#include <libraries/mui.h>
+#include <proto/exec.h>
+#include <proto/dos.h>
+#include <proto/intuition.h>
+#include <proto/muimaster.h>
+#include <clib/alib_protos.h>
+#include <stdio.h>
+#include <string.h>
+
+#ifndef IPTR
+#define IPTR ULONG
+#endif
+struct Library *MUIMasterBase;
+
+static Object *app_with(Object *contents, Object **win)
+{
+    return ApplicationObject, MUIA_Application_Title, (IPTR)"AuditProbe",
+        MUIA_Application_Base, (IPTR)"AUDITPROBE",
+        SubWindow, (IPTR)(*win = WindowObject, MUIA_Window_Title, (IPTR)"AuditProbe",
+            WindowContents, (IPTR)contents, End), End;
+}
+
+static int open_close(Object *app, Object *win)
+{
+    IPTR open = 0;
+    set(win, MUIA_Window_Open, TRUE);
+    get(win, MUIA_Window_Open, &open);
+    Delay(10);
+    set(win, MUIA_Window_Open, FALSE);
+    return (int)open;
+}
+
+/* ByteRun1: every row is 40 bytes per plane x 9 planes = 360 bytes, as
+ * runs of 128, 128 and 104 repeated bytes */
+static UBYTE body[4 * 6];
+
+static void case_bodychunk(void)
+{
+    Object *app, *win, *bc;
+    int i;
+    for (i = 0; i < 4; i++) {
+        UBYTE *r = body + i * 6;
+        r[0] = (UBYTE)-127; r[1] = 0x55;
+        r[2] = (UBYTE)-127; r[3] = 0xAA;
+        r[4] = (UBYTE)-103; r[5] = 0x0F;
+    }
+    bc = BodychunkObject,
+        MUIA_Bitmap_Width, 320, MUIA_Bitmap_Height, 4,
+        MUIA_FixWidth, 320, MUIA_FixHeight, 4,
+        MUIA_Bodychunk_Depth, 8, MUIA_Bodychunk_Masking, 1,
+        MUIA_Bodychunk_Compression, 1, MUIA_Bodychunk_Body, (IPTR)body,
+        End;
+    if (!bc) { printf("bodychunk: no object\n"); return; }
+    app = app_with(VGroup, Child, (IPTR)bc, End, &win);
+    if (!app) { printf("bodychunk: no application\n"); return; }
+    printf("bodychunk: window %s\n", open_close(app, win) ? "opened" : "did not open");
+    MUI_DisposeObject(app);
+    printf("bodychunk: done\n");
+}
+
+static const char *none[] = { NULL };
+
+static void case_radio(void)
+{
+    Object *r = RadioObject, End;
+    printf("radio without entries: %s\n", r ? "an object" : "NULL");
+    if (r) MUI_DisposeObject(r);
+    r = RadioObject, MUIA_Radio_Entries, (IPTR)none, End;
+    printf("radio with no entries: %s\n", r ? "an object" : "NULL");
+    if (r) MUI_DisposeObject(r);
+}
+
+static void case_gauge(void)
+{
+    Object *g = GaugeObject, MUIA_Gauge_Max, 100, MUIA_Gauge_Divide, 10,
+        MUIA_Gauge_Current, 500, End;
+    IPTR cur = 0;
+    if (!g) { printf("gauge: no object\n"); return; }
+    get(g, MUIA_Gauge_Current, &cur);
+    printf("gauge: after new %ld\n", (long)cur);
+    set(g, MUIA_Gauge_InfoText, (IPTR)"x");
+    get(g, MUIA_Gauge_Current, &cur);
+    printf("gauge: after InfoText %ld\n", (long)cur);
+    set(g, MUIA_Gauge_Max, 100);
+    get(g, MUIA_Gauge_Current, &cur);
+    printf("gauge: after Max %ld\n", (long)cur);
+    set(g, MUIA_Gauge_Current, 300);
+    get(g, MUIA_Gauge_Current, &cur);
+    printf("gauge: after Current 300 %ld\n", (long)cur);
+    MUI_DisposeObject(g);
+}
+
+int main(int argc, char **argv)
+{
+    static char var[32];
+    const char *c = argc > 1 ? argv[1] : "";
+    /* memtally runs the program without arguments: the case from ENV:auditcase */
+    if (!*c && GetVar("auditcase", var, sizeof(var), 0) > 0) c = var;
+    if (!(MUIMasterBase = OpenLibrary("muimaster.library", 19))) return 20;
+    if (!strcmp(c, "bodychunk")) case_bodychunk();
+    else if (!strcmp(c, "radio")) case_radio();
+    else if (!strcmp(c, "gauge")) case_gauge();
+    else printf("unknown case %s\n", c);
+    CloseLibrary(MUIMasterBase);
+    return 0;
+}
