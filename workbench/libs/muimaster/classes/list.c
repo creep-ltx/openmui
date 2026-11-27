@@ -3539,6 +3539,12 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
     if (sort)
     {
         LONG i;
+        /* a column width, a row height or the number of rows in view
+         * changed: every row, else the rows the insert marked or moved */
+        if (adjusted)
+            data->update = UPDATEMODE_ALL;
+        else if (!(data->update & UPDATEMODE_ALL))
+            data->update = UPDATEMODE_NEEDED;
         if (count == 1)
         {
             /* Insert_Sorted assumes existing entries are in order. An
@@ -3548,10 +3554,6 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
                 data->entries_active < data->insert_position)
                 data->entries_active++;
             data->insert_position = i;
-            if (!(data->update & UPDATEMODE_ALL))
-                data->update = UPDATEMODE_NEEDED;
-            if (!(data->flags & LIST_QUIET))
-                MUI_Redraw(obj, MADF_DRAWUPDATE);
         }
         else
         {
@@ -3566,9 +3568,11 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
                     break;
                 }
         }
-
-        if ((adjusted) && (data->flags & LIST_QUIET))
-            data->update = UPDATEMODE_ALL;
+        /* what is still pending: Sort draws only when it moved a row (new
+         * rows already in order were never drawn) and draws only the
+         * moved ones (not the columns an insert made wider) */
+        if (!(data->flags & LIST_QUIET) && data->update)
+            MUI_Redraw(obj, MADF_DRAWUPDATE);
     }
     else if (!adjusted && !(data->flags & LIST_QUIET) && !data->update
         && (_flags(obj) & MADF_SETUP)

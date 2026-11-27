@@ -10,6 +10,7 @@
  *   popwin     a window with an open Popobject removed and disposed: its popup goes too (#18)
  *   cfgwin     opens its settings in the prefs program and quits (the runner saves there) (#7)
  *   listquiet  List Select / Exchange while quiet show the same as without quiet (#8)
+ *   listsort   sorted inserts that widen a column or are already in order draw like a fresh list (#9)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -27,6 +28,14 @@
 #define IPTR ULONG
 #endif
 struct Library *MUIMasterBase;
+
+static Object *app_with_tags(Object *contents, Object **win, ULONG tag, ULONG val)
+{
+    return ApplicationObject, MUIA_Application_Title, (IPTR)"AuditProbe",
+        MUIA_Application_Base, (IPTR)"AUDITPROBE",
+        SubWindow, (IPTR)(*win = WindowObject, MUIA_Window_Title, (IPTR)"AuditProbe",
+            tag, val, WindowContents, (IPTR)contents, End), End;
+}
 
 static Object *app_with(Object *contents, Object **win)
 {
@@ -316,6 +325,59 @@ static void case_listquiet(void)
         a == b ? "same" : "DIFFERENT", a, b, c == d ? "same" : "DIFFERENT", c, d);
 }
 
+/* two columns: the entry, then "|end" */
+static LONG disp_func(struct Hook *h, char **array, char *entry)
+{
+    static char end[] = "end";
+    if (!entry) { array[0] = "Name"; array[1] = "Tail"; return 0; }
+    array[0] = entry;
+    array[1] = end;
+    return 0;
+}
+static struct Hook disp_hook = { {NULL, NULL}, (HOOKFUNC)HookEntry, (HOOKFUNC)disp_func, NULL };
+
+static const char *sort3[] = { "bb", "dd", "ff", NULL };
+static const char *sortall_a[] = { "a_much_longer_entry", "bb", "dd", "ff", NULL };
+static const char *sortall_b[] = { "bb", "dd", "ff", "gg", "hh", NULL };
+static const char *sort_gh[] = { "gg", "hh", NULL };
+
+/* what = 0: a sorted single insert that widens the first column;
+ * 1: two sorted rows already in order at the end; ref: the final rows
+ * inserted at once (#9) */
+static ULONG listsort_run(int what, int ref)
+{
+    Object *app, *win, *list;
+    ULONG sum;
+    app = app_with_tags(VGroup, Child, (IPTR)(ListviewObject, MUIA_Listview_List,
+        (IPTR)(list = ListObject, InputListFrame, MUIA_List_Format, (IPTR)"BAR,",
+            MUIA_List_DisplayHook, (IPTR)&disp_hook, End), End),
+        End, &win, MUIA_Window_Width, 300);
+    if (!app) return 0;
+    set(win, MUIA_Window_Open, TRUE);
+    if (ref)
+        DoMethod(list, MUIM_List_Insert, (IPTR)(what ? sortall_b : sortall_a), -1, MUIV_List_Insert_Bottom);
+    else {
+        DoMethod(list, MUIM_List_Insert, (IPTR)sort3, -1, MUIV_List_Insert_Bottom);
+        Delay(2);
+        if (what == 0)
+            DoMethod(list, MUIM_List_InsertSingle, (IPTR)"a_much_longer_entry", MUIV_List_Insert_Sorted);
+        else
+            DoMethod(list, MUIM_List_Insert, (IPTR)sort_gh, -1, MUIV_List_Insert_Sorted);
+    }
+    Delay(5);
+    sum = area_sum(list);
+    MUI_DisposeObject(app);
+    return sum;
+}
+
+static void case_listsort(void)
+{
+    ULONG a = listsort_run(0, 0), b = listsort_run(0, 1);
+    ULONG c = listsort_run(1, 0), d = listsort_run(1, 1);
+    printf("listsort: wider single %s (%08lx %08lx), in-order multi %s (%08lx %08lx)\n",
+        a == b ? "same" : "DIFFERENT", a, b, c == d ? "same" : "DIFFERENT", c, d);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -331,6 +393,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "popwin")) case_popwin();
     else if (!strcmp(c, "cfgwin")) case_cfgwin();
     else if (!strcmp(c, "listquiet")) case_listquiet();
+    else if (!strcmp(c, "listsort")) case_listsort();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
