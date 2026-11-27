@@ -66,6 +66,8 @@ static ULONG dtpic_get(struct Dtpic_DATA *data, ULONG attr, APTR store)
 
 static void killdto(struct Dtpic_DATA *data)
 {
+    /* the copies were made by a blit (clone_bitmap) */
+    if (data->bm_selected || data->bm_highlighted) WaitBlit();
     if (data->bm_selected) FreeBitMap(data->bm_selected);
     if (data->bm_highlighted) FreeBitMap(data->bm_highlighted);
     data->bm = NULL;
@@ -331,11 +333,18 @@ IPTR setup_datatype(struct IClass *cl, Object *obj)
                             if (data->bm)
                             {
                                 /* create BitMaps for selected and
-                                 * highlighted state */
-                                data->bm_selected =
-                                    clone_bitmap(data->bm, POP_DARKEN, 127);
-                                data->bm_highlighted =
-                                    clone_bitmap(data->bm, POP_BRIGHTEN, 50);
+                                 * highlighted state: only a true-colour
+                                 * picture can be darkened or brightened
+                                 * (ZuneProcessPixelArray), a copy of
+                                 * another would be the same pixels (two
+                                 * whole copies in chip RAM) */
+                                if (GetBitMapAttr(data->bm, BMA_DEPTH) > 8)
+                                {
+                                    data->bm_selected =
+                                        clone_bitmap(data->bm, POP_DARKEN, 127);
+                                    data->bm_highlighted =
+                                        clone_bitmap(data->bm, POP_BRIGHTEN, 50);
+                                }
 
                                 return TRUE;
                             }
@@ -680,13 +689,15 @@ IPTR Dtpic__MUIM_Draw(struct IClass *cl, Object *obj,
             {
                 /* All other cases */
 
+                /* a state copy only when there is one (none on a planar
+                 * screen, none when its AllocBitMap failed) */
                 struct BitMap *bm = data->bm;
-                if (data->selected)
+                if (data->selected && data->bm_selected)
                 {
                     bm = data->bm_selected;
                     D(bug("render selected\n"));
                 }
-                else if (data->highlighted)
+                else if (data->highlighted && data->bm_highlighted)
                 {
                     D(bug("render highlighted\n"));
                     bm = data->bm_highlighted;

@@ -15,6 +15,7 @@
  *   pages      page group: ShowMe off/on of an inactive page, a page removed before the active one (#10)
  *   volumes    a Volumelist shown for 3 s (#11)
  *   cfgswap    OpenMUI only: the application's settings replaced 20 times, memory (#14)
+ *   dtpic      a Dtpic with state images: chip RAM while shown (#15, #95)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -501,6 +502,23 @@ static void case_cfgswap(void)
     MUI_DisposeObject(app);
 }
 
+/* a Dtpic of RAM:test.ilbm (320x200x5) with DarkenSelState and
+ * LightenOnMouse, chip RAM while its window is open (#15, #95) */
+static void case_dtpic(void)
+{
+    Object *app, *win;
+    ULONG chip;
+    app = app_with(VGroup, Child, (IPTR)MUI_NewObject("Dtpic.mui",
+        MUIA_Dtpic_Name, (IPTR)"RAM:test.ilbm", MUIA_Dtpic_DarkenSelState, TRUE,
+        MUIA_Dtpic_LightenOnMouse, TRUE, TAG_DONE), End, &win);
+    if (!app) { printf("dtpic: no application\n"); return; }
+    chip = AvailMem(MEMF_CHIP);
+    set(win, MUIA_Window_Open, TRUE);
+    printf("dtpic: window open, %ld bytes of chip RAM taken\n", (long)(chip - AvailMem(MEMF_CHIP)));
+    set(win, MUIA_Window_Open, FALSE);
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -521,6 +539,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "pages")) case_pages();
     else if (!strcmp(c, "volumes")) case_volumes();
     else if (!strcmp(c, "cfgswap")) case_cfgswap();
+    else if (!strcmp(c, "dtpic")) case_dtpic();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
