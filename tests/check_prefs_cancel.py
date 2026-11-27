@@ -168,10 +168,11 @@ def check(path):
         assert h.value == 30
         assert ('save', 'ENV:OpenMUI/TESTAPP.prefs', 30) in h.events
         created = [event[1] for event in h.events if event[0] == 'new']
-        assert len(created) == 3  # import, save, own live configuration
-        assert created[0] not in h.configs, 'import must release its temporary'
-        assert created[1] not in h.configs, 'save must release its temporary'
-        assert created[2] in h.configs, 'Application owns its live configuration'
+        # the opened file's settings are kept as the base of Test, Use and
+        # Save (its items without a gadget go on); the save makes none
+        assert len(created) == 2  # the opened file's, own live configuration
+        assert created[0] in h.configs, 'the opened settings are kept'
+        assert created[1] in h.configs, 'Application owns its live configuration'
         h.events.clear()
         h.call('main_cancel_pressed')
         assert h.changes()[0][0] == 'restore'

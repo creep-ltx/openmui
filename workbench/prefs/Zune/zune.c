@@ -129,6 +129,8 @@ static Object *import_menuitem;
 static Object *aboutzune_menuitem;
 static Object *quit_menuitem;
 static Object *LastSavedConfigdata = NULL;
+/* the settings of the file opened or imported last (open_file) */
+static Object *OpenedConfigdata = NULL;
 /* Only Test (including file import) changes the application's live prefs. */
 static BOOL LiveTestActive = FALSE;
 static STRPTR appname = NULL;
@@ -951,6 +953,13 @@ static void open_file(CONST_STRPTR filename)
 
         DoMethod(configdata, MUIM_Configdata_Load,filename);
 
+        /* kept as the base of Test, Use and Save: the file's items that
+         * no page has a gadget for (other classes' without their .mcp,
+         * MUI 5's, the screen ones) go on with it */
+        if (OpenedConfigdata)
+            MUI_DisposeObject(OpenedConfigdata);
+        OpenedConfigdata = configdata;
+
         all_pages(); /* every page takes the file's settings */
 
         /* Call MUIM_Settingsgroup_ConfigToGadgets for every group */
@@ -963,8 +972,6 @@ static void open_file(CONST_STRPTR filename)
 
         /* activate prefs in test mode */
         test_prefs();
-
-        MUI_DisposeObject(configdata);
     }
 }
 
@@ -1038,7 +1045,9 @@ void save_prefs(CONST_STRPTR name, BOOL envarc)
     /* the base name too: Configdata uses appaddr (the program that
      * opened these settings, for its window positions) only while that
      * program still runs, and otherwise works by the name */
-    configdata = MUI_NewObject(MUIC_Configdata,
+    /* after Open or Import: that file's settings, the pages' over them */
+    configdata = OpenedConfigdata ? OpenedConfigdata
+        : MUI_NewObject(MUIC_Configdata,
                                MUIA_Configdata_ApplicationBase, name,
                                MUIA_Configdata_Application,appaddr,
                                TAG_DONE);
@@ -1073,7 +1082,8 @@ void save_prefs(CONST_STRPTR name, BOOL envarc)
             reload_behave_as();
         }
 
-        MUI_DisposeObject(configdata);
+        if (configdata != OpenedConfigdata)
+            MUI_DisposeObject(configdata);
 /*      D(bug("zune::save_prefs: disposed configdata %p\n", configdata)); */
     }
 }
@@ -1251,6 +1261,8 @@ int main(void)
                 }
                 if (LastSavedConfigdata)
                     MUI_DisposeObject(LastSavedConfigdata);
+                if (OpenedConfigdata)
+                    MUI_DisposeObject(OpenedConfigdata);
                 FreeVec(OrigPrefs);
                 deinit_gui();
             }
