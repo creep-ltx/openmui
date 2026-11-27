@@ -24,6 +24,7 @@
  *   cx         a MUI program in a NewInput loop for Exchange to Hide, Show and Remove (#29, #30)
  *   listscroll a list scrolled up one row against the same drawn whole (#36)
  *   listdims   rows a relayout measures, before and after one event the list handled (#76)
+ *   numwidth   Slider and Numericbutton widths for five ranges, open time (#40, #77)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -750,6 +751,34 @@ static void case_listdims(void)
     MUI_DisposeObject(app);
 }
 
+/* Slider knobs and Numericbuttons sized for their ranges: the widths
+ * MUI gives them, and how long the window takes to open (#40, #77) */
+static void case_numwidth(void)
+{
+    static const LONG r[][2] = { {0, 100}, {-50, 50}, {0, 100000}, {0, 65535}, {-2000000000, 2000000000} };
+    Object *app, *win, *grp, *s[5], *n[5];
+    struct DateStamp a, b;
+    int i;
+    grp = ColGroup(2), End;
+    for (i = 0; i < 5; i++) {
+        s[i] = SliderObject, MUIA_Numeric_Min, r[i][0], MUIA_Numeric_Max, r[i][1], MUIA_Numeric_Value, r[i][1], End;
+        n[i] = NumericbuttonObject, MUIA_Numeric_Min, r[i][0], MUIA_Numeric_Max, r[i][1], End;
+        DoMethod(grp, OM_ADDMEMBER, (IPTR)s[i]);
+        DoMethod(grp, OM_ADDMEMBER, (IPTR)n[i]);
+    }
+    app = app_with(grp, &win);
+    if (!app) { printf("numwidth: no application\n"); return; }
+    DateStamp(&a);
+    set(win, MUIA_Window_Open, TRUE);
+    DateStamp(&b);
+    for (i = 0; i < 5; i++)
+        printf("numwidth: %ld..%ld slider min %d numericbutton min %d\n", (long)r[i][0], (long)r[i][1],
+            _minwidth(s[i]), _minwidth(n[i]));
+    printf("numwidth: window open took %ld ticks\n",
+        (long)((b.ds_Minute - a.ds_Minute) * 3000 + b.ds_Tick - a.ds_Tick));
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -779,6 +808,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "cx")) case_cx();
     else if (!strcmp(c, "listscroll")) case_listscroll();
     else if (!strcmp(c, "listdims")) case_listdims();
+    else if (!strcmp(c, "numwidth")) case_numwidth();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);

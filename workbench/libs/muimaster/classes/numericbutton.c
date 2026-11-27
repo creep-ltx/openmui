@@ -118,6 +118,16 @@ static char *nb_plain(const char *s, char *buf, int size)
     return buf;
 }
 
+/* One value's text width, without its escape codes */
+static LONG nb_text_width(Object *obj, struct RastPort *rp, LONG val)
+{
+    char plain[80];
+    const char *s = (const char *)DoMethod(obj, MUIM_Numeric_Stringify, val);
+    char *buf = nb_plain(s ? s : "", plain, sizeof(plain));
+
+    return TextLength(rp, buf, strlen(buf));
+}
+
 /*
  * Construct Numeric with button visual defaults and initialize mouse-
  * handler descriptor on success. Return object or NULL; caller tags may
@@ -255,31 +265,13 @@ IPTR Numericbutton__MUIM_AskMinMax(struct IClass *cl, Object *obj,
     if (data->needs_to_recalculate_sizes)
     {
         struct RastPort rp;
-        LONG min = 0, max = 0, val, width;
 
         InitRastPort(&rp);
         SetFont(&rp, _font(obj));
 
-        width = 0;
-
-        longget(obj, MUIA_Numeric_Min, &min);
-        longget(obj, MUIA_Numeric_Max, &max);
-
-        /* Determine the width of the knob */
-        for (val = min; val <= max; val++)
-        {
-            LONG nw;
-            char *buf, plain[80];
-
-            buf = nb_plain((char *)DoMethod(obj, MUIM_Numeric_Stringify, val),
-                plain, sizeof(plain));
-            nw = TextLength(&rp, buf, strlen(buf));
-
-            if (nw > width)
-                width = nw;
-        }
-
-        data->max_text_width = width;
+        /* the widest value text, as Slider's knob (every value before:
+         * 65536 for 0..65535, endless at the LONG limits) */
+        data->max_text_width = zune_numeric_widest(obj, &rp, nb_text_width);
         data->text_height = _font(obj)->tf_YSize;
 
         data->needs_to_recalculate_sizes = FALSE;

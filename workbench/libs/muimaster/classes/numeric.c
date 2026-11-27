@@ -6,6 +6,7 @@
 #include <stdio.h>
 
 #include <clib/alib_protos.h>
+#include <clib/macros.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include <proto/graphics.h>
@@ -433,6 +434,75 @@ extern struct Library *MUIMasterBase;
 /**************************************************************************
  OM_NEW
 **************************************************************************/
+/*
+ * The widest of Stringify's texts for the object's Min..Max, each measured
+ * by width_of: with MUIA_Numeric_CheckAllSizes every value (at most
+ * MUI_MAXMAX + 1 of them: a wider range measures 0..MUI_MAXMAX), otherwise,
+ * as MUI 3.8/3.9, a few representative values: the limits, zero and, for
+ * each digit count in range, the all-eights, all-nines and lowest values.
+ * Slider's knob and Numericbutton's text (its every value before, 65536
+ * for 0..65535, endless at the LONG limits). Not hot: once per range.
+ */
+LONG zune_numeric_widest(Object *obj, struct RastPort *rp,
+    LONG (*width_of)(Object *, struct RastPort *, LONG))
+{
+    IPTR v;
+    LONG min, max, width, val;
+
+    v = 0; get(obj, MUIA_Numeric_Min, &v); min = (LONG)v;
+    v = 0; get(obj, MUIA_Numeric_Max, &v); max = (LONG)v;
+    if (max < min)
+        max = min;
+    v = 0; get(obj, MUIA_Numeric_CheckAllSizes, &v);
+    if (v)
+    {
+        /* the span unsigned: max - min of a range across 0 overflows */
+        if ((ULONG)max - (ULONG)min > MUI_MAXMAX)
+        {
+            min = 0;
+            max = MUI_MAXMAX;
+        }
+        width = 0;
+        for (val = min; ; val++)
+        {
+            width = MAX(width, width_of(obj, rp, val));
+            if (val == max)
+                break;
+        }
+    }
+    else
+    {
+        LONG limit = MAX(max, min == (LONG)0x80000000 ? 0x7fffffff : -min);
+        LONG eights = 0, nines = 0, low = 1;
+
+        width = MAX(width_of(obj, rp, min), width_of(obj, rp, max));
+        if (min <= 0 && max >= 0)
+            width = MAX(width, width_of(obj, rp, 0));
+        while (low <= limit && low > 0)
+        {
+            LONG cand[3], i;
+
+            eights = eights * 10 + 8;
+            nines = nines * 10 + 9;
+            cand[0] = eights;
+            cand[1] = nines;
+            cand[2] = low;
+            for (i = 0; i < 3; i++)
+            {
+                if (cand[i] >= min && cand[i] <= max)
+                    width = MAX(width, width_of(obj, rp, cand[i]));
+                if (-cand[i] >= min && -cand[i] <= max)
+                    width = MAX(width, width_of(obj, rp, -cand[i]));
+            }
+            /* Stop before the next digit count overflows a LONG */
+            if (nines > 0x7fffffff / 10 - 9)
+                break;
+            low *= 10;
+        }
+    }
+    return width;
+}
+
 /*
  * Construct Area, initialize numeric defaults and borrow Format. Parse tags
  * then clamp explicit Value or Default once against final bounds. Return

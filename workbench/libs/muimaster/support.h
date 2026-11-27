@@ -113,6 +113,10 @@ Object *ZuneNextObject(APTR iterator);
 #undef NextObject
 #define NextObject ZuneNextObject
 
+/* classes/numeric.c: Slider's and Numericbutton's widest value text */
+LONG zune_numeric_widest(Object *obj, struct RastPort *rp,
+    LONG (*width_of)(Object *, struct RastPort *, LONG));
+
 #if !defined(ZUNE_CLASSFILE) && !defined(__AROS__)
 /* NextTagItem from the library's own code, not utility.library's vector
  * (support.c: ZuneNextTagItem); the same registers as the vector. Class
