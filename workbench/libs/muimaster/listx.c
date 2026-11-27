@@ -73,8 +73,10 @@ IPTR zune_list_drag_report(struct IClass *cl, Object *obj,
         n = data->entries_first;
     else
     {
-        n = MIN(data->entries_visible, data->entries_num)
-            - data->entries_first;
+        /* after the last row shown: a row number, as above (it was the
+         * number of rows shown less the first's, wrong once scrolled) */
+        n = MIN(data->entries_first + data->entries_visible,
+            data->entries_num);
     }
 
     /* Clear old drop mark */
