@@ -1266,8 +1266,8 @@ struct __dummyXFC3__
 static void ActivateObject(struct MUI_WindowData *data);
 /* Dispatch a borrowed event to matching non-disabled handler objects. For
  * events other than IDCMPUPDATE, copy the message, clear IAddress and reply
- * before callbacks. IDCMPUPDATE retains the original until final ReplyMsg;
- * an Eat return currently bypasses that reply. Update the native context-
+ * before callbacks. IDCMPUPDATE retains the original until the final
+ * ReplyMsg, which every path reaches. Update the native context-
  * menu trap on mouse move. Return no status and require stable live handler
  * nodes.
  */
@@ -3605,8 +3605,8 @@ finished:
 /* forward non-keystroke events to event handlers */
 /* Dispatch a borrowed event to matching non-disabled handler objects. For
  * events other than IDCMPUPDATE, copy the message, clear IAddress and reply
- * before callbacks. IDCMPUPDATE retains the original until final ReplyMsg;
- * an Eat return currently bypasses that reply. Update the native context-
+ * before callbacks. IDCMPUPDATE retains the original until the final
+ * ReplyMsg, which every path reaches. Update the native context-
  * menu trap on mouse move. Return no status and require stable live handler
  * nodes.
  */
@@ -3670,9 +3670,11 @@ static void HandleInputEvent(Object *win, struct MUI_WindowData *data,
         }
     }
 
+finished:
+    /* also when a handler ate it or the window went: the message (and the
+     * tag list Intuition copied for it) is Intuition's until replied */
     if (mask == IDCMP_IDCMPUPDATE)
         ReplyMsg((struct Message *)event);
-finished:
     if (cursor.next)
         data->wd_EventCursors = cursor.previous;
 }
@@ -3682,9 +3684,8 @@ finished:
 /* Consume a dequeued application-port IntuiMessage whose native IDCMPWindow
  * and UserData identify a live Zune Window. Route sleeping, drag, window,
  * raw-key and other handler paths. No result is returned; callbacks may
- * synchronously act on the application. Most paths reply, but an eaten
- * IDCMPUPDATE lacks a reply. Callers must not assume unconditional reply
- * or reuse a possibly replied message.
+ * synchronously act on the application. Every path replies. Callers must
+ * not reuse the message.
  */
 void _zune_window_message(struct IntuiMessage *imsg)
 {
@@ -5521,9 +5522,8 @@ IPTR Window__MUIM_RecalcDisplay(struct IClass *cl, Object *obj,
 *       Most delivered IntuiMessages are temporary copies whose original was
 *       already replied to; IAddress is cleared except for raw-key dead-key
 *       data. IDCMP_IDCMPUPDATE uses the original message. Never reply to or
-*       retain either form. An Eat return in the IDCMPUPDATE path skips the
-*       implementation's final ReplyMsg. The raw-key parent loop can deliver to
-*       the active object twice.
+*       retain either form. The raw-key parent loop can deliver to the active
+*       object twice.
 *
 */
 IPTR Window__MUIM_AddEventHandler(struct IClass *cl, Object *obj,
