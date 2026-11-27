@@ -78,10 +78,11 @@ static void whois(ULONG addr)
 
 /* OpenMUI's own class files (LIBS:OpenMUI/X.mui) are LoadSeg'ed privately, not in the library
    list: their seglists sit in the base at CFOFF (MUIMasterBase_intern.ClassFiles, CFN of them;
-   offsetof from a build of muimaster_intern.h, 2026-11-12: 334 and 52). The first of the three
+   offsetof from a build of muimaster_intern.h, 2026-11-12: 334 and 52; 462 since 2026-11-27, when
+   BuiltinClassCache before it went from 32 to 64 entries). The first of the three
    callers inside one: the file's number (classfiles.h order), its hunk, the offset in it. */
-#define CFOFF 334
-#define CFN 52
+#define CFOFF 462
+#define CFN 54   /* ZUNE_CLASSFILE_NFILES (build/muimaster/classfiles.h) */
 static struct Library *omui;
 static int inram(ULONG v);
 static ULONG failed_cf;   /* (file + 1) << 24 | caller << 16 | hunk, 0 = none; the offset in failed_cfoff */

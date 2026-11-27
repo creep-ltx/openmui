@@ -108,7 +108,8 @@ struct MUIMasterBase_intern
     APTR                        SpecialMemory;
 
     /* Borrowed built-in classes, cleared before any expunge attempt. */
-    Class                       *BuiltinClassCache[32];
+    /* last class found per hash of its name (CLASS_CACHE_SLOT) */
+    Class                       *BuiltinClassCache[64];
     struct SignalSemaphore      LazyLibSemaphore; /* zune_lazylib_open() */
     ULONG                       LazyLibFailed;    /* 1 << ZUNE_LIB_* */
     BPTR                        ClassFiles[ZUNE_CLASSFILE_NFILES + 1]; /* classfile.h: private LoadSeg copies */

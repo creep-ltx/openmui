@@ -556,12 +556,22 @@ void ZUNE_ReleaseExternalClasses(struct Library *MUIMasterBase)
 }
 
 /**************************************************************************/
+/* A class name's slot in BuiltinClassCache: every name is at least 8
+ * characters ("List.mui"). With the first two characters alone the
+ * often-made classes shared slots (List, Listview and Dataspace; Menu,
+ * Menuitem and Menustrip; Scrollbar, Scrollbutton and Scrollgroup;
+ * Slider, Virtgroup, Popstring and Popobject...): alternating lookups
+ * took the semaphore and the list walk each time. Of the 32 most made
+ * classes two pairs share a slot now (Menu/Menustrip, Menuitem/Boopsi). */
+#define CLASS_CACHE_SLOT(id) \
+    (((UBYTE)(id)[1] ^ ((UBYTE)(id)[3] << 1) ^ (UBYTE)(id)[7]) & 63)
+
 static Class *ZUNE_FindBuiltinClass(CONST_STRPTR classid, struct Library *MUIMasterBase)
 {
     struct MUIMasterBase_intern *intZuneBase = (struct MUIMasterBase_intern *)MUIMasterBase;
     Class *cl = NULL, *cl2;
 
-    cl2 = intZuneBase->BuiltinClassCache[((UBYTE)classid[0] ^ (UBYTE)classid[1]) & 31];
+    cl2 = intZuneBase->BuiltinClassCache[CLASS_CACHE_SLOT(classid)];
     if (cl2 && (cl2->cl_ID == classid || !strcmp(cl2->cl_ID, classid)))
         return cl2;
 
@@ -798,7 +808,7 @@ Class *ZUNE_GetBuiltinClass(CONST_STRPTR id, struct Library *base)
      * Two semaphore operations per object (here and in MUI_FreeClass)
      * would be a visible share of tree creation. */
     Forbid();
-    cl = MUIMB(base)->BuiltinClassCache[((UBYTE)id[0] ^ (UBYTE)id[1]) & 31];
+    cl = MUIMB(base)->BuiltinClassCache[CLASS_CACHE_SLOT(id)];
     if (cl && (cl->cl_ID == id || !strcmp(cl->cl_ID, id)))
     {
         ++cl->cl_UserData;
@@ -814,7 +824,7 @@ Class *ZUNE_GetBuiltinClass(CONST_STRPTR id, struct Library *base)
     }
     if (cl)
     {
-        MUIMB(base)->BuiltinClassCache[((UBYTE)id[0] ^ (UBYTE)id[1]) & 31] = cl;
+        MUIMB(base)->BuiltinClassCache[CLASS_CACHE_SLOT(id)] = cl;
         ++cl->cl_UserData;
     }
     ReleaseSemaphore(&MUIMB(base)->ZuneSemaphore);
