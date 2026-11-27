@@ -358,16 +358,18 @@ static void HandleMouseClick(struct MenuHandlerData *mhd, int menuup)
         struct MenuItem *item = NULL;
         WORD itemnum = 0;
 
-        win = (struct Window *)lay->Window;
-
+        /* the item's number too: HandleCheckItem leaves it out of its own
+         * MutualExclude (a group's shared mask has the item's own bit) */
         if (win && (win == mhd->submenuwin)
             && (mhd->activesubitemnum != -1))
         {
             item = mhd->activesubitem;
+            itemnum = mhd->activesubitemnum;
         }
         else if (win && (win == mhd->menuwin) && (mhd->activeitemnum != -1))
         {
             item = mhd->activeitem;
+            itemnum = mhd->activeitemnum;
         }
 
         if (item)
