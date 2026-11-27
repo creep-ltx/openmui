@@ -1372,8 +1372,9 @@ IPTR List__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         }
     }
 
-    /* parse the list format */
-    if (!ParseListFormat(data, data->format))
+    /* no entry area (its Rectangle failed: low memory), or the list
+     * format: no list (the layout hook and AskMinMax use the area) */
+    if (!data->area || !ParseListFormat(data, data->format))
     {
         CoerceMethod(cl, obj, OM_DISPOSE);
         return 0;
