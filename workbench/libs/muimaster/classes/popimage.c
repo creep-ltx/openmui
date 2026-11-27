@@ -265,6 +265,11 @@ IPTR Popimage__MUIM_Popimage_CloseWindow(struct IClass *cl, Object *obj,
     struct Popimage_DATA *data = INST_DATA(cl, obj);
     int ok = msg->ok;
 
+    /* a second close pushed in the same input round (OK and the close
+     * gadget, Esc): the window is gone already */
+    if (!data->wnd)
+        return 0;
+
     set(data->wnd, MUIA_Window_Open, FALSE);
 
     if (ok)
