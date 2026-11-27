@@ -22,6 +22,7 @@
  *   round      rounded Button/Text frames from the settings, for a grab (#16, #26)
  *   input      signal input handlers under MUIM_Application_Input and NewInput (#28)
  *   cx         a MUI program in a NewInput loop for Exchange to Hide, Show and Remove (#29, #30)
+ *   listscroll a list scrolled up one row against the same drawn whole (#36)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -679,6 +680,37 @@ static void case_cx(void)
     MUI_DisposeObject(app);
 }
 
+/* a list scrolled up by one row (a blit and the row exposed) against the
+ * same position drawn whole (#36) */
+static ULONG listscroll_run(int scroll)
+{
+    Object *app, *win, *list;
+    ULONG sum;
+    static const char *many[41];
+    static char names[40][12];
+    int i;
+    for (i = 0; i < 40; i++) { sprintf(names[i], "Row %d", i); many[i] = names[i]; }
+    many[40] = NULL;
+    app = app_with_tags(VGroup, Child, (IPTR)(ListviewObject, MUIA_Listview_List,
+        (IPTR)(list = ListObject, InputListFrame, End), End), End, &win, MUIA_Window_Height, 150);
+    if (!app) return 0;
+    DoMethod(list, MUIM_List_Insert, (IPTR)many, -1, MUIV_List_Insert_Bottom);
+    set(list, MUIA_List_First, scroll ? 10 : 9);
+    set(win, MUIA_Window_Open, TRUE);
+    Delay(3);
+    if (scroll) set(list, MUIA_List_First, 9);
+    Delay(3);
+    sum = area_sum(list);
+    MUI_DisposeObject(app);
+    return sum;
+}
+
+static void case_listscroll(void)
+{
+    ULONG a = listscroll_run(1), b = listscroll_run(0);
+    printf("listscroll: scrolled up one row %s (%08lx %08lx)\n", a == b ? "same" : "DIFFERENT", a, b);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -706,6 +738,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "round")) case_round();
     else if (!strcmp(c, "input")) case_input();
     else if (!strcmp(c, "cx")) case_cx();
+    else if (!strcmp(c, "listscroll")) case_listscroll();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);

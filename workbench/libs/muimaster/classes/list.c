@@ -2659,7 +2659,10 @@ IPTR List__MUIM_Draw(struct IClass *cl, Object *obj, struct MUIP_Draw *msg)
         if (bottom > entries_bottom)
             List_NeedClip(obj, data, &clip);
 
-        List_Backfill(obj, data, top, bottom - top + 1);
+        /* bottom is the first pixel line after the exposed rows: one
+         * more cleared the top line of the next row, which the scroll
+         * kept and nothing redraws */
+        List_Backfill(obj, data, top, bottom - top);
         exposed_start = start;
         exposed_end = end;
         scrolling = TRUE;
