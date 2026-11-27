@@ -19,6 +19,7 @@ struct Conversion
     APTR text;
     BOOL codesets;
 };
+#define TD_UNTRIED ((struct Library *)-1)
 struct TextdataData
 {
     /* Public fields immediately follow Notify's instance data. */
@@ -143,22 +144,32 @@ static APTR basic_convert(struct TextdataData *d, ULONG from, ULONG to)
     if (terminator == 2) *out = 0;
     return result;
 }
+/* codesets.library when a conversion first needs it (TD_UNTRIED until
+ * then): opened at every OM_NEW before, a search of LIBS: on disk per
+ * object where it is not installed */
+static struct Library *td_codesets(struct TextdataData *d)
+{
+    if (d->codesets == TD_UNTRIED)
+        d->codesets = OpenLibrary("codesets.library", 6);
+    return d->codesets;
+}
 static ULONG default_encoding(struct TextdataData *d)
 {
-    return d->codesets ? ZuneCodesetsDefault(d->codesets) : 4;
+    struct Library *lib = td_codesets(d);
+    return lib ? ZuneCodesetsDefault(lib) : 4;
 }
 static IPTR convert(struct TextdataData *d, ULONG encoding)
 {
     struct Conversion *c;
     ULONG from = d->encoding ? d->encoding : default_encoding(d);
     ULONG to = encoding ? encoding : default_encoding(d);
-    struct Library *CodesetsBase = d->codesets;
+    struct Library *CodesetsBase;
     if (from == to) return (IPTR)d->text;
     for (c = d->conversions; c; c = c->next)
         if (c->encoding == to) return (IPTR)c->text;
     c = AllocVec(sizeof(*c), MEMF_ANY | MEMF_CLEAR);
     if (!c) return 0;
-    if (CodesetsBase)
+    if ((CodesetsBase = td_codesets(d)))
     {
         c->text = ZuneCodesetsConvert(CodesetsBase, d->text,
             d->bytes < 0 ? source_length(d->text, from) : d->bytes, from, to);
@@ -186,7 +197,7 @@ BOOPSI_DISPATCHER(IPTR, Textdata_Dispatcher, cl, obj, msg)
         d->encoding = GetTagData(MUIA_Textdata_Encoding, 0, tags);
         d->bytes = GetTagData(MUIA_Textdata_SourceBytes, -1, tags);
         if (!d->text) d->text = empty;
-        d->codesets = OpenLibrary("codesets.library", 6);
+        d->codesets = TD_UNTRIED;
         return (IPTR)obj;
     }
     d = INST_DATA(cl, obj);
@@ -216,7 +227,8 @@ BOOPSI_DISPATCHER(IPTR, Textdata_Dispatcher, cl, obj, msg)
             FreeVec(c);
             c = next;
         }
-        if (CodesetsBase) CloseLibrary(CodesetsBase);
+        if (CodesetsBase && CodesetsBase != TD_UNTRIED)
+            CloseLibrary(CodesetsBase);
         break;
     }
     }
