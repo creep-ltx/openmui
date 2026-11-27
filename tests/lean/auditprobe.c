@@ -8,6 +8,7 @@
  *   screen     with a screen mode in the settings, the application's screen is closed (#4)
  *   request40  MUI_Request with 40 labels (answered by keys from outside) (#5)
  *   popwin     a window with an open Popobject removed and disposed: its popup goes too (#18)
+ *   cfgwin     opens its settings in the prefs program and quits (the runner saves there) (#7)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -234,6 +235,35 @@ static void case_popwin(void)
     printf("popwin: done\n");
 }
 
+/* open this program's settings in the prefs program, then quit at once:
+ * the runner presses Save there afterwards (#7) */
+static void case_cfgwin(void)
+{
+    Object *app, *win;
+    app = app_with(VGroup, Child, (IPTR)SimpleButton((IPTR)"Button"), End, &win);
+    if (!app) { printf("cfgwin: no application\n"); return; }
+    set(win, MUIA_Window_Open, TRUE);
+    DoMethod(app, MUIM_Application_OpenConfigWindow, 0);
+    Delay(150);
+    MUI_DisposeObject(app);
+    /* fill the free memory with 0xDB, so that a later use of the freed
+     * application reads 0xDBDBDBDB */
+    {
+        struct blk { struct blk *next; ULONG size; } *head = NULL, *b;
+        ULONG sz;
+        Forbid();
+        while ((sz = AvailMem(MEMF_ANY | MEMF_LARGEST)) >= 64) {
+            if (sz > 65536) sz = 65536;
+            if (!(b = AllocMem(sz, MEMF_ANY))) break;
+            memset(b, 0xDB, sz);
+            b->next = head; b->size = sz; head = b;
+        }
+        while ((b = head)) { head = b->next; sz = b->size; memset(b, 0xDB, 8); FreeMem(b, sz); }
+        Permit();
+    }
+    printf("cfgwin: application gone, free memory filled\n");
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -247,6 +277,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "gauge2")) case_gauge2();
     else if (!strcmp(c, "screen")) case_screen();
     else if (!strcmp(c, "popwin")) case_popwin();
+    else if (!strcmp(c, "cfgwin")) case_cfgwin();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);

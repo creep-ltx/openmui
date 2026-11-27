@@ -966,8 +966,11 @@ void save_prefs(CONST_STRPTR name, BOOL envarc)
 
     all_pages(); /* every page writes its settings */
 
+    /* the base name too: Configdata uses appaddr (the program that
+     * opened these settings, for its window positions) only while that
+     * program still runs, and otherwise works by the name */
     configdata = MUI_NewObject(MUIC_Configdata,
-                    //MUIA_Configdata_ApplicationBase, name,
+                               MUIA_Configdata_ApplicationBase, name,
                                MUIA_Configdata_Application,appaddr,
                                TAG_DONE);
     if (configdata != NULL)
