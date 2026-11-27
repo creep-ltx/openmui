@@ -1768,6 +1768,10 @@ static IPTR Application__OM_DISPOSE(struct IClass *cl, Object *obj,
         }
         MUI_DisposeObject(data->app_WindowFamily);
     }
+    /* the settings' screen mode screen (window.c opens it for the first
+     * window that needs it): every window has been closed by now */
+    if (data->app_GlobalInfo.mgi_CustomScreen)
+        CloseScreen(data->app_GlobalInfo.mgi_CustomScreen);
 
     if (data->app_Menustrip)
         MUI_DisposeObject(data->app_Menustrip);

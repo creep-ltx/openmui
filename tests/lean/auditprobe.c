@@ -5,12 +5,14 @@
  * Prints "CASE: ..." lines; never needs input.
  *   bodychunk  a 320 x 4 Bodychunk, 8 planes + mask, ByteRun1, in an open window (#2)
  *   radio      RadioObject without MUIA_Radio_Entries: must return NULL (#3)
+ *   screen     with a screen mode in the settings, the application's screen is closed (#4)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/intuition.h>
+#include <intuition/intuitionbase.h>
 #include <proto/muimaster.h>
 #include <clib/alib_protos.h>
 #include <stdio.h>
@@ -139,6 +141,32 @@ static void case_gauge2(void)
     MUI_DisposeObject(g);
 }
 
+static int screens(void)
+{
+    struct Screen *scr;
+    ULONG lock = LockIBase(0);
+    int n = 0;
+    for (scr = IntuitionBase->FirstScreen; scr; scr = scr->NextScreen) n++;
+    UnlockIBase(lock);
+    return n;
+}
+
+/* with a screen mode in ENV:OpenMUI/global.prefs (MUICFG_Screen_Mode_ID):
+ * the application's own screen must be gone after its dispose (#4) */
+static void case_screen(void)
+{
+    Object *app, *win;
+    ULONG chip = AvailMem(MEMF_CHIP);
+    int before = screens();
+    app = app_with(VGroup, Child, (IPTR)SimpleButton((IPTR)"Button"), End, &win);
+    if (!app) { printf("screen: no application\n"); return; }
+    printf("screen: window %s, screens %d -> %d\n",
+        open_close(app, win) ? "opened" : "did not open", before, screens());
+    MUI_DisposeObject(app);
+    printf("screen: after dispose screens %d, chip %ld bytes less\n", screens(),
+        (long)(chip - AvailMem(MEMF_CHIP)));
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -150,6 +178,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "radio")) case_radio();
     else if (!strcmp(c, "gauge")) case_gauge();
     else if (!strcmp(c, "gauge2")) case_gauge2();
+    else if (!strcmp(c, "screen")) case_screen();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
     return 0;

@@ -1633,34 +1633,9 @@ static __attribute__((noinline)) void CleanupRenderInfo(Object *obj, struct MUI_
     FreeScreenDrawInfo(mri->mri_Screen, mri->mri_DrawInfo);
     mri->mri_DrawInfo = NULL;
 
-    /* Close the application custom screen only when the application window
-     * list is empty. This tests membership, not the number of open windows. */
-    if (muiGlobalInfo(obj)->mgi_CustomScreen)
-    {
-        BOOL screenclose = TRUE;
-        Object *_app = _app(obj);
-        if (_app != NULL)
-        {
-            struct List *store = NULL;
-            get(_app, MUIA_Application_WindowList, &store);
-            if (store != NULL)
-            {
-                if (!IsListEmpty(store))
-                    screenclose = FALSE;
-            }
-        }
-        if (screenclose)
-        {
-            /* If the window's user screen really was the custom screen,
-             * clear the reference */
-            if (data->wd_UserScreen == muiGlobalInfo(obj)->mgi_CustomScreen)
-                data->wd_UserScreen = NULL;
-
-            CloseScreen(muiGlobalInfo(obj)->mgi_CustomScreen);
-            muiGlobalInfo(obj)->mgi_CustomScreen = NULL;
-        }
-    }
-
+    /* The settings' own screen (mgi_CustomScreen) stays open for the
+     * application's other windows and an iconified application, and is
+     * closed by Application's OM_DISPOSE after the windows are gone. */
     ReleaseRenderScreen(data, mri);
 }
 
