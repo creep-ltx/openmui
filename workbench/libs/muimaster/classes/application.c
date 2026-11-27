@@ -2848,7 +2848,7 @@ static IPTR Application__MUIM_SetUDataOnce(struct IClass *cl, Object *obj,
 *
 *   FUNCTION
 *       Close currently open windows, install the new object, read its
-*       ZunePrefs pointer, and queue reopening.
+*       ZunePrefs pointer, dispose the replaced object, and queue reopening.
 *
 *   INPUTS
 *       configdata - Live Configdata-compatible object. Ownership transfers to
@@ -2859,14 +2859,12 @@ static IPTR Application__MUIM_SetUDataOnce(struct IClass *cl, Object *obj,
 *
 *   NOTES
 *       Configuration/prefs pointers obtained before the call describe the
-*       replaced configuration, not the installed one. The method closes windows immediately but
+*       replaced configuration, which is freed by the call. The method closes windows immediately but
 *       reopens them through the pushed-method queue. Once input processing
 *       has started, it also starts the new object's notification. The new
 *       configuration must provide valid ZunePrefs.
 *
 *   BUGS
-*       The replaced configuration object is never disposed, and its public
-*       screen file notification and input handler stay active.
 *       No NULL or getter-success check is performed before adopting the
 *       replacement. If saving the open-window list fails, NULL later means
 *       reopen all windows; failed node allocation can omit individual
@@ -3569,6 +3567,20 @@ static void QueueOpenWindows(Object *obj, struct MUI_ApplicationData *data,
     EnqueueMethod(data, mq);
 }
 
+/* The new settings in, the replaced ones out: every window is closed by
+ * now, so no object is set up on them (the others read them through
+ * mgi_Prefs each time). */
+static __attribute__((noinline)) void app_install_configdata(
+    struct MUI_ApplicationData *data __asm("a0"), Object *cfg __asm("a1"))
+{
+    Object *old = data->app_GlobalInfo.mgi_Configdata;
+
+    data->app_GlobalInfo.mgi_Configdata = cfg;
+    get(cfg, MUIA_Configdata_ZunePrefs, &data->app_GlobalInfo.mgi_Prefs);
+    if (old && old != cfg)
+        MUI_DisposeObject(old);
+}
+
 static IPTR Application__MUIM_SetConfigdata(struct IClass *cl, Object *obj,
     struct MUIP_Application_SetConfigdata *msg)
 {
@@ -3579,9 +3591,7 @@ static IPTR Application__MUIM_SetConfigdata(struct IClass *cl, Object *obj,
      * re-opened with the new settings afterwards */
     windows = Application__CloseWindows(cl, obj);
 
-    data->app_GlobalInfo.mgi_Configdata = msg->configdata;
-    get(data->app_GlobalInfo.mgi_Configdata, MUIA_Configdata_ZunePrefs,
-        &data->app_GlobalInfo.mgi_Prefs);
+    app_install_configdata(data, msg->configdata);
     QueueOpenWindows(obj, data, windows);
     return 0;
 }

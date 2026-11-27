@@ -14,6 +14,7 @@
  *   ctxoff     context menu taken away while the window is closed, reopened (#12)
  *   pages      page group: ShowMe off/on of an inactive page, a page removed before the active one (#10)
  *   volumes    a Volumelist shown for 3 s (#11)
+ *   cfgswap    OpenMUI only: the application's settings replaced 20 times, memory (#14)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -472,6 +473,34 @@ static void case_volumes(void)
     MUI_DisposeObject(app);
 }
 
+/* OpenMUI only: new settings given to the application 20 times (what
+ * OpenMUI prefs' Use and Test do to a running program, through
+ * MUIA_Application_Configdata); the memory before and after (#14) */
+#define OM_APP_CONFIGDATA 0x90420100UL   /* MUIA_Application_Configdata */
+#define OM_CFG_APP        0x90420900UL   /* MUIA_Configdata_Application */
+static void case_cfgswap(void)
+{
+    Object *app, *win;
+    ULONG before = 0, sigs = 0;
+    LONG n = 20;
+    char nv[8];
+    int i;
+    if (GetVar("auditn", nv, sizeof(nv), 0) > 0) StrToLong(nv, &n);
+    app = app_with(VGroup, Child, (IPTR)SimpleButton((IPTR)"Button"), End, &win);
+    if (!app) { printf("cfgswap: no application\n"); return; }
+    set(win, MUIA_Window_Open, TRUE);
+    for (i = 0; i <= n; i++) {
+        Object *cfg = MUI_NewObject("Configdata.mui", OM_CFG_APP, (IPTR)app, TAG_DONE);
+        if (!cfg) { printf("cfgswap: no Configdata\n"); break; }
+        set(app, OM_APP_CONFIGDATA, (IPTR)cfg);
+        DoMethod(app, MUIM_Application_NewInput, (IPTR)&sigs);
+        DoMethod(app, MUIM_Application_NewInput, (IPTR)&sigs);
+        if (i == 0) before = AvailMem(MEMF_ANY);
+    }
+    printf("cfgswap: %ld swaps, %ld bytes less\n", (long)n, (long)(before - AvailMem(MEMF_ANY)));
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -491,6 +520,7 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "ctxoff")) case_ctxoff();
     else if (!strcmp(c, "pages")) case_pages();
     else if (!strcmp(c, "volumes")) case_volumes();
+    else if (!strcmp(c, "cfgswap")) case_cfgswap();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
