@@ -120,8 +120,8 @@ extern struct Library *MUIMasterBase;
  * owned choice children and pointer array, then register selection routing.
  * Labels are copied by Text children; input array is not retained. Return
  * object or zero on failure, with incomplete checks/rollback for
- * intermediate child creation. NULL Entries takes a pre-super disposal
- * path.
+ * intermediate child creation. NULL Entries returns zero before the
+ * superclass is called.
  */
 IPTR Radio__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 {
@@ -153,8 +153,8 @@ IPTR Radio__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 
     if (!entries)
     {
+        /* nothing made yet: obj is still the class (no dispose) */
         D(bug("Radio_New: No Entries specified!\n"));
-        CoerceMethod(cl, obj, OM_DISPOSE);
         return 0;
     }
 
