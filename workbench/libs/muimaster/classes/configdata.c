@@ -993,7 +993,11 @@ static IPTR Configdata_GetWindowPos(struct IClass *cl, Object *obj,
     struct MUI_ConfigdataData *data = INST_DATA(cl, obj);
     IPTR s;
     s = (IPTR) DoMethod(obj, MUIM_Dataspace_Find, MUICFG_WindowPos);
-    if (s && data->app) {
+    /* the record's own first LONG says how many bytes the copy takes: not
+     * more than the record (a damaged or foreign settings file); its
+     * length is the ULONG before the data (dataspace.c's node) */
+    if (s && data->app
+        && (ULONG)AROS_BE2LONG(*(LONG *)s) <= ((ULONG *)s)[-1]) {
 #if (!AROS_BIG_ENDIAN)
         LONG size = AROS_BE2LONG(*((LONG *)s));
         D(bug("[MUI:Cfg] %s: %ld bytes\n", __func__, size));

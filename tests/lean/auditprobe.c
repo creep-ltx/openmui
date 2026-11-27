@@ -27,6 +27,8 @@
  *   numwidth   Slider and Numericbutton widths for five ranges, open time (#40, #77)
  *   menucheck  a menu check item set to its own state 2000 times: time (#78)
  *   ctxtrap    RMBTRAP over an object with a context menu, pointer moved by the runner (#82)
+ *   listclear  a scrolled list with an active row cleared, against an empty one (#87)
+ *   winpos     a window with an ID moved; a new application opens it there again (#68)
  *   gauge      Divide 10, Current 500, then unrelated sets: Current must stay 50 (#22)
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o auditprobe auditprobe.c -lamiga */
 #include <libraries/mui.h>
@@ -846,6 +848,64 @@ static void case_ctxtrap(void)
     MUI_DisposeObject(strip);
 }
 
+/* a scrolled list with an active row cleared, against an empty one:
+ * the same pixels (#87: one repaint instead of three) */
+static ULONG listclear_run(int fill)
+{
+    Object *app, *win, *list;
+    static const char *many[51];
+    static char names[50][12];
+    ULONG sum;
+    int i;
+    for (i = 0; i < 50; i++) { sprintf(names[i], "Row %d", i); many[i] = names[i]; }
+    many[50] = NULL;
+    app = app_with_tags(VGroup, Child, (IPTR)(ListviewObject, MUIA_Listview_List,
+        (IPTR)(list = ListObject, InputListFrame, End), End), End, &win, MUIA_Window_Height, 150);
+    if (!app) return 0;
+    set(win, MUIA_Window_Open, TRUE);
+    if (fill) {
+        DoMethod(list, MUIM_List_Insert, (IPTR)many, -1, MUIV_List_Insert_Bottom);
+        set(list, MUIA_List_First, 20);
+        set(list, MUIA_List_Active, 25);
+        Delay(2);
+        DoMethod(list, MUIM_List_Clear);
+    }
+    Delay(3);
+    sum = area_sum(list);
+    MUI_DisposeObject(app);
+    return sum;
+}
+
+static void case_listclear(void)
+{
+    ULONG a = listclear_run(1), b = listclear_run(0);
+    printf("listclear: cleared %s (%08lx %08lx)\n", a == b ? "same" : "DIFFERENT", a, b);
+}
+
+/* a window with an ID moved, closed, the application disposed (its
+ * positions saved), a new one made: where does the window open (#68) */
+static void winpos_run(int move)
+{
+    Object *app, *win;
+    struct Window *w = NULL;
+    app = app_with_tags(VGroup, Child, (IPTR)SimpleButton((IPTR)"Button"), End, &win,
+        MUIA_Window_ID, 0x41554431UL);   /* 'AUD1' */
+    if (!app) return;
+    set(win, MUIA_Window_Open, TRUE);
+    get(win, MUIA_Window_Window, &w);
+    if (w && move) { MoveWindow(w, 100 - w->LeftEdge, 50 - w->TopEdge); Delay(10); }
+    get(win, MUIA_Window_Window, &w);
+    printf("winpos: %s at %d,%d\n", move ? "moved to" : "opened", w ? w->LeftEdge : -1, w ? w->TopEdge : -1);
+    set(win, MUIA_Window_Open, FALSE);
+    MUI_DisposeObject(app);
+}
+
+static void case_winpos(void)
+{
+    winpos_run(1);
+    winpos_run(0);
+}
+
 int main(int argc, char **argv)
 {
     static char var[32];
@@ -878,6 +938,8 @@ int main(int argc, char **argv)
     else if (!strcmp(c, "numwidth")) case_numwidth();
     else if (!strcmp(c, "menucheck")) case_menucheck();
     else if (!strcmp(c, "ctxtrap")) case_ctxtrap();
+    else if (!strcmp(c, "listclear")) case_listclear();
+    else if (!strcmp(c, "winpos")) case_winpos();
     else if (!strcmp(c, "request40")) case_request40();
     else printf("unknown case %s\n", c);
     CloseLibrary(MUIMasterBase);
