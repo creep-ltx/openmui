@@ -8,15 +8,89 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## Unreleased
 
+## 1.1b2 (2026-11-28)
+
+The fixes from a full code audit (2026-11-27, `docs/lean/audit-2026-11-27.md`),
+one commit each; most checked on Amiberry against 1.1b1 and MUI 3.8 / MUI 5.
+
+### Added
+
 - The MUI pens (shine, half shine, background, half shadow, shadow, text,
   fill, mark) can be set in the settings, Special page (spotUP). Unset, each
   is the screen's pen as before; set, a dark theme on a plain Workbench
   screen no longer draws black text. OpenMUI's own setting ids 0x50c-0x513;
   MUI 3.8 has none there.
+
+### Changed
+
 - Installer: a class of the same version left by an earlier OpenMUI or Zune68
   is now updated (the old file goes to the backup). Before, it was kept as
   the user's own, so older builds stayed. Same-version classes from anyone
   else are still kept. OpenMUISwitch 1.4.
+- A list no longer measures all its rows again after every key or mouse
+  event in its window: a relayout of a 200-row list measures the 13 shown
+  rows, as MUI 3.8 (was all 213 after one event).
+- Slider and Numericbutton measure their widest value once instead of every
+  value of their range: a window with a Numericbutton of a wide range
+  (up to -2e9..2e9) now opens (1.1b1 never opened it). Their minimum widths
+  are MUI 3.8's.
+- Setting `MUIA_Menuitem_Checked` to the state it already has rebuilds no
+  menus (2,000 sets: under one tick, were 18).
+- The class cache has 64 slots and a hash that tells List/Listview,
+  Menu/Menuitem/Menustrip and the Scroll classes apart.
+- Context menus: mouse moves are listened to only while a menu is open, and
+  the object tree is searched for one only where there are some.
+- Rounded frames build their clip and fill in spans, not a pixel at a time.
+- Dtpic makes state copies only of true-colour pictures: a shown 320x200x5
+  picture takes 80,000 bytes of chip RAM, was 160,000.
+- Pixmap's pen map is 512 bytes smaller per object; Keyadjust's and
+  Fontpanel's dispatchers use 1 KB and 250 bytes less stack on every method.
+- Textdata opens codesets.library only when a conversion first needs it.
+
+### Fixed
+
+- Crashes and memory corruption: an underlined letter last in a label (or
+  before a line break) read past the text; Bodychunk overran its buffer on a
+  masked 8-plane picture; Radio without entries disposed its own class;
+  MUI_Request with more than 32 labels overran its array, and on failure
+  removed a window it never added (writing into address 4); Popobject kept
+  contents a failed popup window had already disposed; the prefs program
+  used the calling program's object after it had quit; Area removed an event
+  handler twice after a Setup/Cleanup round; Volumelist asked the volumes
+  for their sizes with the DOS list locked; Window left an IDCMPUPDATE
+  message unreplied on some paths; Dtpic could blit a NULL bitmap; Pendisplay
+  called GetRGB32 without a render info; Imagedisplay freed its spec before
+  copying the new one; a frame number past the table read outside it;
+  window position records were copied past their end; MUIM_List_Redraw with
+  a row that is not there read outside the list.
+- Memory leaks: the settings' own screen was never closed when the program
+  quit; replaced settings objects; Popobject's popup window stayed in the
+  application; OpenMUISwitch's allocations; Popscreen kept borrowed public
+  screen names; a window closed during a drag kept the drag.
+- Out of memory: List, Register, Rectangle and Text fail cleanly, Cycle's
+  last text and a failed popup are handled, the Pop* windows survive a second
+  close.
+- As MUI 3.8 / MUI 5: Gauge divides Current once, when it is set; Radio
+  without entries returns NULL; MUI_Request makes one button per label; List
+  Select and Exchange while quiet show when the list stops being quiet, and
+  sorted inserts redraw; page groups hide every shown child and keep the
+  active number when an earlier page goes; the old Input loop calls signal
+  input handlers every time; Exchange's Hide, Show and Remove work; a checked
+  menu item is left out of its own MutualExclude; the version string is
+  built from `MUIA_Application_Version_Number` when given; the ARexx port is
+  removed before the queued messages are answered.
+- Drawing: rounded frames with a border wider than half the frame, or a
+  radius of half the height; a list scroll cleared one pixel line too many;
+  the drop mark below the last row; a source-alpha drag image is copied to
+  ARGB only on RTG; gradients on a palette screen take one pen.
+- Prefs: Cancel after Test puts the settings file back as it was; Open and
+  Import keep the settings that have no gadget; an .mcp page's icon is
+  disposed before its library is closed.
+- Dirlist reads a new directory quietly and a failed read is not Valid;
+  Popasl opens ASL at size 8 for a font without a size; a bad line in
+  Fontpanel's families file no longer ends the list.
+- Uninstall (OpenMUISwitch) leaves a file that has changed since OpenMUI
+  installed it, including the bundled third-party classes.
 
 ## 1.1b1 (2026-11-26)
 
