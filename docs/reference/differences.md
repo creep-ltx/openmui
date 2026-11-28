@@ -82,7 +82,7 @@ whose "Behave as" says so.
 
 Emulator figures (FS-UAE, `opbench`, `memtally`); real-hardware speed has not been measured.
 
-- The library file is 234,760 bytes (stripped); class files in `LIBS:OpenMUI` carry the rarely used
+- The library file is 232,844 bytes (stripped, 1.1); class files in `LIBS:OpenMUI` carry the rarely used
   classes. The first MUI-Demo program uses 427,288 bytes against MUI 3.8's 460,296, each further
   program 188.6 KB against 210.6-218.9 KB (2026-11-23).
 - Instance data per object (`tests/native/instsizes.c`): Area 108 bytes as MUI 3.8's; Text 34 against

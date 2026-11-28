@@ -14,10 +14,14 @@ The release of 1.1b1 and 1.1b2 below; nothing changed since 1.1b2. UP-MCC
 stays at Spot's 1.0 release (its page stays hidden in the preferences until a
 UP-MCC.mcp of version 11 is released).
 
+The library file is 232,844 bytes stripped, 808 more than 1.0's 232,036
+(`m68k-amigaos-strip --strip-all`, every build with the same compiler).
+
 ## 1.1b2 (2026-11-28)
 
 The fixes from a full code audit (2026-11-27, `docs/lean/audit-2026-11-27.md`),
 one commit each; most checked on Amiberry against 1.1b1 and MUI 3.8 / MUI 5.
+The library file is 232,844 bytes stripped (1.1b1: 232,180).
 
 ### Added
 
@@ -100,6 +104,11 @@ one commit each; most checked on Amiberry against 1.1b1 and MUI 3.8 / MUI 5.
 
 ## 1.1b1 (2026-11-26)
 
+The library file is 232,180 bytes stripped (1.0: 232,036): the shared
+settings, the faster inserts and clicks and the smaller objects added 2,724
+bytes of code, the removed Zune code took 2,412 back and the rest of this
+release 168 more.
+
 ### Added
 
 - `opbench` (tests/native): `menu shown+close` and `menu select`, which wait
@@ -118,7 +127,7 @@ one commit each; most checked on Amiberry against 1.1b1 and MUI 3.8 / MUI 5.
   public screen list of muiscreen.library (which the library never opened)
   with the file notification every program started for it, and the custom
   scrollbar knob of AROS. Rectangle's bars are drawn by smaller code. The
-  library is 2.2 KB smaller; every Prop object 54 bytes, every Cycle 16 and
+  library is 2,412 bytes smaller for it; every Prop object 54 bytes, every Cycle 16 and
   every program's settings object 152; MUI-Demo needs 3.5 KB less for its
   first copy and 1.3 KB less for each further one. Same pixels, same speed
   (emulated A600, A1200 with a 68020 and with a 68030, OS 3.2.1).
@@ -142,8 +151,7 @@ one commit each; most checked on Amiberry against 1.1b1 and MUI 3.8 / MUI 5.
   Rectangle objects 8, Prop objects 8, a Gauge without an info text 248, and
   every object with a notification 8. MUI-Demo needs 427.3 KB as the first
   program (was 428.0) and 188.6 KB as each further one (was 191.9); with MUI
-  5 behaviour on OS 3.2.1 433.9 and 197.2 KB (were 434.7 and 200.5). The
-  library file is 234,760 bytes stripped (was 232,084).
+  5 behaviour on OS 3.2.1 433.9 and 197.2 KB (were 434.7 and 200.5).
 - Groups: when fewer pixels are left over than children can still grow,
   each of them gets one and the excess is taken from the first child on, as
   MUI 3.8 does (a first child at its maximum of 20 in a 135 pixel row:
@@ -166,8 +174,7 @@ one commit each; most checked on Amiberry against 1.1b1 and MUI 3.8 / MUI 5.
   the object's own RastPort and keeps its elided pieces on the stack for a
   one-piece text in the object's font: 3.12 ms per set instead of 3.43-3.45
   (Zune68: 3.21-3.22).
-- The default-settings tables use 16-bit fields (0.4 KB less code), so the
-  library stays the same size (232,084 bytes stripped).
+- The default-settings tables use 16-bit fields: 0.4 KB less code.
 
 - Measurements of 2026-11-23 against Zune68 Beta 5 and MUI 3.8 redone with
   this build (README, statistics page, `docs/lean/measurements.md`).

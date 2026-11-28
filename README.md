@@ -23,7 +23,7 @@ measured on a real Amiga.
 Newest measurement: 2026-11-25, after trim round 1 (details in
 [docs/lean/measurements.md](docs/lean/measurements.md)): first program 423,536
 bytes, each further 187,272-187,336 (MUI-Demo, A1200, OS 3.1); library file 232,100
-bytes stripped. The speed tables further down are from 2026-11-23. Charts of 2026-11-25
+bytes stripped (1.1: 232,844). The speed tables further down are from 2026-11-23. Charts of 2026-11-25
 (emulated, cycle-exact FS-UAE, bars are midpoints of the range over the instances):
 
 ![A600 (68000), OpenMUI's time as a share of MUI 3.8's](docs/stats/speed-a600.png)
