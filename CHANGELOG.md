@@ -8,6 +8,12 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## Unreleased
 
+## 1.1 (2026-11-28)
+
+The release of 1.1b1 and 1.1b2 below; nothing changed since 1.1b2. UP-MCC
+stays at Spot's 1.0 release (its page stays hidden in the preferences until a
+UP-MCC.mcp of version 11 is released).
+
 ## 1.1b2 (2026-11-28)
 
 The fixes from a full code audit (2026-11-27, `docs/lean/audit-2026-11-27.md`),

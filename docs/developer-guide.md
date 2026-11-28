@@ -248,7 +248,7 @@ Open items and planned work: [lean/roadmap.md](lean/roadmap.md) and
 ## Releasing: edit VERSION
 
 The release version is the one line in the file `VERSION` at the top of the
-tree (`1.1b2`, or `1.2` for a final release). Nothing else states it by hand:
+tree (`1.2b1`, or `1.2` for a final release). Nothing else states it by hand:
 
 - the makefiles read it (`tools/version.mk`) and pass it with `-D` as
   `ZUNE68_EDITION_NUMBER`: the library's `$VER` edition and the About window,
