@@ -129,6 +129,8 @@ static Object *import_menuitem;
 static Object *aboutzune_menuitem;
 static Object *quit_menuitem;
 static Object *LastSavedConfigdata = NULL;
+/* the settings of the file opened or imported last (open_file) */
+static Object *OpenedConfigdata = NULL;
 /* Only Test (including file import) changes the application's live prefs. */
 static BOOL LiveTestActive = FALSE;
 static STRPTR appname = NULL;
@@ -533,6 +535,12 @@ void deinit_gui(void)
             DisposeObject(main_page_entries[i].group);
         }
 
+        /* Dispose the icons which were created by MUI_Query for extenal classes
+           and xxxclass_get_icon() for internal classes: before the .mcp
+           library closes, the icon may be of a class in it */
+        DisposeObject(main_page_entries[i].mcp_icon);
+        main_page_entries[i].mcp_icon = NULL;
+
         if (main_page_entries[i].mcp_library)
         {
             main_page_entries[i].cl = NULL; /* Prevent MUI_DeleteCustomClass call below */
@@ -553,9 +561,6 @@ void deinit_gui(void)
             MUI_DeleteCustomClass(main_page_entries[i].cl);
             main_page_entries[i].cl = NULL;
         }
-        /* Dispose the icons which were created by MUI_Query for extenal classes
-           and xxxclass_get_icon() for internal classes */
-        DisposeObject(main_page_entries[i].mcp_icon);
     }
 
     if (main_page_group_displayed != main_page_space)
@@ -748,6 +753,77 @@ int init_gui(void)
     return 0;
 }
 
+/* What Cancel and Revert after a Test put back: the settings file and
+ * (for the global settings) ENV:OpenMUI/BehaveAs as they were when the
+ * window opened, byte for byte, or their absence (-1). Writing the
+ * Configdata read at the start instead wrote the global settings merged
+ * into a program's own file, and an Import then Cancel left a
+ * global.prefs of defaults (no MUI 3.8 import offered again). */
+static void reload_behave_as(void);
+void restore_env(CONST_STRPTR name);   /* global: check_prefs_cancel.py traps it */
+static UBYTE *OrigPrefs;
+static LONG OrigPrefsSize = -1;
+static char OrigBehave[16];
+static LONG OrigBehaveLen = -1;
+
+static void env_prefs_name(char *buf, CONST_STRPTR name)
+{
+    snprintf(buf, 255, "ENV:OpenMUI/%s.prefs", name);
+}
+
+static __attribute__((noinline)) void snapshot_env(CONST_STRPTR name)
+{
+    char buf[255];
+    BPTR fh;
+
+    env_prefs_name(buf, name);
+    if ((fh = Open(buf, MODE_OLDFILE)))
+    {
+        LONG size;
+
+        Seek(fh, 0, OFFSET_END);
+        size = Seek(fh, 0, OFFSET_BEGINNING);
+        if (size >= 0 && (OrigPrefs = AllocVec(size + 1, MEMF_ANY)))
+        {
+            if (Read(fh, OrigPrefs, size) == size)
+                OrigPrefsSize = size;
+            else
+            {
+                FreeVec(OrigPrefs);
+                OrigPrefs = NULL;
+            }
+        }
+        Close(fh);
+    }
+    if (!strcmp(name, "global"))
+        OrigBehaveLen = GetVar("OpenMUI/BehaveAs", OrigBehave,
+            sizeof(OrigBehave), GVF_GLOBAL_ONLY | GVF_BINARY_VAR);
+}
+
+__attribute__((noinline)) void restore_env(CONST_STRPTR name)
+{
+    char buf[255];
+    BPTR fh;
+
+    env_prefs_name(buf, name);
+    if (OrigPrefsSize < 0)
+        DeleteFile(buf);
+    else if ((fh = Open(buf, MODE_NEWFILE)))
+    {
+        Write(fh, OrigPrefs, OrigPrefsSize);
+        Close(fh);
+    }
+    if (!strcmp(name, "global"))
+    {
+        if (OrigBehaveLen < 0)
+            DeleteVar("OpenMUI/BehaveAs", GVF_GLOBAL_ONLY);
+        else
+            SetVar("OpenMUI/BehaveAs", OrigBehave, OrigBehaveLen,
+                GVF_GLOBAL_ONLY);
+        reload_behave_as();
+    }
+}
+
 /****************************************************************
  Load the given prefs
 *****************************************************************/
@@ -796,7 +872,6 @@ void test_prefs(void)
 void restore_prefs(CONST_STRPTR name)
 {
     Object *cfg;
-    char buf[255];
     int i;
 
     if (!LastSavedConfigdata)
@@ -817,8 +892,7 @@ void restore_prefs(CONST_STRPTR name)
     if (!LiveTestActive)
         return;
 
-    snprintf(buf, 255, "ENV:OpenMUI/%s.prefs", name);
-    DoMethod(LastSavedConfigdata, MUIM_Configdata_Save, (IPTR)buf);
+    restore_env(name);
     LiveTestActive = FALSE;
 
     /*
@@ -882,6 +956,13 @@ static void open_file(CONST_STRPTR filename)
 
         DoMethod(configdata, MUIM_Configdata_Load,filename);
 
+        /* kept as the base of Test, Use and Save: the file's items that
+         * no page has a gadget for (other classes' without their .mcp,
+         * MUI 5's, the screen ones) go on with it */
+        if (OpenedConfigdata)
+            MUI_DisposeObject(OpenedConfigdata);
+        OpenedConfigdata = configdata;
+
         all_pages(); /* every page takes the file's settings */
 
         /* Call MUIM_Settingsgroup_ConfigToGadgets for every group */
@@ -894,8 +975,6 @@ static void open_file(CONST_STRPTR filename)
 
         /* activate prefs in test mode */
         test_prefs();
-
-        MUI_DisposeObject(configdata);
     }
 }
 
@@ -966,8 +1045,13 @@ void save_prefs(CONST_STRPTR name, BOOL envarc)
 
     all_pages(); /* every page writes its settings */
 
-    configdata = MUI_NewObject(MUIC_Configdata,
-                    //MUIA_Configdata_ApplicationBase, name,
+    /* the base name too: Configdata uses appaddr (the program that
+     * opened these settings, for its window positions) only while that
+     * program still runs, and otherwise works by the name */
+    /* after Open or Import: that file's settings, the pages' over them */
+    configdata = OpenedConfigdata ? OpenedConfigdata
+        : MUI_NewObject(MUIC_Configdata,
+                               MUIA_Configdata_ApplicationBase, name,
                                MUIA_Configdata_Application,appaddr,
                                TAG_DONE);
     if (configdata != NULL)
@@ -1001,7 +1085,8 @@ void save_prefs(CONST_STRPTR name, BOOL envarc)
             reload_behave_as();
         }
 
-        MUI_DisposeObject(configdata);
+        if (configdata != OpenedConfigdata)
+            MUI_DisposeObject(configdata);
 /*      D(bug("zune::save_prefs: disposed configdata %p\n", configdata)); */
     }
 }
@@ -1066,8 +1151,12 @@ void loop(void)
         if (sigs)
         {
             sigs = Wait(sigs | SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_D);
-            if (sigs & SIGBREAKF_CTRL_C) break;
-            if (sigs & SIGBREAKF_CTRL_D) break;
+            /* a break is a Cancel: a Test is taken back */
+            if (sigs & (SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_D))
+            {
+                restore_prefs(appname);
+                break;
+            }
         }
     }
 }
@@ -1119,6 +1208,7 @@ int main(void)
                 TS("gui made");
                 /* An earlier edition's settings, the first time */
                 openmui_import_old();
+                snapshot_env(appname);
                 load_prefs((STRPTR)args[ARG_APPNAME]);
                 TS("prefs loaded");
                 set(main_wnd, MUIA_Window_Open, TRUE);
@@ -1174,6 +1264,9 @@ int main(void)
                 }
                 if (LastSavedConfigdata)
                     MUI_DisposeObject(LastSavedConfigdata);
+                if (OpenedConfigdata)
+                    MUI_DisposeObject(OpenedConfigdata);
+                FreeVec(OrigPrefs);
                 deinit_gui();
             }
             if (NewDir) {

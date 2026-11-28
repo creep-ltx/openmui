@@ -46,19 +46,17 @@
 *
 *   METHODS
 *       Construction locks the DOS list for reading devices, volumes and
-*       assigns. For each volume it additionally locks its colon-suffixed name,
-*       requests Info, and releases that volume lock. It releases the DOS-list
-*       lock after all passes. These synchronous DOS operations can block; no
-*       timeout or cancellation is implemented. It returns the superclass object
-*       even if individual row insertions fail, because insertion results are
-*       ignored.
+*       assigns and releases it after all passes. Then, with the DOS list
+*       unlocked, each volume whose disk is in (it has a handler) is locked by
+*       its colon-suffixed name, asked for Info and released. These synchronous
+*       DOS operations can block; no timeout or cancellation is implemented. It
+*       returns the superclass object even if individual row insertions fail,
+*       because insertion results are ignored.
 *       Device and assign rows leave usage fields empty. Volume rows also leave
-*       them empty when Lock or Info fails. Successful Info supplies percentage
-*       and byte counts. Percentage calculation does not guard a zero block
-*       count or widen its multiplication before division; inconsistent or large
-*       filesystem statistics can produce invalid arithmetic. Byte products use
-*       UQUAD, but inconsistent used/total values can underflow the free-space
-*       subtraction.
+*       them empty when the disk is not in, when Lock or Info fails or when the
+*       handler reports no blocks. Successful Info supplies percentage and byte
+*       counts. Byte products use UQUAD, but inconsistent used/total values can
+*       underflow the free-space subtraction.
 *
 *   NOTES
 *       Names are stored in a 100-byte inline buffer: at most 98 copied name
@@ -240,11 +238,50 @@ static UBYTE vl_device_image(struct DosList *dl)
 
 /*
  * Construct List with overridable format, install private record hooks, and
- * populate DOS snapshot under read lock. Volume Lock/Info calls are
- * synchronous; release obtained locks. Return superclass object or NULL;
- * insertion failures ignored and filesystem arithmetic unchecked. No
+ * populate DOS snapshot under read lock, then the mounted volumes' sizes
+ * with the list unlocked. Return superclass object or NULL;
+ * insertion failures ignored. No
  * persistent DOS-list pointer or lock ownership.
  */
+/* The volumes' sizes, asked of their handlers once the DOS list is
+ * unlocked: a Lock or Info sends a packet to the handler, which may need
+ * the DOS list itself (a disk change) while this task holds it locked.
+ * Only volumes whose disk is in: Lock of another would put up "Please
+ * insert volume". A handler that reports no blocks gives no percentage
+ * (a division by zero), and a big one no overflowing 100 * used. */
+static __attribute__((noinline)) void vl_sizes(Object *obj)
+{
+    struct InfoData diskinfo;
+    struct Volumelist_Entry *entry;
+    LONG i;
+    BPTR lock;
+
+    for (i = 0; ; i++)
+    {
+        entry = NULL;
+        DoMethod(obj, MUIM_List_GetEntry, i, (IPTR) &entry);
+        if (!entry)
+            break;
+        if (entry->type != DLT_VOLUME || !entry->mounted)
+            continue;
+        if (!(lock = Lock(entry->name, SHARED_LOCK)))
+            continue;
+        if (Info(lock, &diskinfo) != DOSFALSE && diskinfo.id_NumBlocks)
+        {
+            ULONG num = diskinfo.id_NumBlocks, usedb = diskinfo.id_NumBlocksUsed;
+            UQUAD used = (UQUAD) usedb * diskinfo.id_BytesPerBlock;
+
+            snprintf(entry->full, sizeof(entry->full), "%ld%%",
+                (long)(num < 0x1000000 ? 100 * usedb / num
+                    : usedb / (num / 100)));
+            printSize(entry->free, sizeof entry->free,
+                (UQUAD) num * diskinfo.id_BytesPerBlock - used);
+            printSize(entry->used, sizeof entry->used, used);
+        }
+        UnLock(lock);
+    }
+}
+
 IPTR Volumelist__OM_NEW(struct IClass *cl, Object *obj,
     struct opSet *msg)
 {
@@ -315,45 +352,19 @@ IPTR Volumelist__OM_NEW(struct IClass *cl, Object *obj,
         while ((actdl = NextDosEntry(actdl, LDF_VOLUMES)))
         {
             struct Volumelist_Entry entry;
-            struct InfoData diskinfo;
-            BPTR lock;
-            UQUAD free;
-            UQUAD used;
 
             entry.full[0] = '\0';
             entry.free[0] = '\0';
             entry.used[0] = '\0';
 
             entry.type = DLT_VOLUME;
+            /* sizes after the DOS list is unlocked (vl_sizes) */
+            entry.mounted = actdl->dol_Task != NULL;
 
             strncpy(entry.name, AROS_BSTR_ADDR(actdl->dol_Name),
                 sizeof(entry.name));
             entry.name[sizeof(entry.name) - 2] = '\0';
             strcat(entry.name, ":");
-
-            if ((lock = Lock(entry.name, SHARED_LOCK)) != BNULL)
-            {
-                if (Info(lock, &diskinfo) != DOSFALSE)
-                {
-                    snprintf
-                        (entry.full,
-                        sizeof(entry.full),
-                        "%ld%%",
-                        (long)(100 * diskinfo.id_NumBlocksUsed /
-                            diskinfo.id_NumBlocks));
-                    entry.full[sizeof(entry.full) - 1] = '\0';
-
-                    used =
-                        (UQUAD) diskinfo.id_NumBlocksUsed *
-                        diskinfo.id_BytesPerBlock;
-                    free =
-                        (UQUAD) diskinfo.id_NumBlocks *
-                        diskinfo.id_BytesPerBlock - used;
-                    printSize(entry.free, sizeof entry.free, free);
-                    printSize(entry.used, sizeof entry.used, used);
-                }
-                UnLock(lock);
-            }
 
             DoMethod(obj, MUIM_List_InsertSingle, (IPTR) & entry,
                 vl_position(obj, group, count, entry.name, mui38));
@@ -383,6 +394,7 @@ IPTR Volumelist__OM_NEW(struct IClass *cl, Object *obj,
         }
 
         UnLockDosList(LDF_READ | LDF_VOLUMES | LDF_ASSIGNS | LDF_DEVICES);
+        vl_sizes(obj);
     }
 
     return (IPTR) obj;

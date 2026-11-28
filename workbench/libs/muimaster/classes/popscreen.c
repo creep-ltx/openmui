@@ -69,9 +69,8 @@ extern struct Library *MUIMasterBase;
 /*
  * Clear list, enumerate public-screen node names under list lock, unlock
  * and select first case-insensitive String match or first entry for empty
- * unmatched string. Return TRUE even on insertion failure. Names remain
- * borrowed after unlock; requires non-NULL readable string and stable nodes
- * during later use.
+ * unmatched string. Return TRUE even on insertion failure. The list keeps
+ * copies of the names; requires a non-NULL readable string.
  */
 LONG PopscreenStrObjFunc(struct Hook *hook, Object *popup, Object *str)
 {
@@ -137,18 +136,27 @@ void PopscreenObjStrFunc(struct Hook *hook, Object *popup, Object *str)
  * Construct List/Listview popup, install embedded conversion hooks and
  * double-click Close(TRUE) notification; return superclass object or NULL.
  * Requires inherited button/string. Preserve child arrangement and follow
- * Popobject window ownership; no list string-copy hooks are installed.
+ * Popobject window ownership; the list copies its strings.
  */
 IPTR Popscreen__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 {
+    /* the list copies its strings: a screen's name is Intuition's, and the
+     * screen may close while the popup shows it (a constant tag list: no
+     * room on the frame for them) */
+    static const struct TagItem list_tags[] =
+    {
+        { MUIA_Frame, MUIV_Frame_InputList },
+        { MUIA_List_ConstructHook, (IPTR) MUIV_List_ConstructHook_String },
+        { MUIA_List_DestructHook, (IPTR) MUIV_List_DestructHook_String },
+        { TAG_DONE, 0 }
+    };
     Object *lv, *list;
 
     obj = (Object *) DoSuperNewTags
         (cl, obj, NULL,
         MUIA_Popobject_Object, (IPTR) (lv = (Object *) ListviewObject,
-            MUIA_Listview_List, (IPTR) (list = (Object *) ListObject,
-                InputListFrame,
-                End),
+            MUIA_Listview_List, (IPTR) (list = (Object *)
+                MUI_NewObjectA(MUIC_List, (struct TagItem *) list_tags)),
             End),
         TAG_MORE, (IPTR) msg->ops_AttrList);
 

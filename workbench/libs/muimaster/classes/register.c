@@ -746,6 +746,18 @@ IPTR Register__MUIM_Setup(struct IClass *cl, Object *obj,
         /* MUI 3.9 centres the titles on their tabs */
         data->items[i].ztext = zune_text_new("\33c", data->labels[i],
             ZTEXT_ARG_NONE, 0);
+        if (!data->items[i].ztext)
+        {
+            /* out of memory: no Register (the widths, the draw and the
+             * clicks all read every title) */
+            while (i--)
+            {
+                zune_text_destroy(data->items[i].ztext);
+                data->items[i].ztext = NULL;
+            }
+            DoSuperMethod(cl, obj, MUIM_Cleanup);
+            return FALSE;
+        }
         zune_text_get_bounds(data->items[i].ztext, obj);
     }
 

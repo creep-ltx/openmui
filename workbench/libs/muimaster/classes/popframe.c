@@ -232,6 +232,11 @@ IPTR Popframe__MUIM_Popframe_CloseWindow(
     struct Popframe_DATA *data = INST_DATA(cl, obj);
     int ok = msg->ok;
 
+    /* a second close pushed in the same input round (OK and the close
+     * gadget, Esc): the window is gone already */
+    if (!data->wnd)
+        return 0;
+
     set(data->wnd, MUIA_Window_Open, FALSE);
 
     if (ok) {

@@ -378,6 +378,18 @@ IPTR Rectangle__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
 #undef STORE
 }
 
+/* A bar title's text for Setup (only titled rectangles get here, so the
+ * many plain ones keep a small frame): TRUE, or FALSE with Area cleaned
+ * up again when it cannot be made (AskMinMax and Draw read it) */
+static __attribute__((noinline)) IPTR rect_title_setup(struct IClass *cl,
+    Object *obj, struct RectTitle *title)
+{
+    if ((title->ztext = zune_text_new(NULL, title->text, ZTEXT_ARG_NONE, 0)))
+        return TRUE;
+    DoSuperMethod(cl, obj, MUIM_Cleanup);
+    return FALSE;
+}
+
 /*
  * Call Area setup; if successful, parse a present title into owned ZText.
  * Return FALSE on superclass failure, otherwise TRUE even when parsing
@@ -393,18 +405,15 @@ IPTR Rectangle__MUIM_Setup(struct IClass *cl, Object *obj,
         return FALSE;
 
     if (RECT_TITLE(data))
-    {
-        RECT_TITLE(data)->ztext = zune_text_new(NULL,
-            RECT_TITLE(data)->text, ZTEXT_ARG_NONE, 0);
-    }
+        return rect_title_setup(cl, obj, RECT_TITLE(data));
 
     return TRUE;
 }
 
 /*
  * Destroy non-NULL parsed text then return Area Cleanup result. Requires
- * matching successful Setup and no later drawing. Does not clear the freed
- * pointer, so duplicate Cleanup is unsafe. Title copy remains owned until
+ * matching successful Setup and no later drawing. Clears the freed
+ * pointer, so a second Cleanup does nothing. Title copy remains owned until
  * disposal.
  */
 IPTR Rectangle__MUIM_Cleanup(struct IClass *cl, Object *obj,
@@ -412,8 +421,14 @@ IPTR Rectangle__MUIM_Cleanup(struct IClass *cl, Object *obj,
 {
     struct Rectangle_DATA *data = INST_DATA(cl, obj);
 
-    if (RECT_TITLE(data) && RECT_TITLE(data)->ztext)
-        zune_text_destroy(RECT_TITLE(data)->ztext);
+    if (RECT_TITLE(data))
+    {
+        ZText *zt = RECT_TITLE(data)->ztext;
+
+        RECT_TITLE(data)->ztext = NULL;
+        if (zt)
+            zune_text_destroy(zt);
+    }
 
     return DoSuperMethodA(cl, obj, (Msg) msg);
 }

@@ -270,8 +270,10 @@ AROS_UFH3(ULONG, Popobject_Open_Function,
             WindowContents, (IPTR)data->object,
             data->light ? TAG_MORE : TAG_IGNORE, (IPTR) light_tags, End;
 
+        /* a Window that fails disposes its contents (WindowContents is
+         * one of the children zune_dispose_children frees) */
         if (!data->wnd)
-            return 0;
+            return data->object = NULL, 0;
 
         DoMethod(_app(obj), OM_ADDMEMBER, (IPTR) data->wnd);
 
@@ -575,6 +577,33 @@ IPTR Popobject__MUIM_Draw(struct IClass *cl, Object *obj,
 }
 
 /*
+ * Leaving the application (the window holding this object removed, or
+ * this object taken out of its window): take the popup window out of the
+ * application and dispose it, keeping the contents, which the next open
+ * puts in a new window. MUI 3.8 removes it too (tests/lean/auditprobe.c
+ * popwin: the application's window list 3 -> 1 when the holding window
+ * goes). Without this the popup stayed in the application with a
+ * CloseRequest notification aimed at a freed Popobject.
+ */
+static __attribute__((noinline)) IPTR Popobject__MUIM_DisconnectParent(
+    struct IClass *cl, Object *obj, Msg msg)
+{
+    struct Popobject_DATA *data = INST_DATA(cl, obj);
+    Object *wnd = data->wnd;
+
+    if (wnd)
+    {
+        data->wnd = NULL;
+        data->popped = FALSE;
+        set(wnd, MUIA_Window_Open, FALSE);
+        DoMethod(_app(obj), OM_REMMEMBER, (IPTR) wnd);
+        set(wnd, MUIA_Window_RootObject, NULL);
+        MUI_DisposeObject(wnd);
+    }
+    return DoSuperMethodA(cl, obj, msg);
+}
+
+/*
  * Dispatch local overrides and return their results; delegate other
  * messages to superclass. Requires ABI-correct message and live object
  * except construction. Deferred callbacks and resource ownership follow the
@@ -598,6 +627,8 @@ BOOPSI_DISPATCHER(IPTR, Popobject_Dispatcher, cl, obj, msg)
         return Popobject__MUIM_Hide(cl, obj, (struct MUIP_Hide *)msg);
     case MUIM_Draw:
         return Popobject__MUIM_Draw(cl, obj, (struct MUIP_Draw *)msg);
+    case MUIM_DisconnectParent:
+        return Popobject__MUIM_DisconnectParent(cl, obj, msg);
     }
 
     return DoSuperMethodA(cl, obj, msg);

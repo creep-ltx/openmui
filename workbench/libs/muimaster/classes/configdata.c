@@ -856,6 +856,23 @@ static __attribute__((noinline)) void cfg_build(struct IClass *cl,
     }
 }
 
+/* Is app an Application in the library's list (application.c adds each
+ * at the end of its OM_NEW, takes it out first thing in OM_DISPOSE)? */
+static __attribute__((noinline)) BOOL cfg_app_alive(Object *app)
+{
+    struct MinNode *n;
+    BOOL alive = FALSE;
+
+    ObtainSemaphoreShared(&MUIMB(MUIMasterBase)->ZuneSemaphore);
+    for (n = MUIMB(MUIMasterBase)->Applications.mlh_Head; n->mln_Succ;
+        n = n->mln_Succ)
+        /* struct TrackingNode: the node, then the application */
+        if (*(Object **)(n + 1) == app)
+            alive = TRUE;
+    ReleaseSemaphore(&MUIMB(MUIMasterBase)->ZuneSemaphore);
+    return alive;
+}
+
 IPTR Configdata__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 {
     struct MUI_ConfigdataData *data;
@@ -881,6 +898,13 @@ IPTR Configdata__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
         }
     }
+
+    /* Given both, the application may be another program's that has
+     * quit since (the prefs program has its address from its command
+     * line, MUIM_Application_OpenConfigWindow): use it only while it is
+     * in the library's list, else work by the base name alone. */
+    if (data->app && data->appbase && !cfg_app_alive(data->app))
+        data->app = NULL;
 
     if (data->app && !data->appbase)
     {
@@ -969,7 +993,11 @@ static IPTR Configdata_GetWindowPos(struct IClass *cl, Object *obj,
     struct MUI_ConfigdataData *data = INST_DATA(cl, obj);
     IPTR s;
     s = (IPTR) DoMethod(obj, MUIM_Dataspace_Find, MUICFG_WindowPos);
-    if (s && data->app) {
+    /* the record's own first LONG says how many bytes the copy takes: not
+     * more than the record (a damaged or foreign settings file); its
+     * length is the ULONG before the data (dataspace.c's node) */
+    if (s && data->app
+        && (ULONG)AROS_BE2LONG(*(LONG *)s) <= ((ULONG *)s)[-1]) {
 #if (!AROS_BIG_ENDIAN)
         LONG size = AROS_BE2LONG(*((LONG *)s));
         D(bug("[MUI:Cfg] %s: %ld bytes\n", __func__, size));

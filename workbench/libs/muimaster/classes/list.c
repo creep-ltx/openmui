@@ -1372,8 +1372,9 @@ IPTR List__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         }
     }
 
-    /* parse the list format */
-    if (!ParseListFormat(data, data->format))
+    /* no entry area (its Rectangle failed: low memory), or the list
+     * format: no list (the layout hook and AskMinMax use the area) */
+    if (!data->area || !ParseListFormat(data, data->format))
     {
         CoerceMethod(cl, obj, OM_DISPOSE);
         return 0;
@@ -1534,13 +1535,17 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
     {
         switch (tag->ti_Tag)
         {
-        case MUIA_List_HScrollerVisibility:
         case MUIA_List_SortColumn:
-        case MUIA_List_Editable:
         case MUIA_List_CompareHook:
         case MUIA_List_ConstructHook:
         case MUIA_List_DestructHook:
         case MUIA_List_DisplayHook:
+            List_SetPlain(data, tag);
+            data->flags &= ~LIST_DIMSVALID;   /* a hook: sizes measured again */
+            break;
+        /* no row size depends on these */
+        case MUIA_List_HScrollerVisibility:
+        case MUIA_List_Editable:
         case MUIA_List_AutoVisible:
         case MUIA_List_ShowDropMarks:
         case MUIA_List_DragSortable:
@@ -1548,7 +1553,6 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Listview_MultiSelect: /* private set */
         case MUIA_Listview_DefClickColumn:
             List_SetPlain(data, tag);
-            data->flags &= ~LIST_DIMSVALID;   /* a hook: sizes measured again */
             break;
         case MUIA_List_Stripes:
             List_SetPlain(data, tag);
@@ -2658,7 +2662,10 @@ IPTR List__MUIM_Draw(struct IClass *cl, Object *obj, struct MUIP_Draw *msg)
         if (bottom > entries_bottom)
             List_NeedClip(obj, data, &clip);
 
-        List_Backfill(obj, data, top, bottom - top + 1);
+        /* bottom is the first pixel line after the exposed rows: one
+         * more cleared the top line of the next row, which the scroll
+         * kept and nothing redraws */
+        List_Backfill(obj, data, top, bottom - top);
         exposed_start = start;
         exposed_end = end;
         scrolling = TRUE;
@@ -2867,6 +2874,36 @@ IPTR List__MUIM_Clear(struct IClass *cl, Object *obj,
 *
 */
 
+/* Show a changed row (pos), or every row (pos < 0): now, or, while the
+ * list is quiet, when it stops being (what MUIM_List_Redraw does: the row
+ * marked, a pending full redraw kept, LIST_CHANGED for Quiet FALSE). */
+static __attribute__((noinline)) void List_ShowChange(
+    Object *obj __asm("a0"), struct MUI_ListData *data __asm("a1"),
+    LONG pos __asm("d0"))
+{
+    if (data->flags & LIST_QUIET)
+    {
+        data->flags |= LIST_CHANGED;
+        if (pos < 0)
+            data->update = UPDATEMODE_ALL;
+        else
+        {
+            data->entries[pos].flags |= ENTRY_RENDER;
+            if (!(data->update & UPDATEMODE_ALL))
+                data->update = UPDATEMODE_NEEDED;
+        }
+        return;
+    }
+    if (pos < 0)
+        data->update = UPDATEMODE_ALL;
+    else
+    {
+        data->update = UPDATEMODE_ENTRY;
+        data->update_pos = pos;
+    }
+    MUI_Redraw(obj, MADF_DRAWUPDATE);
+}
+
 IPTR List__MUIM_Exchange(struct IClass *cl, Object *obj,
     struct MUIP_List_Exchange *msg)
 {
@@ -2917,13 +2954,8 @@ IPTR List__MUIM_Exchange(struct IClass *cl, Object *obj,
         ULONG t = a[0]; a[0] = b[0]; b[0] = t;
         t = a[1]; a[1] = b[1]; b[1] = t;
 
-        data->update = UPDATEMODE_ENTRY;
-        data->update_pos = pos1;
-        MUI_Redraw(obj, MADF_DRAWUPDATE);
-
-        data->update = UPDATEMODE_ENTRY;
-        data->update_pos = pos2;
-        MUI_Redraw(obj, MADF_DRAWUPDATE);
+        List_ShowChange(obj, data, pos1);
+        List_ShowChange(obj, data, pos2);
 
         return TRUE;
     }
@@ -2973,7 +3005,10 @@ IPTR List__MUIM_Redraw(struct IClass *cl, Object *obj,
         else
             pos = msg->pos;
 
-        if (pos != -1)
+        /* a row that is there: a stale number (after a Remove) or a
+         * negative one other than the special values marked a flag
+         * outside the rows */
+        if (pos >= 0 && pos < data->entries_num)
         {
             data->entries[pos].flags |= ENTRY_RENDER;
             if (!(data->flags & LIST_QUIET))
@@ -3308,17 +3343,8 @@ IPTR List__MUIM_Select(struct IClass *cl, Object *obj,
     }
 
     /* Redraw unless it was just an enquiry */
-    if (msg->seltype != MUIV_List_Select_Ask)
-    {
-        if (count > 1)
-            data->update = UPDATEMODE_ALL;
-        else
-        {
-            data->update = UPDATEMODE_ENTRY;
-            data->update_pos = pos;
-        }
-        MUI_Redraw(obj, MADF_DRAWUPDATE);
-    }
+    if (msg->seltype != MUIV_List_Select_Ask && count > 0)
+        List_ShowChange(obj, data, count > 1 ? -1 : pos);
    
     return 0;
 }
@@ -3520,6 +3546,12 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
     if (sort)
     {
         LONG i;
+        /* a column width, a row height or the number of rows in view
+         * changed: every row, else the rows the insert marked or moved */
+        if (adjusted)
+            data->update = UPDATEMODE_ALL;
+        else if (!(data->update & UPDATEMODE_ALL))
+            data->update = UPDATEMODE_NEEDED;
         if (count == 1)
         {
             /* Insert_Sorted assumes existing entries are in order. An
@@ -3529,10 +3561,6 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
                 data->entries_active < data->insert_position)
                 data->entries_active++;
             data->insert_position = i;
-            if (!(data->update & UPDATEMODE_ALL))
-                data->update = UPDATEMODE_NEEDED;
-            if (!(data->flags & LIST_QUIET))
-                MUI_Redraw(obj, MADF_DRAWUPDATE);
         }
         else
         {
@@ -3547,9 +3575,11 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
                     break;
                 }
         }
-
-        if ((adjusted) && (data->flags & LIST_QUIET))
-            data->update = UPDATEMODE_ALL;
+        /* what is still pending: Sort draws only when it moved a row (new
+         * rows already in order were never drawn) and draws only the
+         * moved ones (not the columns an insert made wider) */
+        if (!(data->flags & LIST_QUIET) && data->update)
+            MUI_Redraw(obj, MADF_DRAWUPDATE);
     }
     else if (!adjusted && !(data->flags & LIST_QUIET) && !data->update
         && (_flags(obj) & MADF_SETUP)
@@ -4910,7 +4940,10 @@ static const struct { ULONG id; APTR method; } list_methods[] =
     { MUIM_List_TestPos, (APTR)List__MUIM_TestPos },
     { MUIM_List_Remove, (APTR)List__MUIM_Remove + 1 },
     { MUIM_List_Insert, (APTR)List__MUIM_Insert + 1 },
-    { MUIM_HandleEvent, (APTR)List__MUIM_HandleEvent + 1 },
+    /* no row changes size in an event (a title click sorts, an edit ends
+     * through MUIM_List_Redraw): MUI 3.8 measures 13 rows of 200 after one,
+     * OpenMUI measured all again (tests/lean/auditprobe.c listdims) */
+    { MUIM_HandleEvent, (APTR)List__MUIM_HandleEvent },
     { MUIM_Draw, (APTR)List__MUIM_Draw },
     { MUIM_List_Redraw, (APTR)List__MUIM_Redraw + 1 },
     { MUIM_List_Destruct, (APTR)List__MUIM_Destruct },

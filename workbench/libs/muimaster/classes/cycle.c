@@ -774,9 +774,12 @@ static BOOL MakePopupWin(Object *obj, struct MUI_CycleData *data)
     {
         ZText *text;
 
-        text = zune_text_new("\33c", data->entries[i++], ZTEXT_ARG_NONE, 0);
+        /* i counts the texts made: a failure on the last entry too
+         * leaves i short of entries_num */
+        text = zune_text_new("\33c", data->entries[i], ZTEXT_ARG_NONE, 0);
         if (!text)
             break;
+        i++;
 
         zune_text_get_bounds(text, obj);
         set(child, MUIA_UserData, (IPTR) text);
@@ -920,11 +923,13 @@ IPTR Cycle__MUIM_HandleEvent(struct IClass *cl, Object *obj,
             break;
 
         case MUIKEY_UP:
-            if (new_active)
+            if (new_active > 0)
             {
                 new_active--;
             }
-            else if (!data->popwin)
+            /* also nothing highlighted in the popup (-1): the last entry
+             * (-2 was MUIV_Cycle_Active_Prev) */
+            else if (!data->popwin || new_active < 0)
             {
                 new_active = data->entries_num - 1;
             }

@@ -25,7 +25,7 @@ struct Pixmap_DATA
     BOOL setup;
     struct ColorMap *colorMap;
     APTR ditheredMask;
-    LONG ditheredPenMap[256];
+    WORD ditheredPenMap[256];   /* pens -1..255: a WORD is enough (512 bytes less per Pixmap) */
     struct BitMap *ditheredBitmap;
     /* the dithered image of the last setup, its pens given back: the
      * next setup uses it again if the same pens come back (KEEP_PIXELS) */

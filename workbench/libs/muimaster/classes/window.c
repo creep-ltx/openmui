@@ -1236,6 +1236,9 @@ struct MUI_WindowData
                                          * around the program's root */
 #define MUIWF_WRAPBORDERS       (1<<21) /* and its scrollbars are in the
                                          * window's border */
+#define MUIWF_CTXMENUS          (1<<22) /* an object with a context menu
+                                         * was set up since the window's
+                                         * last Setup (Area tells) */
 
 /* Bubble help delays in IntuiTicks (1/10 s), from the settings as on
  * MUI 3.8 (2.0 s and 0.3 s by default); Zune used fixed 1.0 and 0.3 s */
@@ -1266,8 +1269,8 @@ struct __dummyXFC3__
 static void ActivateObject(struct MUI_WindowData *data);
 /* Dispatch a borrowed event to matching non-disabled handler objects. For
  * events other than IDCMPUPDATE, copy the message, clear IAddress and reply
- * before callbacks. IDCMPUPDATE retains the original until final ReplyMsg;
- * an Eat return currently bypasses that reply. Update the native context-
+ * before callbacks. IDCMPUPDATE retains the original until the final
+ * ReplyMsg, which every path reaches. Update the native context-
  * menu trap on mouse move. Return no status and require stable live handler
  * nodes.
  */
@@ -1633,34 +1636,9 @@ static __attribute__((noinline)) void CleanupRenderInfo(Object *obj, struct MUI_
     FreeScreenDrawInfo(mri->mri_Screen, mri->mri_DrawInfo);
     mri->mri_DrawInfo = NULL;
 
-    /* Close the application custom screen only when the application window
-     * list is empty. This tests membership, not the number of open windows. */
-    if (muiGlobalInfo(obj)->mgi_CustomScreen)
-    {
-        BOOL screenclose = TRUE;
-        Object *_app = _app(obj);
-        if (_app != NULL)
-        {
-            struct List *store = NULL;
-            get(_app, MUIA_Application_WindowList, &store);
-            if (store != NULL)
-            {
-                if (!IsListEmpty(store))
-                    screenclose = FALSE;
-            }
-        }
-        if (screenclose)
-        {
-            /* If the window's user screen really was the custom screen,
-             * clear the reference */
-            if (data->wd_UserScreen == muiGlobalInfo(obj)->mgi_CustomScreen)
-                data->wd_UserScreen = NULL;
-
-            CloseScreen(muiGlobalInfo(obj)->mgi_CustomScreen);
-            muiGlobalInfo(obj)->mgi_CustomScreen = NULL;
-        }
-    }
-
+    /* The settings' own screen (mgi_CustomScreen) stays open for the
+     * application's other windows and an iconified application, and is
+     * closed by Application's OM_DISPOSE after the windows are gone. */
     ReleaseRenderScreen(data, mri);
 }
 
@@ -1764,6 +1742,13 @@ static void RemoveEventHandler(struct MUI_WindowData *data,
  * place is the same), with one walk for the IDCMP mask instead of two,
  * no list search and no dispatch. A button's press and its release each
  * change its handler's events (opbench "button click"). */
+/* Area: an object with a context menu is set up in window (mouse moves
+ * then look for the object under the pointer, RMBTRAP) */
+void zune_window_ctxmenus(Object *window __asm("a0"))
+{
+    muiWindowData(window)->wd_Flags |= MUIWF_CTXMENUS;
+}
+
 void zune_window_handler_events(Object *window,
     struct MUI_EventHandlerNode *ehn, ULONG events)
 {
@@ -3630,8 +3615,8 @@ finished:
 /* forward non-keystroke events to event handlers */
 /* Dispatch a borrowed event to matching non-disabled handler objects. For
  * events other than IDCMPUPDATE, copy the message, clear IAddress and reply
- * before callbacks. IDCMPUPDATE retains the original until final ReplyMsg;
- * an Eat return currently bypasses that reply. Update the native context-
+ * before callbacks. IDCMPUPDATE retains the original until the final
+ * ReplyMsg, which every path reaches. Update the native context-
  * menu trap on mouse move. Return no status and require stable live handler
  * nodes.
  */
@@ -3661,7 +3646,10 @@ static void HandleInputEvent(Object *win, struct MUI_WindowData *data,
         if (!UpdatePointer(win, data, event->MouseX, event->MouseY, &cursor))
             goto finished;
 
-        if (ObjectUnderPointer(data, data->wd_RootObject,
+        /* the walk only in a window with context menus: most have none,
+         * and it is an OM_GET per level at every mouse move */
+        if ((data->wd_Flags & MUIWF_CTXMENUS)
+            && ObjectUnderPointer(data, data->wd_RootObject,
                 event->MouseX, event->MouseY, ContextMenuUnderPointerCheck))
         {
             AROS_ATOMIC_OR(iWin->Flags, WFLG_RMBTRAP);
@@ -3695,9 +3683,11 @@ static void HandleInputEvent(Object *win, struct MUI_WindowData *data,
         }
     }
 
+finished:
+    /* also when a handler ate it or the window went: the message (and the
+     * tag list Intuition copied for it) is Intuition's until replied */
     if (mask == IDCMP_IDCMPUPDATE)
         ReplyMsg((struct Message *)event);
-finished:
     if (cursor.next)
         data->wd_EventCursors = cursor.previous;
 }
@@ -3707,9 +3697,8 @@ finished:
 /* Consume a dequeued application-port IntuiMessage whose native IDCMPWindow
  * and UserData identify a live Zune Window. Route sleeping, drag, window,
  * raw-key and other handler paths. No result is returned; callbacks may
- * synchronously act on the application. Most paths reply, but an eaten
- * IDCMPUPDATE lacks a reply. Callers must not assume unconditional reply
- * or reuse a possibly replied message.
+ * synchronously act on the application. Every path replies. Callers must
+ * not reuse the message.
  */
 void _zune_window_message(struct IntuiMessage *imsg)
 {
@@ -5204,7 +5193,9 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
         return FALSE;
     }
 
-    /* I got display info, so calculate your display dependant data */
+    /* I got display info, so calculate your display dependant data
+     * (objects with a context menu say so again: zune_window_ctxmenus) */
+    data->wd_Flags &= ~MUIWF_CTXMENUS;
     if (!DoSetupMethod(data->wd_RootObject, &data->wd_RenderInfo))
     {
         WindowUnsetup(obj, data, 1);
@@ -5307,10 +5298,27 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
  * application. Return TRUE; Sleep nesting and AppWindow registration are
  * not reset here.
  */
+/* A drag from this window still on when it closes (a program closes it
+ * from a timer, ARexx or a DragReport): end it as a close-window event
+ * ends one (zune_drag_event's finish: the image taken off the screen, the
+ * target told DragFinish, the drag image deleted, the source no longer
+ * dragging). Without this only the DragNDrop was freed at cleanup. */
+static __attribute__((noinline)) void WindowEndDrag(Object *obj,
+    struct MUI_WindowData *data)
+{
+    struct IntuiMessage m;
+
+    m.Class = IDCMP_CLOSEWINDOW;
+    m.IDCMPWindow = data->wd_RenderInfo.mri_Window;
+    zune_drag_event(obj, &data->wd_Drag, &m);
+}
+
 static ULONG WindowClose(struct IClass *cl, Object *obj)
 {
     struct MUI_WindowData *data = INST_DATA(cl, obj);
 
+    if (data->wd_DragObject)
+        WindowEndDrag(obj, data);
     CancelWindowGuards(data);
     data->wd_Flags &= ~MUIWF_REFITPENDING;
 
@@ -5546,9 +5554,8 @@ IPTR Window__MUIM_RecalcDisplay(struct IClass *cl, Object *obj,
 *       Most delivered IntuiMessages are temporary copies whose original was
 *       already replied to; IAddress is cleared except for raw-key dead-key
 *       data. IDCMP_IDCMPUPDATE uses the original message. Never reply to or
-*       retain either form. An Eat return in the IDCMPUPDATE path skips the
-*       implementation's final ReplyMsg. The raw-key parent loop can deliver to
-*       the active object twice.
+*       retain either form. The raw-key parent loop can deliver to the active
+*       object twice.
 *
 */
 IPTR Window__MUIM_AddEventHandler(struct IClass *cl, Object *obj,

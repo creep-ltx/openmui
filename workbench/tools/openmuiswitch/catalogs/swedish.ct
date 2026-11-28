@@ -155,3 +155,6 @@ MSG_OLD_MOVED
 Flyttat till OpenMUIs lådor: %s\n
 ; Moved to OpenMUI's drawers: %s\n
 ;
+MSG_CHANGED_KEPT
+Behöll %s: den har ändrats sedan OpenMUI installerade den.\n
+; Kept %s: it has changed since OpenMUI installed it.\n

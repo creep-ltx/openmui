@@ -69,8 +69,13 @@ IPTR zune_area_menu(Object *obj, struct IntuiMessage *imsg)
                     zune_close_menu(x->ContextZMenu);
                 x->ContextZMenu = zune_open_menu(_window(obj), newmenu);
             }
-            areamenu_events(obj, live, live->ehn.ehn_Events
-                | IDCMP_MOUSEMOVE);
+            /* mouse moves only for a menu that opened: its MENUUP takes
+             * them away again (area.c passes MENUUP on only while a menu
+             * is open), and without one they would stay, every move eaten
+             * here */
+            if (x->ContextZMenu)
+                areamenu_events(obj, live, live->ehn.ehn_Events
+                    | IDCMP_MOUSEMOVE);
         }
     }
     else

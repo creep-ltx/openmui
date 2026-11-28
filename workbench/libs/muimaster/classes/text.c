@@ -835,6 +835,9 @@ IPTR Text__MUIM_AskMinMax(struct IClass *cl, Object *obj,
     DoSuperMethodA(cl, obj, (Msg) msg);
     mm = msg->MinMaxInfo;   /* Area points the message at its own */
 
+    /* no parsed text (it ran out of memory): the frame alone */
+    if (!data->ztext)
+        return 0;
     height = data->ztext->height;
     if (_font(obj)->tf_YSize > height)
         height = _font(obj)->tf_YSize;
@@ -926,7 +929,8 @@ IPTR Text__MUIM_Draw(struct IClass *cl, Object *obj,
         }
     }
 
-    if ((msg->flags & MADF_DRAWUPDATE) && !data->update)
+    /* nothing to draw, or no parsed text (it ran out of memory) */
+    if (((msg->flags & MADF_DRAWUPDATE) && !data->update) || !data->ztext)
         return 0;
 
     if (!(msg->flags & MADF_DRAWUPDATE))

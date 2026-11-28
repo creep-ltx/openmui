@@ -170,7 +170,7 @@ static const char subitemindicator[] = "\xBB"; // right chevron
 static void HandleMouseMove(struct MenuHandlerData *mhd);
 static void HandleMouseClick(struct MenuHandlerData *mhd, int menuup);
 static void HandleCheckItem(struct Window *win, struct MenuItem *item,
-    WORD itemnum, struct MenuHandlerData *mhd);
+    struct MenuHandlerData *mhd);
 
 static void HighlightMenuTitle(struct Menu *menu,
     struct MenuHandlerData *mhd);
@@ -356,9 +356,6 @@ static void HandleMouseClick(struct MenuHandlerData *mhd, int menuup)
     {
         struct Window *win = (struct Window *)lay->Window;
         struct MenuItem *item = NULL;
-        WORD itemnum = 0;
-
-        win = (struct Window *)lay->Window;
 
         if (win && (win == mhd->submenuwin)
             && (mhd->activesubitemnum != -1))
@@ -373,7 +370,7 @@ static void HandleMouseClick(struct MenuHandlerData *mhd, int menuup)
         if (item)
             if (item->Flags & CHECKIT)
             {
-                HandleCheckItem(win, item, itemnum, mhd);
+                HandleCheckItem(win, item, mhd);
             }
 
         AddToSelection(mhd);
@@ -382,7 +379,7 @@ static void HandleMouseClick(struct MenuHandlerData *mhd, int menuup)
 
 
 static void HandleCheckItem(struct Window *win, struct MenuItem *item,
-    WORD itemnum, struct MenuHandlerData *mhd)
+    struct MenuHandlerData *mhd)
 {
     /* Note: If you change something here, you probably must also change
        menus.c/CheckMenuItemWasClicked() which is used when the
@@ -441,7 +438,9 @@ static void HandleCheckItem(struct Window *win, struct MenuItem *item,
         for (i = 0; (i < 32) && checkitem;
             i++, checkitem = checkitem->NextItem)
         {
-            if ((i != itemnum) && (item->MutualExclude & (1L << i)) &&
+            /* the clicked item itself left out (a group's shared mask
+             * has its own bit): the item checked is the one clicked */
+            if ((checkitem != item) && (item->MutualExclude & (1L << i)) &&
                 ((checkitem->Flags & (CHECKED | CHECKIT)) ==
                     (CHECKIT | CHECKED)))
             {

@@ -299,7 +299,10 @@ static ULONG Popasl_Open_Function(struct Hook *hook, Object *obj,
 
                 strncpy(buf, str, name_end - str);
                 strcpy(buf + (name_end - str), ".font");
-                StrToLong(FilePart(str), &size);
+                /* no number after the slash: StrToLong leaves size as it
+                 * was, uninitialised before */
+                if (StrToLong(FilePart(str), &size) < 0)
+                    size = 8;
 
                 data->tag_list[5].ti_Tag = ASLFO_InitialName;
                 data->tag_list[5].ti_Data = (IPTR) buf;

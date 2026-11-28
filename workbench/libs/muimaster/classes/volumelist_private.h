@@ -18,6 +18,7 @@ struct Volumelist_Entry
     char used[20];
     int  type;
     UBYTE image;       /* a device's MUII_ image */
+    UBYTE mounted;     /* a volume with a handler (its disk is in) */
 };
 
 #endif /* _VOLUMELIST_PRIVATE_H_ */

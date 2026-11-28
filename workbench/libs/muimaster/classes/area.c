@@ -53,6 +53,13 @@ extern struct Library *MUIMasterBase;
 //  #define MYDEBUG 1
 #include "debug.h"
 
+/* A MUIA_Frame value: a MUIV_Frame_ number (0..MUIV_Frame_Count-1) or a
+ * spec string (an address above 100, get_intframe). The numbers between
+ * index no frame (frames[] has MUIV_Frame_Count): no frame then. */
+#define AREA_FRAME_VALUE(v) \
+    ((ULONG)(v) - MUIV_Frame_Count <= 100 - MUIV_Frame_Count \
+        ? MUIV_Frame_None : (IPTR)(v))
+
 /****** Area.mui/MUIC_Area ************
 *
 *   NAME
@@ -1336,7 +1343,7 @@ static IPTR Area__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_Frame:
-            data->mad_Frame = tag->ti_Data;
+            data->mad_Frame = AREA_FRAME_VALUE(tag->ti_Data);
             break;
 
         case MUIA_FramePhantomHoriz:
@@ -1611,7 +1618,7 @@ static IPTR Area__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Frame:
             /* this is not documented in MUI but it is possible,
                and needed to suppress frame for external images */
-            data->mad_Frame = tag->ti_Data;
+            data->mad_Frame = AREA_FRAME_VALUE(tag->ti_Data);
             if (muiGlobalInfo(obj)) {
                 area_frame_sizes(obj, data, FALSE);
             }
@@ -1754,7 +1761,10 @@ static IPTR Area__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             /* events forwarded to Area need the live block (Setup makes
              * it for an object that has a menu then) */
             if (tag->ti_Data && (_flags(obj) & MADF_SETUP))
+            {
                 zune_area_live(obj, cl);
+                zune_window_ctxmenus(_win(obj));
+            }
             break;
 
 
@@ -3352,6 +3362,8 @@ static IPTR Area__MUIM_Setup(struct IClass *cl, Object *obj,
     }
 
     if (data->mad_InputMode != MUIV_InputMode_None || AREA_CONTEXTMENU(data)) {
+        if (AREA_CONTEXTMENU(data))
+            zune_window_ctxmenus(_win(obj));
         data->mad_Live->ehn.ehn_Events = IDCMP_MOUSEBUTTONS;
         DoMethod(_win(obj), MUIM_Window_AddEventHandler, (IPTR)&data->mad_Live->ehn);
     }
@@ -3446,9 +3458,15 @@ static IPTR Area__MUIM_Cleanup(struct IClass *cl, Object *obj,
         if (x && x->hiehn.ehn_Events)
             DoMethod(_win(obj), MUIM_Window_RemEventHandler, (IPTR)&x->hiehn);
 
-        /* Remove the event handler if it has been added */
+        /* Remove the event handler if it has been added, and say so:
+         * mad_Live outlives the Setup, and the next Setup adds the node
+         * only when the input mode or a context menu asks for it, so a
+         * mask left here would remove a node that is in no list */
         if (data->mad_Live->ehn.ehn_Events)
+        {
             DoMethod(_win(obj), MUIM_Window_RemEventHandler, (IPTR)&data->mad_Live->ehn);
+            data->mad_Live->ehn.ehn_Events = 0;
+        }
     }
 
     D(bug("Area cleanup %p active=%p\n", obj,

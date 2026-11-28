@@ -140,6 +140,7 @@ struct Ent
     UBYTE kind;
     char *path;
     char *backup;
+    LONG size;      /* as installed ("SIZE" line), or -1: not written down */
 };
 
 static struct Ent ents[MAXENT];
@@ -430,6 +431,46 @@ static char *dupstr(const char *s, int len)
     return d;
 }
 
+/* An entry of the record; none when its copy cannot be made (no NULL
+ * path for DeleteFile and the rest) */
+static void add_ent(UBYTE kind, const char *s, int len)
+{
+    if (nents < MAXENT && (ents[nents].path = dupstr(s, len)))
+    {
+        ents[nents].kind = kind;
+        ents[nents].backup = NULL;
+        ents[nents++].size = -1;
+    }
+}
+
+struct Op { char *from, *to; };
+static struct Op ops[2 * MAXENT];
+static int nops;
+
+/* What the record and the moves allocated (exec does not take it back
+ * when the program ends) */
+static void free_all(void)
+{
+    int i;
+
+    for (i = 0; i < nents; i++)
+    {
+        FreeVec(ents[i].path);
+        FreeVec(ents[i].backup);
+    }
+    nents = 0;
+    for (i = 0; i < nops; i++)
+    {
+        FreeVec(ops[i].from);
+        FreeVec(ops[i].to);
+    }
+    nops = 0;
+    FreeVec(libsdir);
+    libsdir = NULL;
+    FreeVec(manifest);
+    manifest = NULL;
+}
+
 static BOOL read_manifest(void)
 {
     char path[PATHLEN], *line, *end;
@@ -470,24 +511,18 @@ static BOOL read_manifest(void)
             end++;
         if (len > 5 && !strncmp(line, "LIBS ", 5))
             libsdir = dupstr(line + 5, len - 5);
-        else if (len > 4 && !strncmp(line, "NEW ", 4) && nents < MAXENT)
-        {
-            ents[nents].kind = E_NEW;
-            ents[nents++].path = dupstr(line + 4, len - 4);
-        }
-        else if (len > 9 && !strncmp(line, "REPLACED ", 9) && nents < MAXENT)
-        {
-            ents[nents].kind = E_REPLACED;
-            ents[nents++].path = dupstr(line + 9, len - 9);
-        }
+        else if (len > 4 && !strncmp(line, "NEW ", 4))
+            add_ent(E_NEW, line + 4, len - 4);
+        else if (len > 9 && !strncmp(line, "REPLACED ", 9))
+            add_ent(E_REPLACED, line + 9, len - 9);
+        else if (len > 5 && !strncmp(line, "SIZE ", 5) && nents
+            && ents[nents - 1].kind != E_DIR)
+            StrToLong((STRPTR)line + 5, &ents[nents - 1].size);
         else if (len > 7 && !strncmp(line, "BACKUP ", 7) && nents
             && ents[nents - 1].kind == E_REPLACED)
             ents[nents - 1].backup = dupstr(line + 7, len - 7);
-        else if (len > 4 && !strncmp(line, "DIR ", 4) && nents < MAXENT)
-        {
-            ents[nents].kind = E_DIR;
-            ents[nents++].path = dupstr(line + 4, len - 4);
-        }
+        else if (len > 4 && !strncmp(line, "DIR ", 4))
+            add_ent(E_DIR, line + 4, len - 4);
     }
     return libsdir != NULL;
 }
@@ -552,9 +587,6 @@ static void set_parked(BOOL on)
 
 /* ---- the moves, undone in reverse when one fails ---- */
 
-struct Op { char *from, *to; };
-static struct Op ops[2 * MAXENT];
-static int nops;
 
 static BOOL op_move(const char *from, const char *to)
 {
@@ -582,8 +614,12 @@ static BOOL op_move(const char *from, const char *to)
 static void undo_ops(void)
 {
     while (nops--)
+    {
         if (ops[nops].from && ops[nops].to)
             move(ops[nops].to, ops[nops].from);
+        FreeVec(ops[nops].from);
+        FreeVec(ops[nops].to);
+    }
     nops = 0;
 }
 
@@ -814,6 +850,28 @@ static void delete_home_later(void)
     }
 }
 
+/* Has the file at path changed since it was installed (its size is not
+ * the one written down)? A file the user put over OpenMUI's since (a
+ * newer NList.mcc from Aminet) is not OpenMUI's to delete. Records from
+ * before sizes were written down say nothing: FALSE. */
+static BOOL changed_since(struct Ent *e, const char *path)
+{
+    BPTR lock;
+    struct FileInfoBlock *fib;
+    BOOL changed = FALSE;
+
+    if (e->size < 0 || !(lock = Lock((STRPTR)path, ACCESS_READ)))
+        return FALSE;
+    if ((fib = AllocDosObject(DOS_FIB, NULL)))
+    {
+        if (Examine(lock, fib))
+            changed = fib->fib_Size != e->size;
+        FreeDosObject(DOS_FIB, fib);
+    }
+    UnLock(lock);
+    return changed;
+}
+
 static int do_uninstall(BOOL settings, BOOL askfirst)
 {
     char p[PATHLEN], b[PATHLEN];
@@ -841,6 +899,12 @@ static int do_uninstall(BOOL settings, BOOL askfirst)
             parked_name(p, i);
             if (DeleteFile((STRPTR)p))
                 removed++;
+            continue;
+        }
+        if (changed_since(e, e->path))
+        {
+            say1(MSG_CHANGED_KEPT, e->path);
+            kept++;
             continue;
         }
         if (DeleteFile((STRPTR)e->path))
@@ -1255,6 +1319,7 @@ int main(void)
 end:
     if (fromwb && reportlen && IntuitionBase)
         ask(report, msg(MSG_OK));
+    free_all();
     if (home_later)
         delete_home_later();
     close_catalog();

@@ -42,11 +42,10 @@
 *       binding to another object is installed.
 *       Current, Max and Divide are stored as ULONG despite the public header's
 *       LONG annotations. Supply nonnegative representable values; negative
-*       inputs are not rejected. Construction first reads all tags, then divides
-*       Current if Divide is nonzero and clamps it to Max. Every subsequent
-*       OM_SET repeats division and clamping, even if no Gauge attribute
-*       changes. The stored value is therefore not a retained raw progress
-*       count.
+*       inputs are not rejected. Construction stores Current as given and
+*       clamps it to Max; a later set of Current is divided by the Divide in
+*       force at that tag, then clamped to Max (as MUI 3.8 and MUI 5). The
+*       stored value is therefore not a retained raw progress count.
 *
 *   METHODS
 *       Setup calls Area and measures InfoText formatted with Max once using
@@ -87,18 +86,14 @@
 *       zero.
 *
 *   NOTES
-*       At construction the supplied value is divided by Divide when nonzero,
-*       then limited to Max. On set, comparison uses the incoming tag value
-*       against the already transformed stored value. An equal tag becomes
-*       TAG_IGNORE; a different value is stored and requests text reformatting
-*       and full redraw. Division and upper clamping then run after the entire
-*       tag list, including on equal or unrelated set calls.
+*       At construction the supplied value is stored undivided, then limited
+*       to Max. On set, the value is divided by Divide (when nonzero) as the
+*       tag is reached, so a Divide earlier in the same tag list applies;
+*       an equal result becomes TAG_IGNORE, a different one is stored and
+*       requests text reformatting and full redraw. Clamping to Max runs
+*       after the tag list. MUI 3.8 and MUI 5 behave the same.
 *       Get returns the transformed value. The forwarded Current tag retains its
 *       raw argument, so a notification can receive a value different from Get.
-*       Repeated division or clamping does not synthesize a new Current
-*       notification. For example, Current 80 with Divide 2 constructs a stored
-*       value of 40; a later unrelated set changes it to 20 without a local
-*       redraw request.
 *
 */
 /****** Gauge.mui/MUIA_Gauge_Divide ************
@@ -114,13 +109,11 @@
 *       1. Zero disables division.
 *
 *   NOTES
-*       The divisor applies after all tags have been processed, not immediately
-*       when encountered. A changed divisor requests reformatting and redraw; an
-*       unchanged tag is ignored for superclass notification processing.
-*       Regardless of whether it changes, every set call divides the existing
-*       Current again when the divisor is nonzero. Changing Divide does not
-*       recover an earlier raw Current. Use 1 to avoid repeated scaling of
-*       stored values.
+*       The divisor applies to Current tags that come after it, in the same
+*       or a later set; it does not change the stored Current, and an initial
+*       Current is not divided. A changed divisor requests reformatting and
+*       redraw; an unchanged tag is ignored for superclass notification
+*       processing.
 *
 */
 /****** Gauge.mui/MUIA_Gauge_Max ************
@@ -249,7 +242,7 @@ static __attribute__((noinline)) void Gauge_Format(struct Gauge_DATA *data)
 }
 
 /*
- * Construct Area, apply final tags/defaults, divide and clamp Current,
+ * Construct Area, apply final tags/defaults, clamp Current (undivided),
  * optionally duplicate InfoText and format into owned inline buffer. Return
  * object or zero for superclass failure; copy failure does not fail
  * creation. Borrowed strings must remain live; no notifications are sent
@@ -299,8 +292,8 @@ IPTR Gauge__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
         }
     }
-    if (data->divide != 0)
-        data->current /= data->divide;
+    /* MUI 3.8 and MUI 5 do not divide an initial Current, only clamp it
+     * (tests/lean/auditprobe.c gauge2) */
     if (data->current > data->max)
         data->current = data->max;
     if (data->dupinfo)
@@ -326,8 +319,8 @@ IPTR Gauge__OM_DISPOSE(struct IClass *cl, Object *obj, Msg msg)
 }
 
 /*
- * Process writable tags, suppress equal supported tags, then divide/clamp
- * Current on every call. Reformat and redraw only when corresponding flags
+ * Process writable tags, suppress equal supported tags, divide Current as
+ * it comes, then clamp Current on every call. Reformat and redraw only when corresponding flags
  * were set; Max alone does not reformat. Return Area setter result. NULL
  * replacement of non-NULL InfoText is unsafe; see public ownership and
  * notification contracts.
@@ -347,9 +340,13 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         switch (tag->ti_Tag)
         {
         case MUIA_Gauge_Current:
-            if (data->current != tag->ti_Data)
+        {
+            /* divided once, here, by the Divide in force at this tag (as
+             * MUI 3.8 and MUI 5: auditprobe gauge2) */
+            ULONG v = data->divide ? tag->ti_Data / data->divide : tag->ti_Data;
+            if (data->current != v)
             {
-                data->current = tag->ti_Data;
+                data->current = v;
                 info_changed = 1;
                 need_redraw = 1;
             }
@@ -358,6 +355,7 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 tag->ti_Tag = TAG_IGNORE;
             }
             break;
+        }
 
         case MUIA_Gauge_Divide:
             if (data->divide != tag->ti_Data)
@@ -408,8 +406,6 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         }
     }
 
-    if (data->divide != 0)
-        data->current /= data->divide;
     if (data->current > data->max)
         data->current = data->max;
 

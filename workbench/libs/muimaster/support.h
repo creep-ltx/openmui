@@ -78,6 +78,7 @@ struct ZuneWindowGuard
 };
 void ZuneRememberWindowPosition(Object *window);
 void ZuneWatchWindow(Object *window, struct ZuneWindowGuard *guard);
+void zune_window_ctxmenus(Object *window __asm("a0"));
 void zune_window_handler_events(Object *window,
     struct MUI_EventHandlerNode *ehn, ULONG events);
 void ZuneUnwatchWindow(Object *window, struct ZuneWindowGuard *guard);
@@ -112,6 +113,10 @@ void ZuneDeleteSharedPort(struct MsgPort *port);
 Object *ZuneNextObject(APTR iterator);
 #undef NextObject
 #define NextObject ZuneNextObject
+
+/* classes/numeric.c: Slider's and Numericbutton's widest value text */
+LONG zune_numeric_widest(Object *obj, struct RastPort *rp,
+    LONG (*width_of)(Object *, struct RastPort *, LONG));
 
 #if !defined(ZUNE_CLASSFILE) && !defined(__AROS__)
 /* NextTagItem from the library's own code, not utility.library's vector

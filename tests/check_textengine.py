@@ -104,6 +104,20 @@ def check(path):
     h.call('zune_text_destroy', text)
     assert not h.allocations, 'inline or heap nodes leaked'
 
+    # HiCharIdx: the underlined letter last, or followed by a line break,
+    # must not step over what follows it (audit 2026-11-27 #1).
+    for content, want in (('Save _X', [['Save ', 'X']]),
+                          ('_A\nB', [['A'], ['B']]),
+                          ('_A\33bB', [['A', 'B']]),
+                          ('Quit_', [['Quit']])):
+        h.mem.w_block(CONTENT + len(content) + 1, b'JUNK\nJUNK\0')
+        h.mem.w_block(PREPARSE, b'\0')
+        h.mem.w_block(CONTENT, content.encode('latin-1') + b'\0')
+        text = h.call('zune_text_new', PREPARSE, CONTENT, 2, ord('_'))
+        assert h.chunks(text) == want, (content, h.chunks(text))
+        h.call('zune_text_destroy', text)
+        assert not h.allocations
+
     text = h.parse('a\tb')
     assert h.chunks(text) == [['a', '    ', 'b']]
     h.call('zune_text_destroy', text)

@@ -1580,7 +1580,6 @@ static IPTR Application__OM_NEW(struct IClass *cl, Object *obj,
 
     data->app_Active = 1;
     data->app_Title = "Unnamed";
-    data->app_Version = "Unnamed 0.0";
     data->app_Description = "?";
 
     for (tags = msg->ops_AttrList; (tag = NextTagItem(&tags));)
@@ -1623,6 +1622,10 @@ static IPTR Application__OM_NEW(struct IClass *cl, Object *obj,
     if (data->app_Version == NULL
         && data->app_Title != NULL && data->app_Version_Number != NULL)
         zune_app_version(data);
+    /* the default only now: set before the tags, it kept the line above
+     * from ever building one from Version_Number */
+    if (data->app_Version == NULL)
+        data->app_Version = "Unnamed 0.0";
 
     if (bad_childs)
     {
@@ -1768,6 +1771,10 @@ static IPTR Application__OM_DISPOSE(struct IClass *cl, Object *obj,
         }
         MUI_DisposeObject(data->app_WindowFamily);
     }
+    /* the settings' screen mode screen (window.c opens it for the first
+     * window that needs it): every window has been closed by now */
+    if (data->app_GlobalInfo.mgi_CustomScreen)
+        CloseScreen(data->app_GlobalInfo.mgi_CustomScreen);
 
     if (data->app_Menustrip)
         MUI_DisposeObject(data->app_Menustrip);
@@ -1813,8 +1820,19 @@ static IPTR Application__OM_DISPOSE(struct IClass *cl, Object *obj,
 
     if (data->app_RexxPort)
     {
-        app_drain(data->app_RexxPort);
+        struct Message *m;
+
+        /* out of the port list first, so no script finds it any more,
+         * then the commands still queued answered as failed (a command
+         * arriving between a drain and RemPort was never answered, and
+         * a drained one looked successful: rm_Result1 0) */
         RemPort(data->app_RexxPort);
+        while ((m = GetMsg(data->app_RexxPort)))
+        {
+            ((struct RexxMsg *)m)->rm_Result1 = RETURN_FAIL;
+            ((struct RexxMsg *)m)->rm_Result2 = 0;
+            ReplyMsg(m);
+        }
         FreeVec(data->app_RexxPort->mp_Node.ln_Name);
         DeleteMsgPort(data->app_RexxPort);
     }
@@ -2388,16 +2406,16 @@ static IPTR Application__MUIM_NewInput(struct IClass *cl, Object *obj,
  MUIM_Application_NewInput : application main loop
 **************************************************************************/
 /* The signals the application waits for: its ports' and the input
- * handlers' (each handler's ULONG at offset field: ihn_Signals, or
- * MUIM_Application_Input's ihn_Flags, as before) */
-static ULONG app_signal_mask(struct MUI_ApplicationData *data, UWORD field)
+ * handlers' */
+static __attribute__((noinline)) ULONG app_signal_mask(
+    struct MUI_ApplicationData *data)
 {
     struct MinNode *mn;
     ULONG mask = (1L << data->app_GlobalInfo.mgi_WindowsPort->mp_SigBit)
         | (1L << data->app_TimerPort->mp_SigBit);
 
     for (mn = data->app_IHList.mlh_Head; mn->mln_Succ; mn = mn->mln_Succ)
-        mask |= *(ULONG *)((UBYTE *)mn + field);
+        mask |= ((struct MUI_InputHandlerNode *)mn)->ihn_Signals;
     if (data->app_Broker)
         mask |= 1L << data->app_BrokerPort->mp_SigBit;
     if (data->app_RexxPort)
@@ -2505,8 +2523,7 @@ static IPTR application_input(struct IClass *cl, Object *obj,
 
     Application_StartNotifications(cl, obj);
 
-    signalmask = app_signal_mask(data,
-        offsetof(struct MUI_InputHandlerNode, ihn_stuff));
+    signalmask = app_signal_mask(data);
 
     /* A program that passes 0 (always) has called Wait() already, which
      * cleared the task's signals: every source is taken as signalled, the
@@ -2577,19 +2594,20 @@ static IPTR application_input(struct IClass *cl, Object *obj,
 *   NOTES
 *       Use NewInput for signal-driven processing.
 *
-*   BUGS
-*       This implementation combines handler flags rather than ihn_Signals and
-*       omits the broker signal from its constructed mask. It does not
-*       faithfully poll every registered source.
+*   NOTES
+*       Every source is taken as signalled, as NewInput with 0: every signal
+*       input handler is called each time, as MUI 3.8 does.
 *
 */
 static IPTR Application__MUIM_Input(struct IClass *cl, Object *obj,
     struct MUIP_Application_Input *msg)
 {
-    /* every source taken as signalled; the handlers' ihn_Flags, not
-     * their signals, as before (BUGS above) */
-    *msg->signal = app_signal_mask(INST_DATA(cl, obj),
-        offsetof(struct MUI_InputHandlerNode, ihn_Flags));
+    /* every source taken as signalled, the input handlers too: MUI 3.8
+     * calls a signal handler at every Input, its signal set or not
+     * (tests/lean/auditprobe.c input: 5 of 5). NewInput with 0 does that;
+     * the mask made of the handlers' ihn_Flags before never matched a
+     * handler's signal, so none ran. */
+    *msg->signal = 0;
     return Application__MUIM_NewInput(cl, obj, (APTR) msg);
 }
 
@@ -2844,7 +2862,7 @@ static IPTR Application__MUIM_SetUDataOnce(struct IClass *cl, Object *obj,
 *
 *   FUNCTION
 *       Close currently open windows, install the new object, read its
-*       ZunePrefs pointer, and queue reopening.
+*       ZunePrefs pointer, dispose the replaced object, and queue reopening.
 *
 *   INPUTS
 *       configdata - Live Configdata-compatible object. Ownership transfers to
@@ -2855,14 +2873,12 @@ static IPTR Application__MUIM_SetUDataOnce(struct IClass *cl, Object *obj,
 *
 *   NOTES
 *       Configuration/prefs pointers obtained before the call describe the
-*       replaced configuration, not the installed one. The method closes windows immediately but
+*       replaced configuration, which is freed by the call. The method closes windows immediately but
 *       reopens them through the pushed-method queue. Once input processing
 *       has started, it also starts the new object's notification. The new
 *       configuration must provide valid ZunePrefs.
 *
 *   BUGS
-*       The replaced configuration object is never disposed, and its public
-*       screen file notification and input handler stay active.
 *       No NULL or getter-success check is performed before adopting the
 *       replacement. If saving the open-window list fails, NULL later means
 *       reopen all windows; failed node allocation can omit individual
@@ -3565,6 +3581,20 @@ static void QueueOpenWindows(Object *obj, struct MUI_ApplicationData *data,
     EnqueueMethod(data, mq);
 }
 
+/* The new settings in, the replaced ones out: every window is closed by
+ * now, so no object is set up on them (the others read them through
+ * mgi_Prefs each time). */
+static __attribute__((noinline)) void app_install_configdata(
+    struct MUI_ApplicationData *data __asm("a0"), Object *cfg __asm("a1"))
+{
+    Object *old = data->app_GlobalInfo.mgi_Configdata;
+
+    data->app_GlobalInfo.mgi_Configdata = cfg;
+    get(cfg, MUIA_Configdata_ZunePrefs, &data->app_GlobalInfo.mgi_Prefs);
+    if (old && old != cfg)
+        MUI_DisposeObject(old);
+}
+
 static IPTR Application__MUIM_SetConfigdata(struct IClass *cl, Object *obj,
     struct MUIP_Application_SetConfigdata *msg)
 {
@@ -3575,9 +3605,7 @@ static IPTR Application__MUIM_SetConfigdata(struct IClass *cl, Object *obj,
      * re-opened with the new settings afterwards */
     windows = Application__CloseWindows(cl, obj);
 
-    data->app_GlobalInfo.mgi_Configdata = msg->configdata;
-    get(data->app_GlobalInfo.mgi_Configdata, MUIA_Configdata_ZunePrefs,
-        &data->app_GlobalInfo.mgi_Prefs);
+    app_install_configdata(data, msg->configdata);
     QueueOpenWindows(obj, data, windows);
     return 0;
 }

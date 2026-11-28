@@ -58,12 +58,9 @@
 *       beyond input; a run ending beyond the requested output is cut short
 *       without structural validation. Caller-provided data must be complete and
 *       correctly encoded.
-*       The decompression workspace has width + 16 bytes available, but a
-*       decoded row needs bytes-per-plane-row times total plane count. That
-*       requirement is not checked and can exceed the buffer, including depth
-*       eight plus a mask at some widths. Planar conversion also prefetches the
-*       next source byte at eight-pixel boundaries, so it can read one byte past
-*       the final required plane data. Dimensions use WORD iteration and
+*       Planar conversion of an uncompressed body prefetches the next source
+*       byte at eight-pixel boundaries, so it can read one byte past the final
+*       required plane data. Dimensions use WORD iteration and
 *       unchecked arithmetic. This implementation is not a bounds-checked
 *       decoder for arbitrary BODY data.
 *
@@ -250,8 +247,7 @@ static UBYTE *unpack_byterun1(UBYTE *src, UBYTE *dest, LONG unpackedsize)
  * Validate basic input, allocate owned bitmap and temporary scanline
  * workspace, decode all rows and write pixels. Return FALSE on rejected
  * parameters or required allocation failure, TRUE after conversion.
- * Requires complete borrowed BODY and representable dimensions;
- * decompressed-row capacity is not checked. Frees temporary resources,
+ * Requires complete borrowed BODY and representable dimensions. Frees temporary resources,
  * retains decoded bitmap.
  */
 static BOOL make_bitmap(struct IClass *cl, Object *obj)
@@ -271,7 +267,18 @@ static BOOL make_bitmap(struct IClass *cl, Object *obj)
         return FALSE;
     }
 
-    chunkyline = AllocVec(2 * (data->width + 16), MEMF_PUBLIC | MEMF_CLEAR);
+    w16 = (data->width + 15) & ~15;
+    bpr = w16 / 8;
+
+    totdepth = data->depth + ((data->masking == 1) ? 1 : 0);
+    bpl = bpr * totdepth;
+
+    /* the chunky row, then a whole unpacked row: all of its planes, the
+     * mask plane too (8 planes and a mask are more than width + 16 bytes
+     * from 129 pixels on); 16 bytes after each for planar2chunky's
+     * read-ahead */
+    chunkyline = AllocVec(data->width + 16 + bpl + 16,
+        MEMF_PUBLIC | MEMF_CLEAR);
     if (!chunkyline)
         return FALSE;
 
@@ -294,11 +301,6 @@ static BOOL make_bitmap(struct IClass *cl, Object *obj)
     bmrp.BitMap = data->bm;
 
     bodyptr = data->body;
-    w16 = (data->width + 15) & ~15;
-    bpr = w16 / 8;
-
-    totdepth = data->depth + ((data->masking == 1) ? 1 : 0);
-    bpl = bpr * totdepth;
 
     for (y = 0; y < data->height; y++)
     {

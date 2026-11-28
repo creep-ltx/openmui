@@ -169,8 +169,11 @@
         )
         (set #rec (cat #rec "NEW " (P_Rel #dst) "\n"))
     )
-    (if (> (strlen #rec) 1500) (P_SaveRecord))
     (copyfiles (source #src) (dest #dir) (newname #name) (nogauge))
+    ; its size as installed: Uninstall leaves a file that has changed
+    ; since (a newer class the user put over it)
+    (set #rec (cat #rec "SIZE " (getsize #dst) "\n"))
+    (if (> (strlen #rec) 1500) (P_SaveRecord))
     (set #done (+ #done 1))
 )
 

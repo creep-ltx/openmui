@@ -71,7 +71,7 @@ static BOOL add_family(struct FontpanelData *d, CONST_STRPTR family, CONST_STRPT
     f->next = d->user_fonts; d->user_fonts = f;
     return TRUE;
 }
-static void load_families(struct FontpanelData *d)
+static __attribute__((noinline)) void load_families(struct FontpanelData *d)
 {
     char line[512];
     BPTR file = Open("ENV:OpenMUI/fontfamilies", MODE_OLDFILE);
@@ -86,6 +86,10 @@ static void load_families(struct FontpanelData *d)
         if (!font) continue;
         *font++ = 0;
         font[strcspn(font, "\r\n")] = 0;
+        /* a line without a family or a font is left out, the rest read;
+         * add_family failing then means no memory: stop */
+        if (!*line || !*font || strchr(font, '\t'))
+            continue;
         if (!add_family(d, line, font)) break;
     }
     Close(file);

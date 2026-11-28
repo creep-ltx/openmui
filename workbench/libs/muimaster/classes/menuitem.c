@@ -1004,6 +1004,12 @@ IPTR Menuitem__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_Menuitem_Checked:
+            /* unchanged: no menu strip rebuilt (each rebuild is every
+             * window's ClearMenuStrip, FreeMenus, CreateMenus,
+             * LayoutMenus and SetMenuStrip; a program setting the state
+             * it already has, at every event, paid it each time) */
+            if (!(data->flags & MENUF_CHECKED) == !tag->ti_Data)
+                break;
             _handle_bool_tag(data->flags, tag->ti_Data, MENUF_CHECKED);
             if (data->exclude && (data->flags & MENUF_CHECKED))
             {
