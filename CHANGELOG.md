@@ -10,9 +10,16 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## 1.1 (2026-11-28)
 
-The release of 1.1b1 and 1.1b2 below; nothing changed since 1.1b2. UP-MCC
-stays at Spot's 1.0 release (its page stays hidden in the preferences until a
+The release of 1.1b1 and 1.1b2 below, and one SDK fix. UP-MCC stays at
+Spot's 1.0 release (its page stays hidden in the preferences until a
 UP-MCC.mcp of version 11 is released).
+
+### Fixed
+
+- SDK: `struct MUIP_Pendisplay_SetRGB` names its fields `red`, `green` and
+  `blue`, as MUI's own SDK does (Zune said `r`, `g`, `b`), so source written
+  for MUI compiles against OpenMUI's `mui.h`. Same layout; the library is
+  unchanged.
 
 The library file is 232,844 bytes stripped, 808 more than 1.0's 232,036
 (`m68k-amigaos-strip --strip-all`, every build with the same compiler).
