@@ -32,9 +32,9 @@ struct MUIP_Pendisplay_SetMUIPen
 struct MUIP_Pendisplay_SetRGB
 {
     STACKED ULONG MethodID;
-    STACKED ULONG r;
-    STACKED ULONG g;
-    STACKED ULONG b;
+    STACKED ULONG red;      /* the MUI SDK's names (AROS Zune said r, g, b) */
+    STACKED ULONG green;
+    STACKED ULONG blue;
 };
 
 /*** Attributes *************************************************************/

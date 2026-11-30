@@ -667,8 +667,8 @@ IPTR Pendisplay__MUIM_Pendisplay_SetRGB(struct IClass *cl, Object *obj,
     struct MUI_PenSpec penspec;
 
     snprintf(penspec.buf, sizeof(penspec.buf), "%lc%08x,%08x,%08x",
-        (int)PST_RGB, (unsigned int)msg->r, (unsigned int)msg->g,
-        (unsigned int)msg->b);
+        (int)PST_RGB, (unsigned int)msg->red, (unsigned int)msg->green,
+        (unsigned int)msg->blue);
     set(obj, MUIA_Pendisplay_Spec, (IPTR) &penspec);
 
     return 0;
