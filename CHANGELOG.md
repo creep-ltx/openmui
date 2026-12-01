@@ -8,6 +8,51 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## Unreleased
 
+## 1.1b3 (2026-12-01)
+
+spotUP's pull requests #2-#4, taken where they keep OpenMUI as fast, small
+and compatible as it was; the parts of #4 that would not are left out (see
+below). Checked on Amiberry: the MUI demo windows (all but Layout, which
+places its buttons at random) and an update probe (gauges, a text and a
+list changed, then fully redrawn) pixel-identical to 1.1. The library file
+is 233,372 bytes stripped (1.1: 232,844).
+
+### Added
+
+- The rounded frame (type B) can have its own outline colour: settings id
+  0x514, a pen spec, OpenMUI's own (spotUP). Unset, the outline stays half
+  shadow, which on the stock four-colour Workbench is the background grey,
+  so the outline could not be seen there. Set only in the settings file for
+  now; the preferences have no gadget for it yet. Zframes.mui must come
+  with this library (the installer installs both).
+
+### Changed
+
+- A gauge whose value changes repaints only the span its bar grew or
+  shrank by, not its background and whole bar: a running gauge no longer
+  flickers (spotUP). Gauges with an info text redraw as before.
+- A text whose contents change is drawn over its background pen without
+  being wiped first: a changing status line no longer flickers (spotUP).
+  Plain texts that fit, over a one-pen background; others as before.
+
+### Fixed
+
+- Balance: in outline mode (no live relayout) the separator is redrawn
+  while dragging; it called a method ID of 1 instead (spotUP).
+- The class files are named right when built with BSD/macOS tools (awk
+  instead of GNU sed's `\U`; spotUP).
+
+### Not taken from #4
+
+- Drawing each list row's background just before the row, instead of the
+  whole area first: list scroll page 39.5 -> 47.2 ms, list insert 100
+  61.5 -> 69.1 ms, full redraw +7% (opbench, cycle-exact A1200).
+- The window back buffer (setting 0x515): a screen-size bitmap per open
+  window (40 KB of chip RAM on 640x256x2, 320 KB on 640x512x8), a blit
+  after every redraw, 960 bytes and larger stack frames in every Prop,
+  Boopsi and Area draw even when off, and classes that draw outside
+  MUIM_Draw would not show with it on.
+
 ## 1.1 (2026-11-28)
 
 The release of 1.1b1 and 1.1b2 below, and one SDK fix. UP-MCC stays at
