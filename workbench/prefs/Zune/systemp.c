@@ -693,7 +693,7 @@ static IPTR SystemP_GadgetsToConfig(struct IClass *cl, Object *obj,
         LONG i = XGET(data->theme_cycle, MUIA_Cycle_Active);
 
         DoMethod(msg->configdata, MUIM_Configdata_SetString, MUICFG_Theme,
-            (IPTR)(i ? theme_labels[i] : ""));
+            (IPTR)(i ? theme_labels[i] : (CONST_STRPTR)""));
     }
     SliderToConfig(data->first_bubble_slider, msg->configdata, MUICFG_BubbleHelp_FirstDelay);
     SliderToConfig(data->next_bubble_slider, msg->configdata, MUICFG_BubbleHelp_NextDelay);
