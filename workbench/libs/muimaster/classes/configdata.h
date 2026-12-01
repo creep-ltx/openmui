@@ -157,6 +157,10 @@
 #define MUICFG_Pen_Text                 0x511
 #define MUICFG_Pen_Fill                 0x512
 #define MUICFG_Pen_Mark                 0x513
+/* string: a theme, ENV:OpenMUI/Themes/<name>.prefs under the global
+ * settings; "" (def) = none, the stock look. 0x514 and 0x515 are taken
+ * by other changes in review. Zune's own id */
+#define MUICFG_Theme                    0x516
 
 #define MUICFG_CustomFrame_1            0x600
 #define MUICFG_CustomFrame_2            0x601
