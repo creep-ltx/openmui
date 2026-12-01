@@ -5057,7 +5057,17 @@ static void FreeBackbuffer(struct MUI_WindowData *data)
 {
     if (data->wd_RenderInfo.mri_BufferBM)
     {
+        struct Layer *l = data->wd_RenderInfo.mri_Tail->BufferRP.Layer;
+
         WaitBlit();
+        if (l)
+        {
+            struct Layer_Info *li = l->LayerInfo;
+
+            DeleteLayer(0, l);
+            DisposeLayerInfo(li);
+            data->wd_RenderInfo.mri_Tail->BufferRP.Layer = NULL;
+        }
         FreeBitMap(data->wd_RenderInfo.mri_BufferBM);
         data->wd_RenderInfo.mri_BufferBM = NULL;
     }
@@ -5086,9 +5096,30 @@ static void InstallBackbuffer(struct IClass *cl, Object *obj)
         GetBitMapAttr(win->RPort->BitMap, BMA_DEPTH), 0, win->RPort->BitMap);
     if (data->wd_RenderInfo.mri_BufferBM)
     {
-        InitRastPort(&data->wd_RenderInfo.mri_Tail->BufferRP);
-        data->wd_RenderInfo.mri_Tail->BufferRP.BitMap =
-            data->wd_RenderInfo.mri_BufferBM;
+        struct RastPort *rp = &data->wd_RenderInfo.mri_Tail->BufferRP;
+        struct Layer_Info *li = NewLayerInfo();
+        struct Layer *l = NULL;
+
+        InitRastPort(rp);
+        rp->BitMap = data->wd_RenderInfo.mri_BufferBM;
+        /* A layer over the whole bitmap clips buffer drawing to the bitmap
+         * and to the MUI clip stack (ZuneAddClipRegion installs each region
+         * here as well): a layerless RastPort clips nothing, so scrolled
+         * virtgroup children wrote past the bitmap (audit R1) */
+        if (li)
+            l = CreateUpfrontLayer(li, rp->BitMap, 0, 0,
+                GetBitMapAttr(rp->BitMap, BMA_WIDTH) - 1,
+                GetBitMapAttr(rp->BitMap, BMA_HEIGHT) - 1, LAYERSIMPLE, NULL);
+        if (!l)
+        {
+            /* Unclipped buffer is unsafe: draw to the window instead */
+            if (li)
+                DisposeLayerInfo(li);
+            FreeBitMap(data->wd_RenderInfo.mri_BufferBM);
+            data->wd_RenderInfo.mri_BufferBM = NULL;
+            return;
+        }
+        rp->Layer = l;
     }
 }
 

@@ -403,7 +403,7 @@ void ZuneBufferSync(struct MUI_RenderInfo *mri, LONG left, LONG top,
 
     if (!mri || !mri->mri_BufferBM || !mri->mri_Window || !mri->mri_Tail)
         return;
-    /* The buffer RastPort has no layer: nothing clips a negative origin */
+    /* ClipBlit does not clip a negative origin to the bitmap */
     if (left < 0) { width += left; left = 0; }
     if (top < 0) { height += top; top = 0; }
     if (width < 1 || height < 1)
