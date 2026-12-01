@@ -928,6 +928,9 @@ static void handle_move(struct IClass *cl, Object *obj, WORD mouse)
 
             draw_object_frame(obj, sibling, is_fixed_size(data, sibling));
         }
+        ZuneBufferSync(muiRenderInfo(obj), _left(_parent(obj)),
+            _top(_parent(obj)), _width(_parent(obj)), _height(_parent(obj)),
+            TRUE);
     }
 }
 
