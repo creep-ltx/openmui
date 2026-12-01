@@ -2743,6 +2743,16 @@ static BOOL PointerUnderCheck(Object *obj)
     return TRUE;
 }
 
+/* The hover background (zune_window_hover), only when one is set: out
+ * of line, its arguments in registers, so the event handlers' frames stay
+ * as they were */
+static __attribute__((noinline)) void WindowHover(Object *win __asm("a0"),
+    LONG x __asm("d0"), LONG y __asm("d1"))
+{
+    if (*muiGlobalInfo(win)->mgi_Prefs->hover_background)
+        zune_window_hover(win, x, y);
+}
+
 /* The pointer's shape from the object under it (MUI 4/5's
  * MUIM_WhichPointerType, MUIA_PointerType): MUI 3.8 has none, so a MUI 3
  * program's mouse moves do not walk the tree for it. FALSE if the window
@@ -2755,6 +2765,8 @@ static __attribute__((noinline)) BOOL UpdatePointer(Object *oWin,
     Object *under;
     IPTR type = MUIV_PointerType_Parent;
 
+    /* every mouse move comes here: the hover background too */
+    WindowHover(oWin, x, y);
     if (!data->wd_RenderInfo.mri_Window || data->wd_SleepCount ||
         data->wd_DragObject || !ZUNE_APP_MUI45(oWin))
         return TRUE;
@@ -2959,6 +2971,7 @@ BOOL HandleWindowEvent(Object *oWin, struct MUI_WindowData *data,
 
     case IDCMP_INACTIVEWINDOW:
         KillHelpBubble(data, oWin, TRUE);
+        WindowHover(oWin, -1, -1);
         if (data->wd_ActiveObject)
         {
             data->wd_OldActive = data->wd_ActiveObject;

@@ -160,6 +160,7 @@
 #define MUICFG_Frame_OutlineColor       0x514   /* penspec, "" (def) = Halfshadow: the rounded frame (B) outline; Zune's own id */
 #define MUICFG_Window_Buffered          0x515   /* BOOL, FALSE (def): draw windows off screen first (window title module); OpenMUI's own id */
 #define MUICFG_Theme                    0x516   /* string, "" (def): the theme the preferences program laid under the global settings; the library never reads it; OpenMUI's own id */
+#define MUICFG_Background_Hover         0x517   /* imspec, "" (def): no hover; buttons under the pointer (window title module); OpenMUI's own id */
 
 #define MUICFG_CustomFrame_1            0x600
 #define MUICFG_CustomFrame_2            0x601

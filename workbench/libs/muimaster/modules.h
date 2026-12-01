@@ -187,7 +187,17 @@ struct ZuneWintitleModule
     void (*save_snapshot)(Object *, ULONG, BOOL);
     void (*buffer)(struct MUI_RenderInfo *);
     void (*unbuffer)(struct MUI_RenderInfo *);
+    void (*hover)(Object *, LONG, LONG);
+    void (*hover_gone)(Object *);
 };
+/* The hover background (MUICFG_Background_Hover, "" by default: nothing
+ * of this runs): zune_window_hover with the pointer at x,y in window
+ * win, a button under it shows the hover background instead of its own
+ * (x < 0: none does, the window went inactive); zune_hover_gone: obj
+ * (MADF2_HOVERED) gets its own background back at once, before it is
+ * hidden or given another. In the title gadget module. */
+void zune_window_hover(Object *win, LONG x, LONG y);
+void zune_hover_gone(Object *obj);
 /* The window back buffer (MUICFG_Window_Buffered): zune_window_buffer
  * gives an open window's render info a screen-size friend bitmap with a
  * layer of its own (mri_BufferBM, BufferRP), or leaves it without one (no

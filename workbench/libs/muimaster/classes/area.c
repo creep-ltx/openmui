@@ -1618,6 +1618,8 @@ static IPTR Area__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 
             zune_image_spec_free(old_backgroundspec);
 
+            if (data->mad_Flags2 & MADF2_HOVERED)
+                zune_hover_gone(obj);
             if (data->mad_Background) {
                 if (_flags(obj) & MADF_CANDRAW) {
                     zune_imspec_hide(data->mad_Background);
@@ -3592,6 +3594,9 @@ static IPTR Area__MUIM_Hide(struct IClass *cl, Object *obj,
     /* A subclass can dispose its borrowed pointer after Hide returns. */
     if ((data->mad_Flags & MADF_CANDRAW) && data->mad_RenderInfo)
         ZuneResetWindowPointer(_win(obj));
+    /* under the pointer: its own background back (modules.h) */
+    if (data->mad_Flags2 & MADF2_HOVERED)
+        zune_hover_gone(obj);
 
     zune_imspec_hide(data->mad_Background);
     if (data->mad_Flags & MADF_SHOWSELSTATE &&
