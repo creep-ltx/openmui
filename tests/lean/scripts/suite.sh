@@ -32,6 +32,8 @@
 #   --reuse        do not make a fresh copy of the machine (files from the last run stay)
 #   --update       keep the other programs' lines in results.tsv (run some programs again)
 #   EMU=amiberry|fsuae in the environment: the emulator (default amiberry)
+#   ZPREFS=FILE    zune: OpenMUI's settings for every program (ENVARC: and ENV:OpenMUI/
+#                  global.prefs; tools/lean/mkprefs.py makes one)
 #   ZMACH=MACHINE  zune: another test machine than a1200-31 (the RTG run: a1200-32-mui5 with
 #                  Picasso96 put in by rtg-setup.sh, MUI 5's classes moved aside)
 #   BOOTOPTS=...   more amiga-test start options (the RTG run, EMU=fsuae: "--cpu 030 --config
@@ -105,6 +107,13 @@ copy ENVARC:OpenMUI/BehaveAs ENVARC:Zune/
 makedir ENV:Zune
 copy ENVARC:OpenMUI/BehaveAs ENV:Zune/" >/dev/null 2>&1
   log "OpenMUI behaves as $BEHAVE for all programs (ENVARC:OpenMUI/BehaveAs)"
+fi
+if [ "$TARGET" = zune ] && [ -n "${ZPREFS:-}" ]; then
+  wasabi run "makedir ENVARC:OpenMUI" >/dev/null 2>&1
+  wasabi run "makedir ENV:OpenMUI" >/dev/null 2>&1
+  wasabi put "$ZPREFS" ENVARC:OpenMUI/global.prefs --force >/dev/null
+  wasabi put "$ZPREFS" ENV:OpenMUI/global.prefs --force >/dev/null
+  log "OpenMUI settings for all programs: $ZPREFS"
 fi
 
 # ---- run ----

@@ -10,6 +10,8 @@
 #   --out DIR      results (default $ZWORK/demopix)
 #   --names PREFIX instance names PREFIX-zune and PREFIX-mui38 (default demopix)
 #   EMU=amiberry|fsuae in the environment: the emulator (default amiberry, emu.sh)
+#   ZPREFS=FILE in the environment: OpenMUI's settings for the zune side (copied to
+#                  ENV:OpenMUI/global.prefs; tools/lean/mkprefs.py makes one)
 #
 # SHOT: a demo name (Class1 ... BoopsiDoor, MUI-Demo) or MUIDemo-<button> (Groups Frames Backfill
 # Notify Listviews Cycle Images Strings); none = all 27. Each side runs on its own freshly booted
@@ -95,6 +97,10 @@ shoot() { # SIDE MACHINE NAME PORT
     "$S/putlib.sh" "$LIB" >/dev/null 2>&1
     wasabi run "delete ENVARC:OpenMUI ENV:OpenMUI ENVARC:Zune ENV:Zune ALL QUIET" >/dev/null 2>&1
     boot "$mach" "$name" "$4"
+    if [ -n "${ZPREFS:-}" ]; then
+      wasabi run "makedir ENV:OpenMUI" >/dev/null 2>&1
+      wasabi put "$ZPREFS" ENV:OpenMUI/global.prefs --force >/dev/null
+    fi
   fi
   wasabi run "delete ENV:MUI ENVARC:MUI ALL QUIET" >/dev/null 2>&1
   local subs=()
