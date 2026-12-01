@@ -141,6 +141,7 @@ struct ZunePrefsNew
     WindowPosition  window_position;
     WindowRedraw  window_redraw;
     WindowRefresh window_refresh;
+    BOOL     window_buffered; /* a back buffer per window (MUICFG_Window_Buffered) */
     WORD     window_inner_left;
     WORD     window_inner_right;
     WORD     window_inner_top;

@@ -8,6 +8,7 @@
 #include "../wintitle.c"
 #include <stdio.h>
 #include <proto/dos.h>
+#include <proto/layers.h>
 #include "classes/application.h"
 #include "classes/configdata.h"
 #include "classes/dataspace.h"
@@ -150,9 +151,55 @@ static Object *zmod_window_scrollwrap(Object *obj, ULONG op)
     return root;
 }
 
+/* The window back buffer (modules.h): the screen's size, so no resize
+ * outgrows it; a layer over all of it, as drawing through a RastPort
+ * without one is not clipped (MUI's clip regions are installed there too,
+ * mui_addclipregion.c), and a buffer that cannot have one is not used */
+static void zmod_window_buffer(struct MUI_RenderInfo *mri)
+{
+    struct Window *win = mri->mri_Window;
+    struct RastPort *rp = &mri->mri_Tail->BufferRP;
+    struct Layer_Info *li;
+    struct BitMap *bm;
+    struct Layer *l;
+
+    if (!(bm = AllocBitMap(win->WScreen->Width, win->WScreen->Height,
+        GetBitMapAttr(win->RPort->BitMap, BMA_DEPTH), 0, win->RPort->BitMap)))
+        return;
+    if ((li = NewLayerInfo()))
+    {
+        if ((l = CreateUpfrontLayer(li, bm, 0, 0, win->WScreen->Width - 1,
+            win->WScreen->Height - 1, LAYERSIMPLE, NULL)))
+        {
+            InitRastPort(rp);
+            rp->BitMap = bm;
+            rp->Layer = l;
+            mri->mri_BufferBM = bm;
+            return;
+        }
+        DisposeLayerInfo(li);
+    }
+    FreeBitMap(bm);
+}
+
+static void zmod_window_unbuffer(struct MUI_RenderInfo *mri)
+{
+    struct Layer *l = mri->mri_Tail->BufferRP.Layer;
+    struct Layer_Info *li = l->LayerInfo;
+
+    DeleteLayer(0, l);
+    DisposeLayerInfo(li);
+    /* DeleteLayer clears the layer's area with a blit that may still run:
+     * freeing the bitmap under it corrupted the free memory list (the
+     * next allocation crashed) */
+    WaitBlit();
+    FreeBitMap(mri->mri_BufferBM);
+    mri->mri_BufferBM = NULL;
+}
+
 static const struct ZuneWintitleModule wintitle_module = {
     zmod_wintitle_create, zmod_wintitle_menu, zmod_window_scrollwrap,
-    zmod_window_save_snapshot
+    zmod_window_save_snapshot, zmod_window_buffer, zmod_window_unbuffer
 };
 
 BOOPSI_DISPATCHER(IPTR, Zwintitle_Dispatcher, cl, obj, msg)

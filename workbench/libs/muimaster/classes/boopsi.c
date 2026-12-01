@@ -210,6 +210,8 @@ IPTR Boopsi__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                     _window(obj), NULL, msg->ops_AttrList))
                 RefreshGList((struct Gadget *)data->boopsi_object,
                     _window(obj), NULL, 1);
+            if (_flags(obj) & MADF_CANDRAW)
+                ZuneBufferSyncCF(obj, 0);
             if (no_notify)
                 SetAttrs(data->boopsi_object, ICA_TARGET, ICTARGET_IDCMP,
                     TAG_DONE);
@@ -408,8 +410,7 @@ IPTR Boopsi__MUIM_Draw(struct IClass *cl, Object *obj,
     if (!(msg->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE)))
         return 1;
     if (data->boopsi_object)
-        RefreshGList((struct Gadget *)data->boopsi_object, _window(obj),
-            NULL, 1);
+        ZuneRefreshGadgetCF(obj, (struct Gadget *)data->boopsi_object);
     return 1;
 }
 

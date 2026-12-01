@@ -395,3 +395,48 @@ static __attribute__((noinline)) BOOL redraw_outside_clip(Object *obj)
     }
 
 } /* MUI_Redraw */
+
+BOOL ZuneBufferSync(Object *obj __asm("a0"), ULONG how __asm("d0"))
+{
+    struct MUI_RenderInfo *mri = muiRenderInfo(obj);
+    struct RastPort *src, *dst;
+    LONG l, t, w, h;
+
+    if (!mri->mri_BufferBM)
+        return FALSE;
+    if (how & ZBS_PARENT)
+        obj = _parent(obj);
+    l = _left(obj), t = _top(obj), w = _width(obj), h = _height(obj);
+    if (how & ZBS_GROW)
+        l--, t--, w += 2, h += 2;
+    /* ClipBlit does not clip a negative origin to the bitmap */
+    if (l < 0)
+        w += l, l = 0;
+    if (t < 0)
+        h += t, t = 0;
+    if (w < 1 || h < 1)
+        return TRUE;
+    src = &mri->mri_Tail->BufferRP;
+    dst = mri->mri_Window->RPort;
+    if (!(how & ZBS_TO_WINDOW))
+        src = dst, dst = &mri->mri_Tail->BufferRP;
+    ClipBlit(src, l, t, dst, l, t, w, h, 0xc0);
+    return TRUE;
+}
+
+void ZuneBufferSyncCF(Object *obj, ULONG how)
+{
+    ZuneBufferSync(obj, how);
+}
+
+void ZuneRefreshGadget(Object *obj __asm("a0"), struct Gadget *g __asm("a1"))
+{
+    ZuneBufferSync(obj, ZBS_TO_WINDOW);
+    RefreshGList(g, _window(obj), NULL, 1);
+    ZuneBufferSync(obj, 0);
+}
+
+void ZuneRefreshGadgetCF(Object *obj, struct Gadget *g)
+{
+    ZuneRefreshGadget(obj, g);
+}

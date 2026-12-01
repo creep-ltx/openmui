@@ -587,6 +587,8 @@ IPTR Prop__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                     data->entries), TAG_DONE))
             RefreshGList((struct Gadget *)data->prop_object, _window(obj),
                 NULL, 1);
+        if (!data->usewinborder)
+            ZuneBufferSync(obj, 0);
     }
 
     return DoSuperMethodA(cl, obj, (Msg) msg);
@@ -895,6 +897,8 @@ IPTR Prop__MUIM_Show(struct IClass *cl, Object *obj, struct MUIP_Show *msg)
                 RefreshGList((struct Gadget *)data->prop_object,
                     _window(obj), NULL, 1);
             }
+            if (!data->usewinborder)
+                ZuneBufferSync(obj, 0);
         }
     }
 
@@ -922,8 +926,7 @@ IPTR Prop__MUIM_Draw(struct IClass *cl, Object *obj,
         return 1;
 
     if (data->prop_object)
-        RefreshGList((struct Gadget *)data->prop_object, _window(obj), NULL,
-            1);
+        ZuneRefreshGadget(obj, (struct Gadget *)data->prop_object);
     return 1;
 }
 

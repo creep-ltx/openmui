@@ -927,6 +927,7 @@ static void handle_move(struct IClass *cl, Object *obj, WORD mouse)
 
             draw_object_frame(obj, sibling, is_fixed_size(data, sibling));
         }
+        ZuneBufferSyncCF(obj, ZBS_TO_WINDOW | ZBS_PARENT);
     }
 }
 

@@ -1151,7 +1151,10 @@ static __attribute__((noinline)) void area_active_outline(Object *obj)
     if (!(_flags(obj) & MADF_CANDRAW) || !(parent = _parent(obj))
         || parent == _win(obj))
         return;
-    rp = _rp(obj);
+    /* the window's own RastPort: _rp(obj) unless the window has a back
+     * buffer, which the outline, outside the object's box, would never
+     * leave; area_active_erase then copies the buffer's pixels back */
+    rp = muiRenderInfo(obj)->mri_Window->RPort;
     oldDrPt = rp->LinePtrn;
     oldDrMd = rp->DrawMode;
     oldBPen = rp->BgPen;
@@ -1182,7 +1185,10 @@ static void area_active_erase(Object *obj)
     int x1, y1, x2, y2, width, height, i;
 
     if (!(_flags(obj) & MADF_CANDRAW) || !(parent = _parent(obj))
-        || parent == _win(obj))
+        || parent == _win(obj)
+        /* with a back buffer the outline was drawn into the window only
+         * (area_active_outline): the buffer has what belongs there */
+        || ZuneBufferSync(obj, ZBS_TO_WINDOW | ZBS_GROW))
         return;
     x1 = _left(obj) - 1;
     y1 = _top(obj) - 1;

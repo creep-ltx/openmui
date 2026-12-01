@@ -2203,6 +2203,8 @@ static void UndisplayWindow(Object *obj, struct MUI_WindowData *data)
         RemoveAppWindow(data->wd_AppWindow);
         data->wd_AppWindow = NULL;
     }
+    if (data->wd_RenderInfo.mri_BufferBM)
+        zune_window_unbuffer(&data->wd_RenderInfo);
     data->wd_RenderInfo.mri_Window = NULL;
     data->wd_RenderInfo.mri_VertProp = NULL;
     data->wd_RenderInfo.mri_HorizProp = NULL;
@@ -5048,35 +5050,6 @@ static void WindowMinMax(Object *obj, struct MUI_WindowData *data)
 }
 
 
-/* Initialize a buffer RastPort and assign its bitmap only if a buffer
- * bitmap already exists. Bitmap allocation code is disabled. Borrow
- * instance state and return no status; this helper does not currently
- * enable buffering by itself.
- */
-static void InstallBackbuffer(struct IClass *cl, Object *obj)
-{
-    struct MUI_WindowData *data = INST_DATA(cl, obj);
-#if 0
-    struct Window *win = data->wd_RenderInfo.mri_Window;
-
-    data->wd_RenderInfo.mri_BufferBM =
-        AllocBitMap(win->Width, win->Height, win->RPort->BitMap->Depth,
-        0, win->RPort->BitMap);
-#endif
-    if (data->wd_RenderInfo.mri_BufferBM)
-    {
-/*        D(bug("install_backbuffer : allocated bitmap %dx%dx%d " */
-/*            "with friend %p\n", */
-/*            win->Width, win->Height, win->RPort->BitMap->Depth, */
-/*            win->RPort->BitMap)); */
-        InitRastPort(&data->wd_RenderInfo.mri_Tail->BufferRP);
-        data->wd_RenderInfo.mri_Tail->BufferRP.BitMap =
-            data->wd_RenderInfo.mri_BufferBM;
-    }
-}
-
-/* (DeinstallBackbuffer is gone: no buffer bitmap is ever allocated, see
- * InstallBackbuffer above, so there was never one to free at closing) */
 /*
  * Called after window is opened or resized.
  * An expose event is already queued, it will trigger
@@ -5266,7 +5239,9 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
         return FALSE;
     }
 
-    InstallBackbuffer(cl, obj);
+    /* the back buffer: WindowShow draws into it from now on (modules.h) */
+    if (muiGlobalInfo(obj)->mgi_Prefs->window_buffered)
+        zune_window_buffer(&data->wd_RenderInfo);
 
     data->wd_Flags |= MUIWF_OPENED;
 

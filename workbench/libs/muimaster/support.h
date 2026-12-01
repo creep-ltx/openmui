@@ -85,6 +85,24 @@ void ZuneUnwatchWindow(Object *window, struct ZuneWindowGuard *guard);
 
 void ZuneResetWindowPointer(Object *window);
 IPTR DoLayoutMethod(Object *obj);
+/* The window back buffer (MUICFG_Window_Buffered): ZuneBufferSync copies
+ * obj's box (its parent's with ZBS_PARENT, one pixel wider all round with
+ * ZBS_GROW) from the buffer to the window (ZBS_TO_WINDOW: drawing done
+ * outside MUI_Redraw, whose own blit would come later or never), or what
+ * Intuition drew into the window back into the buffer, so a later blit of
+ * an enclosing object keeps it. FALSE (nothing done) without a buffer. */
+#define ZBS_TO_WINDOW 1
+#define ZBS_PARENT 2
+#define ZBS_GROW 4
+BOOL ZuneBufferSync(Object *obj __asm("a0"), ULONG how __asm("d0"));
+/* the same for the class files (Balance, Boopsi), which call the library
+ * with their arguments on the stack */
+void ZuneBufferSyncCF(Object *obj, ULONG how);
+/* RefreshGList of obj's gadget g (Prop, Boopsi): Intuition draws it into
+ * the window, so with a back buffer the buffered box is shown first and
+ * the result kept in the buffer after */
+void ZuneRefreshGadget(Object *obj __asm("a0"), struct Gadget *g __asm("a1"));
+void ZuneRefreshGadgetCF(Object *obj, struct Gadget *g);
 /* Unsigned 64-by-32-bit division (d != 0), quotient returned, remainder
  * stored when rem is not NULL. Numeric, Prop and String need nothing
  * wider; libgcc's general 64-by-64 __udivdi3/__umoddi3 are 3 KB. */

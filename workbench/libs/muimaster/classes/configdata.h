@@ -158,6 +158,7 @@
 #define MUICFG_Pen_Fill                 0x512
 #define MUICFG_Pen_Mark                 0x513
 #define MUICFG_Frame_OutlineColor       0x514   /* penspec, "" (def) = Halfshadow: the rounded frame (B) outline; Zune's own id */
+#define MUICFG_Window_Buffered          0x515   /* BOOL, FALSE (def): draw windows off screen first (window title module); OpenMUI's own id */
 
 #define MUICFG_CustomFrame_1            0x600
 #define MUICFG_CustomFrame_2            0x601

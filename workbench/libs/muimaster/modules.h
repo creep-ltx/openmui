@@ -185,7 +185,17 @@ struct ZuneWintitleModule
     int (*menu)(struct Window *, struct DrawInfo *, struct Gadget *, BOOL);
     Object *(*scrollwrap)(Object *, ULONG);
     void (*save_snapshot)(Object *, ULONG, BOOL);
+    void (*buffer)(struct MUI_RenderInfo *);
+    void (*unbuffer)(struct MUI_RenderInfo *);
 };
+/* The window back buffer (MUICFG_Window_Buffered): zune_window_buffer
+ * gives an open window's render info a screen-size friend bitmap with a
+ * layer of its own (mri_BufferBM, BufferRP), or leaves it without one (no
+ * module, no memory: the window draws straight to the screen);
+ * zune_window_unbuffer frees them, before the window closes. In the title
+ * gadget module, loaded only when the setting is on. */
+void zune_window_buffer(struct MUI_RenderInfo *mri);
+void zune_window_unbuffer(struct MUI_RenderInfo *mri);
 void zune_wintitle_create(struct Window *win, ULONG buttons, LONG right,
     struct Gadget **gadgets, Class **clp);
 int zune_wintitle_menu(struct Window *pw, struct DrawInfo *dri,
