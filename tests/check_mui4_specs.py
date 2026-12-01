@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Convert the MorphOS MUI 4 value forms of Simply Black (by Jambalah).
+
+Compiles workbench/prefs/Zune/mui4conv.c on the host with cc and feeds it
+every MUI 4 string the Simply Black prefs file holds (spotUP's list, PR #7):
+gradients, frame and background modifiers after the 0xa7 byte, font colour
+fields. The preferences program converts a theme's values with it once,
+when it applies the theme; the library never sees these forms.
+"""
+import ctypes
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parent.parent / "workbench/prefs/Zune/mui4conv.c"
+MOD = b"\xa7"
+
+
+def g(d, a, b):
+    """OpenMUI's gradient: direction, first and last stop as 8-bit triples"""
+    f = lambda c: ",".join("%02x%02x%02x%02x" % (v, v, v, v) for v in c)
+    return b"7:%s,%s-%s" % (d, f(a).encode(), f(b).encode())
+
+
+# (value, font, expected result; None: the record is left out)
+CASES = [
+    (b"7:1|r010102|r2c3031|H", 0, g(b"H", (1, 1, 2), (0x2c, 0x30, 0x31))),
+    (b"7:1|r1b394a|r4b676f|H", 0, g(b"H", (0x1b, 0x39, 0x4a), (0x4b, 0x67, 0x6f))),
+    (b"7:0|r12254c|r0074a6|H", 0, g(b"H", (0x12, 0x25, 0x4c), (0, 0x74, 0xa6))),
+    (b"7:3|r163145|r778f9a|H", 0, g(b"H", (0x16, 0x31, 0x45), (0x77, 0x8f, 0x9a))),
+    (b"7:1|r000000|r808080|rffffff|V", 0, g(b"V", (0, 0, 0), (0xff, 0xff, 0xff))),
+    # not a MUI 4 gradient: dropped (the setting's default applies)
+    (b"7:1|r010102|H", 0, None),
+    (b"7:1|r0101|r2c3031|H", 0, None),
+    (b"7:1|r010102|r2c3031", 0, None),
+    (b"7:1|r010102|r2c3031|Q", 0, None),
+    # OpenMUI's own gradient stays
+    (b"7:H,01010101,01010101,02020202-2c2c2c2c,30303030,31313131", 0,
+     b"7:H,01010101,01010101,02020202-2c2c2c2c,30303030,31313131"),
+    # modifiers cut off
+    (b"102211" + MOD + b"TI=1fa6ff", 0, b"102211"),
+    (b"002222" + MOD + b"VIS=50", 0, b"002222"),
+    (b"603322" + MOD + b"TI=38a0f3 VIS=25", 0, b"603322"),
+    (b"006644", 0, b"006644"),
+    (MOD + b"BR=11", 0, None),
+    (b"5:SYS:Prefs/Skins/SimplyBlack/BigBackground.png" + MOD + b"BR=4 C=2", 0,
+     b"5:SYS:Prefs/Skins/SimplyBlack/BigBackground.png"),
+    (b"2:r374e4f", 0, b"2:r374e4f"),
+    # fonts
+    (b"Verdana/15/g/cb7ffff/C234d4d", 1, b"Verdana/15"),
+    (b"Verdana/16/cb3f3f3", 1, b"Verdana/16"),
+    (b"Verdana/14/cace6e6/C355656", 1, b"Verdana/14"),
+    (b"/-2/cace6e6", 1, None),
+    (b"/-1/c9fcdf1/C326fa5", 1, None),
+    (b"/c88b2d3", 1, None),
+    (b"/s/cd6eef6/C15344d", 1, None),
+    (b"topaz/8", 1, b"topaz/8"),
+    (b"XHelvetica/11", 1, b"XHelvetica/11"),
+    (b"fonts:cafe/12", 1, b"fonts:cafe/12"),
+    # a font-like value of another setting is not cut
+    (b"Verdana/15/g", 0, b"Verdana/15/g"),
+]
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        lib = Path(tmp) / "mui4conv.so"
+        subprocess.run(["cc", "-shared", "-fPIC", "-Wall", "-Werror", "-o", str(lib), str(SRC)],
+                       check=True)
+        so = ctypes.CDLL(str(lib))
+        fails = 0
+        for value, font, want in CASES:
+            out = ctypes.create_string_buffer(256)
+            n = so.mui4_convert(value, font, out, 256)
+            got = out.raw[:n - 1] if n else None
+            if got != want or (n and out.raw[n - 1] != 0):
+                print("[ERROR]", value, "->", got, "want", want)
+                fails += 1
+    print(("[OK]" if not fails else "[ERROR]"), f"{len(CASES) - fails}/{len(CASES)} MUI 4 values")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
