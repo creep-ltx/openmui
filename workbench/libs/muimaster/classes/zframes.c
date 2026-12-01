@@ -9,9 +9,61 @@
 #include "../arearound.c"
 #include <clib/alib_protos.h>
 #include "support.h"
+#include <string.h>
+
+/* The active object's outline around a rounded (type B) frame (spotUP's
+ * PR #5): the frame's own corner drawing one pixel outside it, width 1 and
+ * radius + 1 (the same corner centres), in the outline pen the library
+ * set in the window's RastPort, drawn there as the square one is (not
+ * into a back buffer). Erasing: the library has put back the parent's
+ * background one pixel outside the box; the corners inside the box go by
+ * redrawing the object, whose rounded frame paints the parent's
+ * background there (arearound.c). FALSE: not such a frame, or one too
+ * small to be drawn rounded: the square outline. */
+static BOOL zmod_active_outline(Object *obj, ULONG erase)
+{
+    struct MUI_AreaData *data = muiAreaData(obj);
+    struct MUI_RenderInfo *mri = muiRenderInfo(obj);
+    struct MUI_FrameSpec_intern temp;
+    const struct MUI_FrameSpec_intern *frame;
+    struct dt_frame_image fi;
+    struct RastPort *rp;
+    LONG pen;
+    int r;
+
+    if (data->mad_Frame <= 100)
+        frame = &muiGlobalInfo(obj)->mgi_Prefs->frames[data->mad_Frame];
+    else if (zune_frame_spec_to_intern((CONST_STRPTR)data->mad_Frame, &temp))
+        frame = &temp;
+    else
+        return FALSE;
+    r = frame->border_radius;
+    if (frame->type != FST_ROUNDED || !r || _width(obj) <= r * 2 + 4
+        || _height(obj) <= r * 2 + 4)
+        return FALSE;
+    if (erase)
+    {
+        MUI_Redraw(obj, MADF_DRAWOBJECT);
+        return TRUE;
+    }
+    memset(&fi, 0, sizeof(fi));
+    fi.border_radius = r + 1;
+    fi.frame_width = 1;
+    /* the frame's own drawing, in the window's RastPort and the outline's
+     * pen (lent as the outline colour it draws with) */
+    rp = mri->mri_RastPort;
+    pen = mri->mri_Tail->OutlinePen;
+    mri->mri_RastPort = mri->mri_Window->RPort;
+    mri->mri_Tail->OutlinePen = mri->mri_RastPort->FgPen;
+    frame_rounded_up_draw(NULL, &fi, mri, _left(obj) - 1, _top(obj) - 1,
+        _width(obj) + 2, _height(obj) + 2);
+    mri->mri_Tail->OutlinePen = pen;
+    mri->mri_RastPort = rp;
+    return TRUE;
+}
 
 static const struct ZuneFramesModule frames_module = {
-    zune_round_frames, zmod_area_round_background
+    zune_round_frames, zmod_area_round_background, zmod_active_outline
 };
 
 BOOPSI_DISPATCHER(IPTR, Zframes_Dispatcher, cl, obj, msg)

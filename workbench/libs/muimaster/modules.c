@@ -512,17 +512,17 @@ ZMC(zune_window_unbuffer, ZMOD_WINTITLE, ZuneWintitleModule, unbuffer, 1, 0);
  * of such a frame, so the table is kept. Class files and modules are
  * only unloaded at the library's expunge (ZUNE_CloseClassFiles), so it
  * stays valid without a reference held. */
+const struct ZuneFramesModule *zune_frames;
+
 const struct ZuneFramesModule *zune_frames_module(void)
 {
-    static const struct ZuneFramesModule *frames;
-
-    if (!frames)
+    if (!zune_frames)
     {
         MODULE(ZuneFramesModule, ZMOD_FRAMES);
-        frames = m;
+        zune_frames = m;
         zune_module_put(cl);
     }
-    return frames;
+    return zune_frames;
 }
 
 const struct ZuneFrameGfx *zune_round_frames_get(void)
@@ -541,6 +541,9 @@ const struct ZuneFrameGfx *zune_round_frames_get(void)
 ZMC_CHECK(ZuneFramesModule, area_round_background, 4);
 ZMC(zune_area_round_background, ZMOD_FRAMES, ZuneFramesModule,
     area_round_background, 4, 0);
+#define ZMC_OFS_ZuneFramesModule_active_outline 8
+ZMC_CHECK(ZuneFramesModule, active_outline, 8);
+ZMC(zune_round_outline, ZMOD_FRAMES, ZuneFramesModule, active_outline, 2, 0);
 
 ZMC(zune_list_edit, ZMOD_LIST, ZuneListModule, edit, 4, 0);
 ZMC(zune_list_end_edit, ZMOD_LIST, ZuneListModule, end_edit, 4, 1);

@@ -234,7 +234,16 @@ struct ZuneFramesModule
     const struct ZuneFrameGfx *frames;
     UBYTE (*area_round_background)(Object *, ULONG,
         const struct ZuneFrameGfx *, BOOL);
+    BOOL (*active_outline)(Object *, ULONG);
 };
+/* active_outline: the active object's outline around a rounded (type B)
+ * frame, following its corners (erase: the object redrawn, for the
+ * corners inside its box); FALSE if obj has no such frame. Called only
+ * while zune_frames is set: an application with no rounded frame never
+ * loads the module for it. */
+BOOL zune_round_outline(Object *obj, ULONG erase);
+/* the module once loaded (a rounded frame was drawn), else NULL */
+extern const struct ZuneFramesModule *zune_frames;
 /* area_round_background: Area's background under a rounded frame
  * (arearound.c); nothing drawn without the module (nor the frame) */
 UBYTE zune_area_round_background(Object *obj, ULONG flags,

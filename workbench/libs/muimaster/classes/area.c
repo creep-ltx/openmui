@@ -1139,6 +1139,15 @@ static void cleanup_control_char(struct MUI_AreaData *data, Object *obj);
  * pen and line pattern are kept: left in JAM2 with the shadow pen, text
  * drawn later by classes that do not set the mode (TheBar's buttons in
  * YAM) came out as black blocks. */
+/* The round frame module's outline (zune_round_outline), only once the
+ * module is loaded; FALSE without it. Arguments in registers: the
+ * outline's callers keep their frames. */
+static __attribute__((noinline)) BOOL area_round_outline(
+    Object *obj __asm("a0"), ULONG erase __asm("d0"))
+{
+    return zune_frames && zune_round_outline(obj, erase);
+}
+
 static __attribute__((noinline)) void area_active_outline(Object *obj)
 {
     struct RastPort *rp;
@@ -1167,11 +1176,16 @@ static __attribute__((noinline)) void area_active_outline(Object *obj)
     if (pen != -1)
         SetAPen(rp, MUIPEN(pen));
     SetDrPt(rp, 0xFFFF);
-    Move(rp, x1, y1);
-    Draw(rp, x2, y1);
-    Draw(rp, x2, y2);
-    Draw(rp, x1, y2);
-    Draw(rp, x1, y1);
+    /* around a rounded frame its corners are followed (the round frame
+     * module's, asked only once it is loaded: a rounded frame was drawn) */
+    if (!area_round_outline(obj, FALSE))
+    {
+        Move(rp, x1, y1);
+        Draw(rp, x2, y1);
+        Draw(rp, x2, y2);
+        Draw(rp, x1, y2);
+        Draw(rp, x1, y1);
+    }
     SetDrPt(rp, oldDrPt);
     SetBPen(rp, oldBPen);
     SetDrMd(rp, oldDrMd);
@@ -1190,6 +1204,9 @@ static void area_active_erase(Object *obj)
          * (area_active_outline): the buffer has what belongs there */
         || ZuneBufferSync(obj, ZBS_TO_WINDOW | ZBS_GROW))
         return;
+    /* a rounded outline's corners inside the box (area_active_outline):
+     * the object redrawn; the strips below are outside it */
+    area_round_outline(obj, TRUE);
     x1 = _left(obj) - 1;
     y1 = _top(obj) - 1;
     x2 = _right(obj) + 1;
