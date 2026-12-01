@@ -8,6 +8,19 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## Unreleased
 
+### Added
+
+- Windows can be drawn off screen first and shown in one go (Windows page,
+  *Buffered*, experimental, off by default; setting id 0x515, OpenMUI's
+  own; spotUP's idea). No flicker in lists, gauges and groups, for a bitmap
+  of the screen's size per open window (chip RAM on a native screen: 40 KB
+  on a 640x256x2 Workbench). It also covers the list flicker #4's per-row
+  fill was for. The code that makes the buffer is in Zwintitle.mui and
+  loaded only when the setting is on; off, the library is 408 bytes larger
+  (233,780 stripped), no stack frame grows and opbench is unchanged. With
+  it on, the MUI demos, NList, NListtree, TextEditor, TheBar, UP-Demo and
+  YAM 2.5/2.9 look the same as with it off (Amiberry).
+
 ## 1.1b3 (2026-12-01)
 
 spotUP's pull requests #2-#4, taken where they keep OpenMUI as fast, small

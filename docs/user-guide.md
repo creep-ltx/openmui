@@ -161,6 +161,15 @@ global settings are shown in the editor; *Save* or *Use* keeps them,
 Settings that OpenMUI keeps in `ENV:OpenMUI` and `ENVARC:OpenMUI` are separate
 from MUI's (`ENV:MUI`, `ENVARC:MUI`).
 
+**Buffered** (Windows page, beside Redraw; experimental, off by default):
+windows are drawn off screen first and shown in one go, so lists, gauges and
+groups never flicker while they redraw. Each open window then takes a bitmap
+of the screen's size: on a native screen that is chip RAM (40 KB on a 640x256
+four-colour Workbench, 320 KB on 640x512 with 256 colours), on a graphics card
+its memory. Meant for fast machines and graphics cards. A class that draws
+outside its draw method may not show its drawing with it on; switch it off if
+a program looks wrong. A window that cannot get the memory draws as before.
+
 Test builds kept their settings in `ENVARC:Zune` and `ENV:Zune`. Installing
 over such a build moves them to the new names. If they are still there
 (for example after a manual copy), the library uses them until OpenMUI
