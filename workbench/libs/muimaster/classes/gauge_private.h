@@ -18,6 +18,7 @@ struct Gauge_DATA
    LONG info_height;
    char *buf;     /* the info text formatted, GAUGE_BUFSIZE bytes: made
                    * when there is an info text (Gauge_Format) */
+   LONG drawn;    /* fill length in pixels on screen, -1: none drawn yet */
 };
 
 
