@@ -8,6 +8,15 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## Unreleased
 
+- MorphOS MUI 4 prefs files load (spotUP; values checked against Simply Black
+  by Jambalah). Gradients `7:1|rRRGGBB|rRRGGBB|H` draw with the first and
+  last stop; frame tint and opacity (`TI=`, `VIS=`), rounded backgrounds
+  (`BR=`) and font colour, shadow and style fields are read and ignored, so
+  the rest of each setting still applies. Picture frames and MorphOS-only
+  images keep the default frame or background. Setting 0x9d sets the font
+  popup image; without it the popup arrow is used as before. Self-check:
+  `tests/check_mui4_specs.py`.
+
 - The MUI pens (shine, half shine, background, half shadow, shadow, text,
   fill, mark) can be set in the settings, Special page (spotUP). Unset, each
   is the screen's pen as before; set, a dark theme on a plain Workbench
