@@ -260,6 +260,7 @@ IPTR Gauge__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 
     data = INST_DATA(cl, obj);
 
+    data->drawn = -1;
     data->divide = 1;
     data->max = 100;
     data->horiz = FALSE;
@@ -348,7 +349,7 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             {
                 data->current = v;
                 info_changed = 1;
-                need_redraw = 1;
+                need_redraw |= 1;
             }
             else
             {
@@ -362,7 +363,7 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             {
                 data->divide = tag->ti_Data;
                 info_changed = 1;
-                need_redraw = 1;
+                need_redraw |= 1;
             }
             else
             {
@@ -384,7 +385,8 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 {
                     data->info = (STRPTR) tag->ti_Data;
                 }
-                need_redraw = info_changed = 1;
+                info_changed = 1;
+                need_redraw |= 2;
             }
             else
             {
@@ -396,7 +398,7 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             if (data->max != tag->ti_Data)
             {
                 data->max = tag->ti_Data;
-                need_redraw = 1;
+                need_redraw |= 1;
             }
             else
             {
@@ -414,9 +416,13 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         Gauge_Format(data);
     }
 
+    /* Only the fill length changed and no info text is drawn over it:
+     * repaint the span between the old and the new length, not the
+     * background and the whole bar (a running gauge flickered) */
     if (need_redraw)
     {
-        MUI_Redraw(obj, MADF_DRAWOBJECT);
+        MUI_Redraw(obj, need_redraw & 2 || data->info || data->drawn < 0
+            ? MADF_DRAWOBJECT : MADF_DRAWUPDATE);
     }
     return DoSuperMethodA(cl, obj, (Msg) msg);
 }
@@ -580,7 +586,7 @@ IPTR Gauge__MUIM_AskMinMax(struct IClass *cl, Object *obj,
  * tests/native/gaugetext.c), so nothing is drawn outside the gauge.
  * Allocation failure skips the text.
  */
-static void Gauge_DrawInfo(Object *obj, struct Gauge_DATA *data)
+static __attribute__((noinline)) void Gauge_DrawInfo(Object *obj, struct Gauge_DATA *data)
 {
     ZText *ztext;
 
@@ -595,55 +601,55 @@ static void Gauge_DrawInfo(Object *obj, struct Gauge_DATA *data)
     zune_text_destroy(ztext);
 }
 
+/* Bring the fill from the length on screen (data->drawn) to the length
+ * Current gives now: fill the span it grew by, or give the span it shrank
+ * by its background. A full draw is the growth from 0 over the background
+ * Area drew. Out of line with its arguments in registers, so MUIM_Draw's
+ * frame stays as it was. */
+static __attribute__((noinline)) void gauge_update(Object *obj __asm("a0"),
+    struct Gauge_DATA *data __asm("a1"))
+{
+    /* NOTE: should be 64 bit */
+    LONG len = data->max ? (data->horiz ? _mwidth(obj) : _mheight(obj))
+        * data->current / data->max : 0;
+    LONG old = data->drawn;
+    LONG x = _mleft(obj), y = _mtop(obj), w = _mwidth(obj), h = _mheight(obj);
+    LONG lo = len < old ? len : old, n = len < old ? old - len : len - old;
+
+    data->drawn = len;
+    if (!n)
+        return;
+    if (data->horiz)
+        x += lo, w = n;
+    else
+        y += h - lo - n, h = n;
+    if (len > old)
+    {
+        SetABPenDrMd(_rp(obj), _pens(obj)[MPEN_FILL], 0, JAM1);
+        RectFill(_rp(obj), x, y, x + w - 1, y + h - 1);
+    }
+    else
+        DoMethod(obj, MUIM_DrawBackground, x, y, w, h, x, y, 0);
+}
+
 /*
  * Call Area and paint oriented fill plus the info text; Max zero paints no
- * fill. Return zero without checking draw flags locally. Requires valid
- * render context; multiplication may overflow. Does not reformat cached
- * text.
+ * fill. An update (MADF_DRAWUPDATE only: OM_SET of Current, Divide or Max
+ * without an info text) repaints just the span the fill changed by. Return
+ * zero. Requires valid render context; multiplication may overflow. Does
+ * not reformat cached text.
  */
 IPTR Gauge__MUIM_Draw(struct IClass *cl, Object *obj,
     struct MUIP_Draw *msg)
 {
     struct Gauge_DATA *data = INST_DATA(cl, obj);
-    //ULONG val;
 
     DoSuperMethodA(cl, obj, (Msg) msg);
-
-/*      D(bug("Gauge_Draw(0x%p) %ldx%ldx%ldx%ld :: %ldx%ldx%ldx%ld\n",obj,_left(obj),_top(obj),_right(obj),_bottom(obj), _mleft(obj),_mtop(obj), _mright(obj), _mbottom(obj))); */
-
-    if (data->horiz)
-    {
-        ULONG w;
-        if (data->max != 0)
-        {
-            /* NOTE: should be 64 bit */
-            w = _mwidth(obj) * data->current / data->max;
-        }
-        else
-        {
-            w = 0;
-        }
-        SetABPenDrMd(_rp(obj), _pens(obj)[MPEN_FILL], 0, JAM1);
-        RectFill(_rp(obj), _mleft(obj), _mtop(obj), _mleft(obj) + w - 1,
-            _mbottom(obj));
-
-        if (data->info)
-            Gauge_DrawInfo(obj, data);
-    }
-    else
-    {
-        ULONG h;
-
-        /* NOTE: should be 64 bit */
-        h = data->max ? _mheight(obj) * data->current / data->max : 0;
-
-        SetABPenDrMd(_rp(obj), _pens(obj)[MPEN_FILL], 0, JAM1);
-        RectFill(_rp(obj), _mleft(obj), _mbottom(obj) - h + 1, _mright(obj),
-            _mbottom(obj));
-
-        if (data->info)
-            Gauge_DrawInfo(obj, data);
-    }
+    if (msg->flags & MADF_DRAWOBJECT)
+        data->drawn = 0;
+    gauge_update(obj, data);
+    if ((msg->flags & MADF_DRAWOBJECT) && data->info)
+        Gauge_DrawInfo(obj, data);
     return 0;
 }
 
