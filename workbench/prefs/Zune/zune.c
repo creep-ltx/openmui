@@ -37,6 +37,7 @@
 #include "specialp.h"
 #include "navigationp.h"
 #include "framesp.h"
+#include "themes.h"
 #include "zunestuff.h"
 #include "mui38import.h"
 
@@ -839,6 +840,10 @@ void load_prefs(CONST_STRPTR name)
         int i;
 
 /*      D(bug("zune::load_prefs: created configdata %p\n", configdata)); */
+        /* the pages show the user's own settings, not the theme's */
+        /* (appname: name is the argument, NULL without one) */
+        if (!strcmp(appname, "global"))
+            theme_strip(configdata);
         LastSavedConfigdata = configdata;
         LiveTestActive = FALSE;
 
@@ -955,6 +960,8 @@ static void open_file(CONST_STRPTR filename)
         int i;
 
         DoMethod(configdata, MUIM_Configdata_Load,filename);
+        if (!strcmp(appname, "global"))
+            theme_strip(configdata);
 
         /* kept as the base of Test, Use and Save: the file's items that
          * no page has a gadget for (other classes' without their .mcp,
@@ -1061,6 +1068,12 @@ void save_prefs(CONST_STRPTR name, BOOL envarc)
 
 /*      D(bug("zune::save_prefs: created configdata %p\n", configdata)); */
 
+        /* the theme (themes.h): the file's theme values out, the pages'
+         * settings in, the chosen theme's values under them. Only the
+         * global settings have one. */
+        if (!strcmp(name, "global"))
+            theme_strip(configdata);
+
         /* Call MUIM_Settingsgroup_GadgetsToConfig for every group */
         for (i=0;main_page_entries[i].name;i++)
         {
@@ -1069,6 +1082,10 @@ void save_prefs(CONST_STRPTR name, BOOL envarc)
                 DoMethod(p->group, MUIM_Settingsgroup_GadgetsToConfig,
                          (IPTR)configdata);
         }
+        if (!strcmp(name, "global"))
+            theme_underlay(configdata);
+        else
+            DoMethod(configdata, MUIM_Dataspace_Remove, MUICFG_Theme);
 
         if (envarc)
         {

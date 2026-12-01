@@ -42,6 +42,7 @@
 #endif
 
 #include "zunestuff.h"
+#include "themes.h"
 
 extern struct Library *MUIMasterBase;
 extern struct Library *MUIScreenBase;
@@ -268,6 +269,7 @@ struct MUI_SystemPData
     Object *on_startup_checkmark;
     Object *arexx_checkmark;
     Object *identity_cycle;
+    Object *theme_cycle;
     Object *program_list;
     Object *program_string;
     Object *program_cycle;
@@ -315,6 +317,23 @@ static CONST_STRPTR identity_labels[] = {
     NULL, "MUI 3.8", "MUI 4", "MUI 5", NULL };  /* [0]: the catalog's */
 static CONST_STRPTR program_labels[] = { "MUI 3.8", "MUI 4", "MUI 5", NULL };
 static CONST_STRPTR const identity_words[] = { "Auto", "MUI3.8", "MUI4", "MUI5" };
+
+/* The themes (themes.h): the stock look, then every theme file by its
+ * name, read when the page is made (spotUP). A theme no longer there
+ * shows as the stock look. */
+#define THEMES_MAX 16
+static char theme_names[THEMES_MAX][THEME_NAME_SIZE];
+static CONST_STRPTR theme_labels[THEMES_MAX + 2];
+
+static void read_themes(void)
+{
+    int i, n = theme_list(theme_names, THEMES_MAX);
+
+    theme_labels[0] = _(MSG_THEME_STOCK);
+    for (i = 0; i < n; i++)
+        theme_labels[i + 1] = theme_names[i];
+    theme_labels[n + 1] = NULL;
+}
 
 /* "MUI3.8", "MUI4", "MUI5" (any case, "MUI3" too) at s: 1-3, else 0 */
 static int identity_word(CONST_STRPTR s, CONST_STRPTR *end)
@@ -406,6 +425,7 @@ static IPTR SystemP_New(struct IClass *cl, Object *obj, struct opSet *msg)
         return (IPTR)NULL;
 
     identity_labels[0] = _(MSG_BEHAVE_AUTOMATIC);
+    read_themes();
 
     obj = (Object *) DoSuperNewTags
     (
@@ -467,6 +487,12 @@ static IPTR SystemP_New(struct IClass *cl, Object *obj, struct opSet *msg)
             End,
 
         Child, (IPTR) VGroup,
+            Child, (IPTR) HGroup,
+                GroupFrameT(_(MSG_THEME)),
+                Child, (IPTR) Label1(_(MSG_THEME_NAME)),
+                Child, (IPTR) (d.theme_cycle = MakeCycle(_(MSG_THEME_NAME), theme_labels)),
+                MUIA_ShortHelp, (IPTR) _(MSG_THEME_HELP),
+                End,
             Child, (IPTR) VGroup,
                 GroupFrameT(_(MSG_ICONIFICATION)),
                 MUIA_Group_VertSpacing, 0,
@@ -595,6 +621,17 @@ static IPTR SystemP_ConfigToGadgets(struct IClass *cl, Object *obj,
         FreeVec(text);
         set(data->identity_cycle, MUIA_Cycle_Active, id);
     }
+    {
+        CONST_STRPTR t = (CONST_STRPTR)DoMethod(msg->configdata,
+            MUIM_Dataspace_Find, MUICFG_Theme);
+        LONG i = 1;
+
+        if (t)
+            while (theme_labels[i] && Stricmp(t, theme_labels[i]))
+                i++;
+        set(data->theme_cycle, MUIA_Cycle_Active,
+            t && theme_labels[i] ? i : 0);
+    }
     ConfigToSlider(msg->configdata, MUICFG_BubbleHelp_FirstDelay, data->first_bubble_slider);
     ConfigToSlider(msg->configdata, MUICFG_BubbleHelp_NextDelay, data->next_bubble_slider);
 
@@ -630,6 +667,16 @@ static IPTR SystemP_GadgetsToConfig(struct IClass *cl, Object *obj,
                 break;
             n += snprintf(t + n, ZUNE_BEHAVE_AS_SIZE - n, "%s\n", line);
         }
+    }
+    {
+        LONG i = XGET(data->theme_cycle, MUIA_Cycle_Active);
+
+        if (i)
+            DoMethod(msg->configdata, MUIM_Dataspace_Add,
+                (IPTR)theme_labels[i], strlen(theme_labels[i]) + 1,
+                MUICFG_Theme);
+        else
+            DoMethod(msg->configdata, MUIM_Dataspace_Remove, MUICFG_Theme);
     }
     SliderToConfig(data->first_bubble_slider, msg->configdata, MUICFG_BubbleHelp_FirstDelay);
     SliderToConfig(data->next_bubble_slider, msg->configdata, MUICFG_BubbleHelp_NextDelay);

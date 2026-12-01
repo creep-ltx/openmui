@@ -13,7 +13,7 @@ CPPFLAGS += $(OPENMUI_VERSION_FLAGS) -DNDEBUG -DNO_INLINE_STDARG -I$(BUILD)/incl
 SOURCES := prefswindowp.c zune.c listview.c zunestuff.c windowp.c buttonsp.c groupsp.c \
   cyclesp.c slidersp.c scrollbarsp.c listviewsp.c stringsp.c specialp.c \
   navigationp.c framesp.c locale.c systemp.c amigasupport.c \
-  mui38prefs.c mui38import.c
+  mui38prefs.c mui38import.c themes.c mui4conv.c
 OBJECTS := $(BUILD)/prefs/prefswindow-base.o $(addprefix $(BUILD)/prefs/,$(SOURCES:.c=.o))
 include ../../../tools/flags.mk
 $(BUILD)/prefs/cflags: FORCE

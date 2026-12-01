@@ -17,6 +17,8 @@ MASTER, INTUITION, NAME, PAGE = 0x68000, 0x69000, 0x70000, 0x71000
 SAVE, LOAD = 0x90420906, 0x90420907
 TO_GADGETS, FROM_GADGETS = 0x80427043, 0x80425242
 RETURN_ID, CONFIGDATA = 0x804276ef, 0x90420100
+DS_FIND, DS_ADD, DS_REMOVE = 0x8042832c, 0x80423366, 0x8042dce1
+MUICFG_THEME = 0x516
 
 
 class PrefsHarness:
@@ -114,6 +116,13 @@ class PrefsHarness:
         elif method == RETURN_ID:
             assert self.arg(2) == 0xffffffff
             self.events.append(('quit',))
+        elif method == DS_FIND:
+            # no records: no theme (themes.c), nothing found
+            self.cpu.w_reg(0, 0)
+            return
+        elif method in (DS_ADD, DS_REMOVE):
+            # a program's own settings drop the theme's name (zune.c)
+            assert self.arg(2 if method == DS_REMOVE else 4) == MUICFG_THEME
         else:
             raise AssertionError(hex(method))
         self.cpu.w_reg(0, 1)
