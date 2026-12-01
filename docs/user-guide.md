@@ -161,6 +161,17 @@ global settings are shown in the editor; *Save* or *Use* keeps them,
 Settings that OpenMUI keeps in `ENV:OpenMUI` and `ENVARC:OpenMUI` are separate
 from MUI's (`ENV:MUI`, `ENVARC:MUI`).
 
+**Theme** (System page): a settings file in `ENVARC:OpenMUI/Themes`, either
+OpenMUI's own (any saved `global.prefs`, renamed) or a MorphOS MUI 4 one. The
+file's name without `.prefs` is the theme's name in the list. Save, Use and
+Test lay the theme's settings under your own: whatever you set yourself wins,
+and the pages keep showing your own settings. *Stock OpenMUI* takes the theme
+out again. From a MorphOS theme OpenMUI takes what it can draw: colours,
+gradients (their first and last colour), frames without their tint, fonts
+without their colour. Pictures in MorphOS-only formats are left as they are
+and show as plain backgrounds. Programs read the result as ordinary settings
+and pay nothing for themes.
+
 **Buffered** (Windows page, beside Redraw; experimental, off by default):
 windows are drawn off screen first and shown in one go, so lists, gauges and
 groups never flicker while they redraw. Each open window then takes a bitmap

@@ -10,6 +10,13 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ### Added
 
+- Themes (System page; spotUP's idea): a settings file in
+  `ENVARC:OpenMUI/Themes`, OpenMUI's own or a MorphOS MUI 4 one, laid under
+  your own global settings when you Save, Use or Test. MorphOS MUI 4 values
+  are converted then: gradients, frames without their tint, fonts without
+  their colour; what OpenMUI cannot draw is left out. All of it is in the
+  preferences program: the library is unchanged, and programs pay nothing.
+
 - Windows can be drawn off screen first and shown in one go (Windows page,
   *Buffered*, experimental, off by default; setting id 0x515, OpenMUI's
   own; spotUP's idea). No flicker in lists, gauges and groups, for a bitmap
