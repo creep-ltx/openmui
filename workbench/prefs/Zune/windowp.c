@@ -33,6 +33,7 @@ struct MUI_WindowPData
     Object *refresh_cycle;
     Object *redraw_cycle;
     Object *thickness_cycle;
+    Object *buffered_checkmark;
     Object *font_normal_string;
     Object *font_tiny_string;
     Object *font_big_string;
@@ -161,7 +162,13 @@ static IPTR WindowP_New(struct IClass *cl, Object *obj, struct opSet *msg)
                       Child, (IPTR) Label(_(MSG_REFRESH)),
                       Child, (IPTR) (d.refresh_cycle = MakeCycle(_(MSG_REFRESH), refresh_labels)),
                       Child, (IPTR) Label(_(MSG_REDRAW)),
-                      Child, (IPTR) (d.redraw_cycle = MakeCycle(_(MSG_REDRAW), redraw_labels)),
+                      /* Buffered shares the Redraw row: one more row
+                       * would push the page past 640x256 (spotUP) */
+                      Child, (IPTR) HGroup,
+                         Child, (IPTR) (d.redraw_cycle = MakeCycle(_(MSG_REDRAW), redraw_labels)),
+                         Child, (IPTR) Label("Buffered:"),
+                         Child, (IPTR) (d.buffered_checkmark = MakeCheck("Buffered:")),
+                         End,
                       /* "Frames:", not "Frame thickness:": the page
                        * fits Zune prefs on 640x256 (docs/lean/README.md) */
                       Child, (IPTR) Label("Frames:"),
@@ -228,6 +235,11 @@ static IPTR WindowP_New(struct IClass *cl, Object *obj, struct opSet *msg)
     
     data = INST_DATA(cl, obj);
     *data = d;
+    set(d.buffered_checkmark, MUIA_ShortHelp, (IPTR)
+        "Experimental: windows are drawn off screen first and shown in\n"
+        "one go, so nothing flickers. Each open window takes a bitmap of\n"
+        "the screen's size (chip RAM on a native screen); classes that\n"
+        "draw outside their draw method may not show.");
 
 
     return (IPTR)obj;
@@ -270,6 +282,9 @@ static IPTR WindowP_ConfigToGadgets(struct IClass *cl, Object *obj,
               DoMethod(msg->configdata, MUIM_Configdata_GetULong,
                        MUICFG_Window_Spacing_Bottom));
 
+    setcheckmark(data->buffered_checkmark,
+             DoMethod(msg->configdata, MUIM_Configdata_GetULong,
+                      MUICFG_Window_Buffered));
 /* Cycles */
     setcycle(data->redraw_cycle,
              DoMethod(msg->configdata, MUIM_Configdata_GetULong,
@@ -330,6 +345,8 @@ static IPTR WindowP_GadgetsToConfig(struct IClass *cl, Object *obj,
     DoMethod(msg->configdata, MUIM_Configdata_SetULong, MUICFG_Window_Spacing_Bottom,
              XGET(data->spacing_bottom_slider, MUIA_Numeric_Value));
 
+    DoMethod(msg->configdata, MUIM_Configdata_SetULong, MUICFG_Window_Buffered,
+             XGET(data->buffered_checkmark, MUIA_Selected));
 /* Cycles */
     DoMethod(msg->configdata, MUIM_Configdata_SetULong, MUICFG_Window_Redraw,
              XGET(data->redraw_cycle, MUIA_Cycle_Active));
