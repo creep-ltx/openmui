@@ -593,6 +593,14 @@ struct MUI_AreaRare
 };
 #define AREA_SELBACK(d) ((d)->mad_Live ? (d)->mad_Live->SelBack : NULL)
 #define AREA_HOVERBACK(d) ((d)->mad_Live ? (d)->mad_Live->HoverBack : NULL)
+/* PRIV: the background for an unselected object: the hover background while
+ * PRIV: the pointer is over it, else bg. A list with row hover keeps its own
+ * PRIV: background (only its row changes). Every background path (area.c,
+ * PRIV: arearound.c) uses this, so none skips the hover state. */
+#define AREA_HOVER(d, bg) /* PRIV */ \
+    (((d)->mad_Flags2 & (MADF2_HOVERED | MADF2_HOVER | MADF2_HOVERROWS)) \
+        == (MADF2_HOVERED | MADF2_HOVER) && (bg) == (d)->mad_Background \
+        ? AREA_HOVERBACK(d) : (bg))
 #define AREA_CONTEXTMENU(d) ((d)->mad_Rare ? (d)->mad_Rare->ContextMenu : NULL)
 #define AREA_POINTERTYPE(d) \
     ((d)->mad_Rare ? (d)->mad_Rare->PointerType : MUIV_PointerType_Parent)

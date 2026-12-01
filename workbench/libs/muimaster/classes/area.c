@@ -53,18 +53,6 @@ extern struct Library *MUIMasterBase;
 //  #define MYDEBUG 1
 #include "debug.h"
 
-/* The background to draw for an unselected object: the hover background
- * while the pointer is over it, else bg. A list with row hover keeps its
- * own background: only its row changes. */
-static inline struct MUI_ImageSpec_intern *area_hover(
-    struct MUI_AreaData *data, struct MUI_ImageSpec_intern *bg)
-{
-    if ((data->mad_Flags2 & (MADF2_HOVERED | MADF2_HOVER | MADF2_HOVERROWS))
-        == (MADF2_HOVERED | MADF2_HOVER) && bg == data->mad_Background)
-        return AREA_HOVERBACK(data);
-    return bg;
-}
-
 /****** Area.mui/MUIC_Area ************
 *
 *   NAME
@@ -2306,7 +2294,7 @@ static __attribute__((noinline, optimize("no-function-cse"))) UBYTE Area_Draw_ha
      * selected background; others keep their parent's. */
     if (!(data->mad_Flags & MADF_SELECTED) ||
             !(data->mad_Flags & MADF_SHOWSELSTATE) || !data->mad_Background)
-        background = area_hover(data, data->mad_Background);
+        background = AREA_HOVER(data, data->mad_Background);
     else
         background = AREA_SELBACK(data);
 
@@ -2698,7 +2686,7 @@ static __attribute__((noinline)) void area_draw_plain(Object *obj,
         == (MADF_SELECTED | MADF_SHOWSELSTATE))
         bg = AREA_SELBACK(data);
     else
-        bg = area_hover(data, bg);
+        bg = AREA_HOVER(data, bg);
     pen = -1;
     if (bg) {
         if (bg->type == IST_COLOR)
@@ -3100,7 +3088,7 @@ static IPTR area_draw_background(Object *obj, struct MUI_AreaData *data,
         state = IDS_SELECTED;
     } else {
         /*      D(bug("Area_DrawBackground(%p): normal bg\n", obj)); */
-        bg = area_hover(data, data->mad_Background);
+        bg = AREA_HOVER(data, data->mad_Background);
         state = IDS_NORMAL;
     }
 
