@@ -8,6 +8,12 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## Unreleased
 
+- The active object's outline follows a rounded frame (type B): drawn by the
+  round frame module one pixel outside the frame with its radius + 1, in the
+  colour of the active object (spotUP). Before, it was a square around the
+  rounded corners. Going inactive, such an object is redrawn once, so the
+  corners inside its box get the parent's background back. Every other
+  frame keeps the square outline and its erase.
 - The MUI pens (shine, half shine, background, half shadow, shadow, text,
   fill, mark) can be set in the settings, Special page (spotUP). Unset, each
   is the screen's pen as before; set, a dark theme on a plain Workbench
