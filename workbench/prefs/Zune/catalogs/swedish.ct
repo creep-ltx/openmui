@@ -962,3 +962,7 @@ MSG_THEME_HELP
 Ett tema från ENVARC:OpenMUI/Themes (OpenMUI:s egen inställningsfil\neller en från MorphOS MUI 4) under dina egna inställningar:\ndet du själv ställer in vinner över temat.
 ; A theme from ENVARC:OpenMUI/Themes (OpenMUI's own settings\nfile or a MorphOS MUI 4 one) under your own settings:\nwhat you set yourself wins over the theme.
 ;
+MSG_BACKGROUND_HOVER
+Bakgrund under\npekaren:
+; Background under\nthe pointer:
+;

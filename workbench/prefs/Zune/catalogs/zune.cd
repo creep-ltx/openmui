@@ -763,3 +763,9 @@ Stock OpenMUI
 MSG_THEME_HELP (//)
 A theme from ENVARC:OpenMUI/Themes (OpenMUI's own settings\nfile or a MorphOS MUI 4 one) under your own settings:\nwhat you set yourself wins over the theme.
 ;
+;
+; buttonsp.c, the hover background (OpenMUI)
+;----------
+MSG_BACKGROUND_HOVER (//)
+Background under\nthe pointer:
+;
