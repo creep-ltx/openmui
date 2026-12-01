@@ -72,11 +72,15 @@ struct ZText {
     UBYTE styles;       /* text chunk styles, set by zune_text_get_bounds */
     UBYTE nontext;      /* image or object chunks, set by get_bounds */
     UBYTE truncate;     /* draw only whole characters left of the right
-                         * edge, as MUI's Text class does */
+                         * edge, as MUI's Text class does (bit 0); bit 1
+                         * (ZTEXT_ONCE_JAM2): draw a plain text once in JAM2
+                         * over the RastPort's BPen (Text's updates) */
     UBYTE plain;       /* one nonempty, unformatted, left-aligned chunk */
 };
 
 typedef struct ZText ZText;
+
+#define ZTEXT_ONCE_JAM2 2 /* in truncate: zune_text_draw clears it */
 
 /* zune_text_new argtypes */
 enum {

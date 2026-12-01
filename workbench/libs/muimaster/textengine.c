@@ -973,12 +973,17 @@ void zune_text_draw(ZText *text, Object *obj, WORD left, WORD right,
     {
         chunk_node = (APTR)((ZTextLine *)text->lines.mlh_Head)
             ->chunklist.mlh_Head;
+        UBYTE mode = text->truncate & ZTEXT_ONCE_JAM2 ? JAM2 : JAM1;
+
+        text->truncate &= ~ZTEXT_ONCE_JAM2;
         if ((len = CHUNK_FIT(text, rp, chunk_node, left, right)) > 0)
         {
-            if (rp->DrawMode != JAM1)
-                SetDrMd(rp, JAM1);
+            if (rp->DrawMode != mode)
+                SetDrMd(rp, mode);
             Move(rp, left, _font(obj)->tf_Baseline + top);
             Text(rp, chunk_node->str, len);
+            if (mode != JAM1)
+                SetDrMd(rp, JAM1);
         }
         return;
     }

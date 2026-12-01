@@ -893,6 +893,43 @@ IPTR Text__MUIM_AskMinMax(struct IClass *cl, Object *obj,
 /**************************************************************************
 MUIM_Draw
 **************************************************************************/
+/* A contents update (a setter): the background under the old contents. A
+ * plain text that fits, over a one-pen background, gets only the strips
+ * around the place of the new text and is drawn in JAM2 over that pen
+ * (ZTEXT_ONCE_JAM2), so the old text is never wiped to the background first
+ * (the flicker of a changing status line). Otherwise the contents area,
+ * Area's own background, without the dispatch, when no class of the
+ * object could intercept it (zune_draw_background). Out of line, its
+ * arguments in registers: MUIM_Draw's frame stays as it was. */
+static __attribute__((noinline)) void text_update_background(
+    Object *obj __asm("a0"), struct MUI_TextData *data __asm("a1"))
+{
+    ZText *zt = data->ztext;
+    WORD l = _mleft(obj), t = _mtop(obj), r = _mright(obj), b = _mbottom(obj);
+    WORD top = t + (b - t + 1 - zt->height) / 2, bottom = top + zt->height - 1;
+    LONG pen;
+
+    if (zt->plain && !(_font(obj)->tf_Style & (FSF_ITALIC | FSF_COLORFONT))
+        && data->shorten < MUIV_Text_Shorten_Hide
+        && !(data->mark && data->mark->anchor != data->mark->end)
+        && l + zt->width <= r + 1 && bottom <= b && top >= t
+        && zune_background_fill_pen(obj, &pen) && pen >= 0)
+    {
+        struct RastPort *rp = _rp(obj);
+
+        SetABPenDrMd(rp, pen, pen, JAM1);
+        if (l + zt->width <= r)
+            RectFill(rp, l + zt->width, top, r, bottom);
+        if (top > t)
+            RectFill(rp, l, t, r, top - 1);
+        if (bottom < b)
+            RectFill(rp, l, bottom + 1, r, b);
+        zt->truncate |= ZTEXT_ONCE_JAM2;
+        return;
+    }
+    zune_draw_background(obj, l, t, r - l + 1, b - t + 1, l, t, _flags(obj));
+}
+
 /*
  * Call Area only for object or frame drawing; skip update requests when
  * the private update field is zero. Otherwise clear the content background
@@ -936,23 +973,17 @@ IPTR Text__MUIM_Draw(struct IClass *cl, Object *obj,
     if (!(msg->flags & MADF_DRAWUPDATE))
         data->update = 0;
 
-    /* the contents' background: Area's own, without the dispatch, when
-     * no class of the object could intercept it (zune_draw_background) */
+    /* Like MUI, wider plain text is cut to whole characters, not
+     * clipped */
+    data->ztext->truncate = 1;
     if (msg->flags & MADF_DRAWUPDATE && data->update == 1)
-    {
-        zune_draw_background(obj, _mleft(obj), _mtop(obj),
-            _mwidth(obj), _mheight(obj), _mleft(obj), _mtop(obj),
-            _flags(obj));
-    }
+        text_update_background(obj, data);
 
     /* Installing a clip region rebuilds the layer's clip rectangles.
      * Text that fits needs no clipping; TextLength does not include the
      * overhang of algorithmic bold or italic, so leave room for that. */
     overhang = ((data->ztext->styles & (FSF_BOLD | FSF_ITALIC))
         || (_font(obj)->tf_Style & FSF_ITALIC)) ? 8 : 0;
-    /* Like MUI, wider plain text is cut to whole characters, not
-     * clipped */
-    data->ztext->truncate = 1;
     if (data->ztext->height <= _mheight(obj)
         && (data->ztext->width + overhang <= _mwidth(obj)
             || (!overhang && !data->ztext->nontext)))
