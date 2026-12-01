@@ -748,3 +748,6 @@ Fill
 MSG_MARK (//)
 Mark
 ;
+MSG_BACKGROUND_HOVER (//)
+Background under\nthe pointer:
+;

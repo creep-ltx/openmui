@@ -945,3 +945,7 @@ MSG_MARK
 Markering
 ; Mark
 ;
+MSG_BACKGROUND_HOVER
+Bakgrund under\npekaren:
+; Background under\nthe pointer:
+;
