@@ -10,6 +10,15 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ### Added
 
+- A background for buttons under the pointer (Buttons page, *Background
+  under the pointer*, off by default; setting 0x517; spotUP's idea). The
+  code is in Zwintitle.mui, loaded only when it is set; off, programs pay
+  one test per mouse move and the library is 132 bytes larger. List rows
+  do not get it: that would cost every list's drawing.
+- The keyboard focus outline follows rounded (type B) frames' corners
+  (spotUP's idea). The drawing is in the round frame module, asked only
+  once a rounded frame was drawn; the library is 80 bytes larger.
+
 - Themes (System page; spotUP's idea): a settings file in
   `ENVARC:OpenMUI/Themes`, OpenMUI's own or a MorphOS MUI 4 one, laid under
   your own global settings when you Save, Use or Test. MorphOS MUI 4 values

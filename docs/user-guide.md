@@ -161,6 +161,10 @@ global settings are shown in the editor; *Save* or *Use* keeps them,
 Settings that OpenMUI keeps in `ENV:OpenMUI` and `ENVARC:OpenMUI` are separate
 from MUI's (`ENV:MUI`, `ENVARC:MUI`).
 
+**Background under the pointer** (Buttons page, off by default): a button
+the pointer is over shows this background. Only the button entered and the
+one left are redrawn.
+
 **Theme** (System page): a settings file in `ENVARC:OpenMUI/Themes`, either
 OpenMUI's own (any saved `global.prefs`, renamed) or a MorphOS MUI 4 one. The
 file's name without `.prefs` is the theme's name in the list. Save, Use and
