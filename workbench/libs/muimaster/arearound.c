@@ -79,6 +79,7 @@ UBYTE zune_area_round_background(Object *obj, ULONG flags,
     struct MUI_ImageSpec_intern *background;
     struct MUI_FrameSpec_intern tempframe;
     const struct MUI_FrameSpec_intern *frame;
+    const struct dt_custom_frame *cf;
     struct Rectangle r, r2, rects[4];
     struct Region *region;
     APTR clip = (APTR)-1;
@@ -96,10 +97,6 @@ UBYTE zune_area_round_background(Object *obj, ULONG flags,
     bgw = _width(obj);
     bgh = _height(obj) - bgtop;
     bgtop += _top(obj);
-    /* the parent's background for the whole box: it fills the corners
-     * outside the rounded frame */
-    DoMethod(obj, MUIM_DrawParentBackground, bgleft, bgtop, bgw, bgh, bgleft,
-        bgtop, flags);
     r.MinX = bgleft;
     r.MinY = bgtop;
     r.MaxX = bgleft + bgw - 1;
@@ -113,9 +110,18 @@ UBYTE zune_area_round_background(Object *obj, ULONG flags,
     else if (zune_frame_spec_to_intern((CONST_STRPTR)data->mad_Frame,
         &tempframe))
         frame = &tempframe;
-    if ((region = frame->type >= FST_CUSTOM1
-        ? picture_frame_region(DT_CUSTOM_FRAME(zframe), bgleft, bgtop, bgw,
-            bgh)
+    /* A custom frame (a picture frame: its frame lines may be see-through)
+     * has the object's background under all of it, as MUI 5 draws it,
+     * clipped to the inside's shape when it has one */
+    cf = frame->type >= FST_CUSTOM1 ? DT_CUSTOM_FRAME(zframe) : NULL;
+    /* the parent's background for the whole box: it fills the corners
+     * outside the rounded frame */
+    if (!cf || cf->inside)
+        DoMethod(obj, MUIM_DrawParentBackground, bgleft, bgtop, bgw, bgh,
+            bgleft, bgtop, flags);
+    if ((region = cf
+        ? cf->inside ? picture_frame_region(cf, bgleft, bgtop, bgw, bgh)
+            : NULL
         : zune_frame_create_clip_region(bgleft, bgtop, bgw, bgh,
             frame->border_radius)))
         /* on failure MUI_AddClipRegion has disposed of it */

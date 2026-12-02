@@ -336,9 +336,10 @@ void dt_custom_frame_init(struct dt_custom_frame *cf)
         g->itop = cf->fi.inner_top;
         g->ibottom = cf->fi.inner_bottom;
         g->ul = s;
-        /* a shaped inside: Area draws the background through the frames
-         * module (arearound.c), which clips it to the inside */
-        g->border_radius = cf->inside ? cf->fi.tile_top : 0;
+        /* Area draws the background through the frames module
+         * (arearound.c): under the whole frame, whose lines may be
+         * see-through, and clipped to a shaped inside */
+        g->border_radius = cf->fi.tile_top ? cf->fi.tile_top : 1;
     }
 }
 

@@ -28,11 +28,13 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 - MorphOS themes' picture frames (`:02264:FlatPapillon/Button.png`, MUI 4/5's
   frames cut from a picture of three squares): the preferences program makes
   each picture one of the 16 custom frames (from the 16th down), looked for
-  in `LIBS:OpenMUI/Images/frames/`; the picture module draws them with MUI 5's
-  thickness and their opacity (`VIS=`), as MorphOS 3.21 draws them (compared
-  in QEMU), the object's background clipped to the frame's inside (its
-  third square) as on MorphOS. Graphics card screens only. The library is
-  unchanged; the picture module is 1300 bytes larger, the frame module 300.
+  in `LIBS:OpenMUI/Images/frames/`; the picture module draws them as MorphOS
+  3.21 does (compared in QEMU with test pictures): cropped to what is not
+  transparent, as thick as the frame reaches in along each side's middle,
+  with their opacity (`VIS=`), the object's background under the whole
+  frame and clipped to its inside (the third square). Graphics card screens
+  only. The library is unchanged; the picture module is 1500 bytes larger,
+  the frame module 330.
 
 ### Fixed
 

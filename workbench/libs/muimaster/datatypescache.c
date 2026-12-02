@@ -727,21 +727,18 @@ void dispose_custom_frame(struct dt_frame_image *fi)
     }
 }
 
-/* How far a picture frame's line reaches in from the edge along the
- * middle of a side (pixels from p, step apart): one past the first run of
- * opaque pixels, as MUI 5 makes the frame (MorphOS 3.21: 6 for a line at
- * 3 and 4, 14 for one at 12); 0 without one */
+/* How far a picture frame reaches in along the middle of a side (n
+ * pixels from p, step apart, from the cropped edge): one past its last
+ * pixel that is not transparent, as MUI 5 makes the frame (MorphOS 3.21,
+ * measured with test pictures: a line 1, lines at 0 and 3 4) */
 static short frame_picture_reach(const ULONG *p, int step, int n)
 {
-    int i = 0;
+    int i, r = 0;
 
-    while (i < n && GET_A(p[i * step]) < 128)
-        i++;
-    if (i == n)
-        return 0;
-    while (i < n && GET_A(p[i * step]) >= 128)
-        i++;
-    return i + 1;
+    for (i = 0; i < n; i++)
+        if (GET_A(p[i * step]))
+            r = i + 1;
+    return r;
 }
 
 /* A MUI 4 picture frame (MorphOS's MUIGfx/frames, a theme's picture
@@ -777,65 +774,86 @@ static BOOL ReadFramePicture(CONST_STRPTR filename, struct dt_frame_image *fi,
     if (!(ni = GetImageFromFile(name, scr)))
         return FALSE;
     s = ni->h;
-    if (ni->w >= 2 * s && s >= 3
-        && (fi->img_up = NewImageContainer(s, s))
-        && (fi->img_down = NewImageContainer(s, s)))
+    if (ni->w >= 2 * s && s >= 3)
     {
-        DrawPartToImage(ni, fi->img_up, 0, 0, s, s, 0, 0);
-        DrawPartToImage(ni, fi->img_down, s, 0, s, s, 0, 0);
         const ULONG *d = ni->data;
-        int w = ni->w;
+        int w = ni->w, c = 0, t;
 
-        fi->tile_left = fi->tile_top = fi->tile_right = fi->tile_bottom
-            = s / 3;
-        fi->inner_left = frame_picture_reach(d + s / 2 * w, 1, s / 2);
-        fi->inner_right = frame_picture_reach(d + s / 2 * w + s - 1, -1,
-            s / 2);
-        fi->inner_top = frame_picture_reach(d + s / 2, w, s / 2);
-        fi->inner_bottom = frame_picture_reach(d + (s - 1) * w + s / 2, -w,
-            s / 2);
-        /* the inside's shape, where the third square has it: black
-         * (dark, opaque) is inside */
-        if (ni->w >= 3 * s && s < 256
-            && (((struct dt_custom_frame *)fi)->inside = AllocVec(2 * s,
-                MEMF_ANY)))
+        /* MUI 5 crops the picture to what is not transparent in the frame
+         * up: that is the object's edge (MorphOS 3.21, test pictures).
+         * The same margin all round here. */
+        for (c = 0; 2 * c < s - 2; c++)
         {
-            UBYTE *in = ((struct dt_custom_frame *)fi)->inside;
-            int y, x;
-
-            ((struct dt_custom_frame *)fi)->inside_size = s;
-            for (y = 0; y < s; y++)
-            {
-                const ULONG *row = d + y * w + 2 * s;
-
-                for (x = 0; x < s && (GET_A(row[x]) < 128
-                    || GET_R(row[x]) >= 128); x++)
-                    ;
-                in[2 * y] = x == s ? 0xff : x;
-                for (x = 0; x < s && (GET_A(row[s - 1 - x]) < 128
-                    || GET_R(row[s - 1 - x]) >= 128); x++)
-                    ;
-                in[2 * y + 1] = x == s ? 0xff : x;
-            }
-            /* all inside: the plain square needs no clipping */
-            for (y = 0; y < 2 * s && !in[y]; y++)
-                ;
-            if (y == 2 * s)
-            {
-                FreeVec(in);
-                ((struct dt_custom_frame *)fi)->inside = NULL;
-            }
+            for (i = c; i < s - c; i++)
+                if (GET_A(d[c * w + i]) || GET_A(d[(s - 1 - c) * w + i])
+                    || GET_A(d[i * w + c]) || GET_A(d[i * w + s - 1 - c]))
+                    break;
+            if (i < s - c)
+                break;
         }
-        if (vis < 100)
-            for (i = 0; i < s * s; i++)
-            {
-                ULONG *u = &fi->img_up->data[i], *dn = &fi->img_down->data[i];
+        d += c * w + c;
+        t = s / 3 - c;
+        if (t < 1)
+            t = 1;
+        s -= 2 * c;
+        if ((fi->img_up = NewImageContainer(s, s))
+            && (fi->img_down = NewImageContainer(s, s)))
+        {
+            DrawPartToImage(ni, fi->img_up, c, c, s, s, 0, 0);
+            DrawPartToImage(ni, fi->img_down, s + 3 * c, c, s, s, 0, 0);
 
-                *u = SET_ARGB((UWORD)GET_A(*u) * vis / 100, GET_R(*u),
-                    GET_G(*u), GET_B(*u));
-                *dn = SET_ARGB((UWORD)GET_A(*dn) * vis / 100, GET_R(*dn),
-                    GET_G(*dn), GET_B(*dn));
+            fi->tile_left = fi->tile_top = fi->tile_right
+                = fi->tile_bottom = t;
+            fi->inner_left = frame_picture_reach(d + s / 2 * w, 1, t);
+            fi->inner_right = frame_picture_reach(d + s / 2 * w + s - 1, -1,
+                t);
+            fi->inner_top = frame_picture_reach(d + s / 2, w, t);
+            fi->inner_bottom = frame_picture_reach(d + (s - 1) * w + s / 2,
+                -w, t);
+            /* the inside's shape, where the third square has it: black
+             * (dark, opaque) is inside */
+            if (w >= 3 * (s + 2 * c) && s < 256
+                && (((struct dt_custom_frame *)fi)->inside = AllocVec(2 * s,
+                    MEMF_ANY)))
+            {
+                UBYTE *in = ((struct dt_custom_frame *)fi)->inside;
+                int y, x;
+
+                ((struct dt_custom_frame *)fi)->inside_size = s;
+                for (y = 0; y < s; y++)
+                {
+                    const ULONG *row = d + y * w + 2 * (s + 2 * c);
+
+                    for (x = 0; x < s && (GET_A(row[x]) < 128
+                        || GET_R(row[x]) >= 128); x++)
+                        ;
+                    in[2 * y] = x == s ? 0xff : x;
+                    for (x = 0; x < s && (GET_A(row[s - 1 - x]) < 128
+                        || GET_R(row[s - 1 - x]) >= 128); x++)
+                        ;
+                    in[2 * y + 1] = x == s ? 0xff : x;
+                }
+                /* all inside: the plain square needs no clipping */
+                for (y = 0; y < 2 * s && !in[y]; y++)
+                    ;
+                if (y == 2 * s)
+                {
+                    FreeVec(in);
+                    ((struct dt_custom_frame *)fi)->inside = NULL;
+                }
             }
+            if (vis < 100)
+                for (i = 0; i < s * s; i++)
+                {
+                    ULONG *u = &fi->img_up->data[i];
+                    ULONG *dn = &fi->img_down->data[i];
+
+                    *u = SET_ARGB((UWORD)GET_A(*u) * vis / 100, GET_R(*u),
+                        GET_G(*u), GET_B(*u));
+                    *dn = SET_ARGB((UWORD)GET_A(*dn) * vis / 100, GET_R(*dn),
+                        GET_G(*dn), GET_B(*dn));
+                }
+        }
     }
     DisposeImageContainer(ni);
     return fi->img_up && fi->img_down;
