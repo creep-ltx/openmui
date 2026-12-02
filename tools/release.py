@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from components import CLASS_FILES, EXAMPLES, LANGUAGES, UPMCC_FILES, catalog_paths
+from components import CLASS_FILES, EXAMPLES, LANGUAGES, THEME_FILES, UPMCC_FILES, catalog_paths
 
 LIBRARIES = ('muimaster.library',)
 
@@ -78,6 +78,7 @@ def component_files(build_dir):
     files += ['Libs/MUI/' + name for name in CLASS_FILES]
     files += ['Examples/' + name for name in EXAMPLES]
     files += list(UPMCC_FILES)
+    files += list(THEME_FILES)
     files += catalog_paths(build_dir)
     for directory in ['SDK', 'Docs']:
         entries = [p.relative_to(build_dir).as_posix()

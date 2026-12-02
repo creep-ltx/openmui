@@ -78,6 +78,12 @@ the package); they are UP-MCC 1.0 by Spot (spotUP), shipped as released
 
 + Libs/MUI/UP-#?.mc? Libs/up-mcc.library [vendor/upmcc]
 
+The themes Up Rough Dark and Light, made by Spot from UP-MCC's Dark.theme and
+Light.theme (theme2prefs.py, https://github.com/spotUP/makerelease), are
+distributed under the same MIT License:
+
++ Themes/OpenMUI/Up#?.prefs [dist/Themes]
+
 The Lucide icons baked into up-mcc.library are distributed under the terms of
 the ISC License ("vendor/upmcc/Docs/LICENSE.Lucide"). The Inter font is
 distributed under the terms of the SIL Open Font License 1.1

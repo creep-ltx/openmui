@@ -48,6 +48,12 @@ UPMCC_CLASSES = ('UP-Balance.mcc', 'UP-Button.mcc', 'UP-Cycle.mcc', 'UP-Field.mc
 UPMCC_FILES = (*('UP-MCC/Libs/mui/' + n for n in UPMCC_CLASSES),
                'UP-MCC/Libs/up-mcc.library', 'UP-MCC/Fonts/Inter-Regular.ttf',
                'UP-MCC/Themes/Dark.theme', 'UP-MCC/Themes/Light.theme')
+# Themes for the preferences program's Theme cycle (workbench/prefs/Zune/
+# themes.h): Up Rough Dark and Light, OpenMUI settings files made from
+# UP-MCC's Dark.theme and Light.theme by Spot's theme2prefs.py (github.com/
+# spotUP/makerelease). Staged by sdk() into Themes/OpenMUI; the installer
+# puts them into ENVARC:OpenMUI/Themes (dist/Install).
+THEME_FILES = ('Themes/OpenMUI/Up Rough Dark.prefs', 'Themes/OpenMUI/Up Rough Light.prefs')
 EXAMPLES = ['HelloZune', 'HGroup', 'VGroup', 'VHGroup', 'VHGroup2', 'HVGroup', 'Notify', 'TheBarDemo']
 
 
@@ -183,6 +189,8 @@ def sdk(build):
                 if source.is_file():
                     copy(source, build / 'Docs' / family / source.name)
     copy(ROOT / 'tools/thebar/Native', build / 'Docs/thebar/Native')
+    for name in THEME_FILES:
+        copy(ROOT / 'dist/Themes' / Path(name).name, build / name)
     upmcc(build)
     docs(build)
     copy(ROOT / 'tests/native/thebar_demo.c', build / 'SDK/examples/TheBarDemo.c')

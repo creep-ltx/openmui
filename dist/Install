@@ -1,4 +1,4 @@
-; $VER: Install-OpenMUI 2.6 (26.11.2026) OpenMUI [EDITION]
+; $VER: Install-OpenMUI 2.7 (02.12.2026) OpenMUI [EDITION]
 ; Amiga Installer script, Installer 43 or newer (OS 3.1: Installer 43.3
 ; from Aminet; OS 3.2: SYS:System/Installer). tools/release.py fills in the
 ; lines marked COMPONENT_... when it builds the archive.
@@ -20,6 +20,9 @@
 ;   comes with them: its up-mcc.library into LIBS: unless the user has the
 ;   same or a newer one, its font (FONTS:) and themes (ENVARC:UP-MCC,
 ;   ENV:UP-MCC) only where the user has none of that name;
+; - the bundled themes for the preferences program's Theme cycle (Up Rough
+;   Dark and Light) into ENVARC:OpenMUI/Themes, only where the user has
+;   none of that name; no theme is chosen;
 ; - an earlier OpenMUI installation is removed first (its backups put
 ;   back), so that an update starts from the user's own files; the
 ;   settings (ENVARC:OpenMUI, ENV:OpenMUI) are kept;
@@ -669,6 +672,15 @@
 (P_Keep (tackon #package "Themes/UP-MCC/Light.theme") "ENVARC:UP-MCC" "Light.theme")
 (P_Keep (tackon #package "Themes/UP-MCC/Dark.theme") "ENV:UP-MCC" "Dark.theme")
 (P_Keep (tackon #package "Themes/UP-MCC/Light.theme") "ENV:UP-MCC" "Light.theme")
+(P_SaveRecord)
+
+; ---- the themes the preferences program offers (Theme cycle on the
+; System page) where it looks for them; none is chosen ----
+(working "Installing the themes...")
+(P_MakeDir "ENVARC:OpenMUI")
+(P_MakeDir "ENVARC:OpenMUI/Themes")
+(P_Keep (tackon #package "Themes/OpenMUI/Up Rough Dark.prefs") "ENVARC:OpenMUI/Themes" "Up Rough Dark.prefs")
+(P_Keep (tackon #package "Themes/OpenMUI/Up Rough Light.prefs") "ENVARC:OpenMUI/Themes" "Up Rough Light.prefs")
 (P_SaveRecord)
 (complete 80)
 
