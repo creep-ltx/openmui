@@ -12,6 +12,8 @@
 /*void dt_init(void);*/
 /*void dt_cleanup(void);*/
 
+#include <stddef.h>
+
 struct NewImage
 {
     UWORD w;
@@ -54,7 +56,16 @@ struct dt_custom_frame
 {
     struct dt_frame_image fi;
     struct ZuneFrameGfx gfx[2];
+    /* a MUI 4 picture frame's inside (its third square), per row of the
+     * square: where the inside begins from the left and from the right
+     * (0xff: none on that row); NULL for others. The frames module clips
+     * the background to it (arearound.c). */
+    UBYTE *inside;
+    UWORD inside_size;
 };
+/* The custom frame whose table entry zf is */
+#define DT_CUSTOM_FRAME(zf) ((struct dt_custom_frame *)((UBYTE *)((zf) \
+    - (zf)->ul) - offsetof(struct dt_custom_frame, gfx)))
 void dt_custom_frame_init(struct dt_custom_frame *cf);
 
 /* Bevel corner pixels the caller has just painted with MPEN_BACKGROUND

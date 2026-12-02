@@ -25,8 +25,50 @@
 #include "imspec.h"
 #include "modules.h"
 #include "frameclip.c"
+#include "datatypescache.h"
 
 extern struct Library *MUIMasterBase;
+
+/* The inside of a MUI 4 picture frame (a custom frame with its inside's
+ * shape, datatypescache.c) in a box: each row of the corners as the
+ * picture's third square has it, the rows between as its middle row. In
+ * a box smaller than two corners each corner keeps its outer half, as
+ * the frame's drawing does (frame_tile.c). */
+static struct Region *picture_frame_region(const struct dt_custom_frame *cf,
+    int left, int top, int width, int height)
+{
+    struct Region *region;
+    struct Rectangle r;
+    const UBYTE *in = cf->inside;
+    int s = cf->inside_size, t = cf->fi.tile_top, b = cf->fi.tile_bottom;
+    int y, row, y0;
+
+    if (!(region = NewRegion()))
+        return NULL;
+    if (t + b > height)
+    {
+        t = height / 2;
+        b = height - t;
+    }
+    for (y = 0; y < height; y = y0)
+    {
+        /* the square's row for box row y, and how many box rows share it */
+        if (y < t)
+            row = y, y0 = y + 1;
+        else if (y < height - b)
+            row = s / 2, y0 = height - b;
+        else
+            row = s - (height - y), y0 = y + 1;
+        if (in[2 * row] == 0xff || in[2 * row] + in[2 * row + 1] >= width)
+            continue;
+        r.MinX = left + in[2 * row];
+        r.MaxX = left + width - 1 - in[2 * row + 1];
+        r.MinY = top + y;
+        r.MaxY = top + y0 - 1;
+        OrRectRegion(region, &r);
+    }
+    return region;
+}
 
 /* flags: the draw's flags; returns no corner hints (a rounded frame has no
  * bevel corners to leave) */
@@ -71,8 +113,11 @@ UBYTE zune_area_round_background(Object *obj, ULONG flags,
     else if (zune_frame_spec_to_intern((CONST_STRPTR)data->mad_Frame,
         &tempframe))
         frame = &tempframe;
-    if ((region = zune_frame_create_clip_region(bgleft, bgtop, bgw, bgh,
-        frame->border_radius)))
+    if ((region = frame->type >= FST_CUSTOM1
+        ? picture_frame_region(DT_CUSTOM_FRAME(zframe), bgleft, bgtop, bgw,
+            bgh)
+        : zune_frame_create_clip_region(bgleft, bgtop, bgw, bgh,
+            frame->border_radius)))
         /* on failure MUI_AddClipRegion has disposed of it */
         clip = MUI_AddClipRegion(data->mad_RenderInfo, region);
 

@@ -721,6 +721,7 @@ void dispose_custom_frame(struct dt_frame_image *fi)
 {
     if (fi != NULL)
     {
+        FreeVec(((struct dt_custom_frame *)fi)->inside);
         FreeFrameConfig(fi);
         FreeVec(fi);
     }
@@ -793,6 +794,38 @@ static BOOL ReadFramePicture(CONST_STRPTR filename, struct dt_frame_image *fi,
         fi->inner_top = frame_picture_reach(d + s / 2, w, s / 2);
         fi->inner_bottom = frame_picture_reach(d + (s - 1) * w + s / 2, -w,
             s / 2);
+        /* the inside's shape, where the third square has it: black
+         * (dark, opaque) is inside */
+        if (ni->w >= 3 * s && s < 256
+            && (((struct dt_custom_frame *)fi)->inside = AllocVec(2 * s,
+                MEMF_ANY)))
+        {
+            UBYTE *in = ((struct dt_custom_frame *)fi)->inside;
+            int y, x;
+
+            ((struct dt_custom_frame *)fi)->inside_size = s;
+            for (y = 0; y < s; y++)
+            {
+                const ULONG *row = d + y * w + 2 * s;
+
+                for (x = 0; x < s && (GET_A(row[x]) < 128
+                    || GET_R(row[x]) >= 128); x++)
+                    ;
+                in[2 * y] = x == s ? 0xff : x;
+                for (x = 0; x < s && (GET_A(row[s - 1 - x]) < 128
+                    || GET_R(row[s - 1 - x]) >= 128); x++)
+                    ;
+                in[2 * y + 1] = x == s ? 0xff : x;
+            }
+            /* all inside: the plain square needs no clipping */
+            for (y = 0; y < 2 * s && !in[y]; y++)
+                ;
+            if (y == 2 * s)
+            {
+                FreeVec(in);
+                ((struct dt_custom_frame *)fi)->inside = NULL;
+            }
+        }
         if (vis < 100)
             for (i = 0; i < s * s; i++)
             {

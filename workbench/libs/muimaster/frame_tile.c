@@ -303,9 +303,7 @@ static void frame_custom_draw(const struct ZuneFrameGfx *zf,
     struct dt_frame_image *unused, struct MUI_RenderInfo *mri, int left,
     int top, int width, int height)
 {
-    struct dt_custom_frame *cf = (struct dt_custom_frame *)((UBYTE *)
-        (zf - zf->ul) - offsetof(struct dt_custom_frame, gfx));
-    struct dt_frame_image fi = cf->fi;
+    struct dt_frame_image fi = DT_CUSTOM_FRAME(zf)->fi;
     struct NewImage *ni = zf->ul ? fi.img_down : fi.img_up;
 
     if (!ni || width < 2 || height < 2)
@@ -338,6 +336,9 @@ void dt_custom_frame_init(struct dt_custom_frame *cf)
         g->itop = cf->fi.inner_top;
         g->ibottom = cf->fi.inner_bottom;
         g->ul = s;
+        /* a shaped inside: Area draws the background through the frames
+         * module (arearound.c), which clips it to the inside */
+        g->border_radius = cf->inside ? cf->fi.tile_top : 0;
     }
 }
 

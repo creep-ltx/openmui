@@ -30,8 +30,9 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   each picture one of the 16 custom frames (from the 16th down), looked for
   in `LIBS:OpenMUI/Images/frames/`; the picture module draws them with MUI 5's
   thickness and their opacity (`VIS=`), as MorphOS 3.21 draws them (compared
-  in QEMU). Graphics card screens only. The library is unchanged; the picture
-  module is 924 bytes larger.
+  in QEMU), the object's background clipped to the frame's inside (its
+  third square) as on MorphOS. Graphics card screens only. The library is
+  unchanged; the picture module is 1300 bytes larger, the frame module 300.
 
 ### Fixed
 
