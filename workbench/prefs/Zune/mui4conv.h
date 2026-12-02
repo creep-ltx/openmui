@@ -13,8 +13,12 @@
  *                         cut off (tint, opacity, rounded corners: OpenMUI
  *                         has none); nothing left: the record is dropped,
  *                         so the setting's default applies
- *   gradient              "7:1|r010102|r2c3031|H" -> "7:H,01010101,...-..."
- *                         (first and last stop; the type digit is not read)
+ *   gradient              "7:1|r010102|r2c3031|H" -> "7:V,01010101,...-..."
+ *                         (the digit is the direction; first and last stop)
+ *   picture frame         ":02264:FlatPapillon/Button.png" -> a custom
+ *                         frame "o02264" (mui4_frame) whose picture is
+ *                         MUI4_FRAMES_DIR "FlatPapillon/Button.png", its
+ *                         modifiers kept after the name
  *   font                  "Verdana/15/g/cb7ffff/C234d4d" -> "Verdana/15"
  *                         (colour, shadow, style fields cut); no font name
  *                         ("/-2/cace6e6"): dropped
@@ -27,5 +31,19 @@
  * of it OpenMUI can use). font: the setting is a font. A MUI 3 value
  * comes out as it went in. */
 int mui4_convert(const char *s, int font, char *out, int outsize);
+
+/* Where a theme's picture frames are looked for: MorphOS has them in
+ * SYS:Prefs/MUIGfx/frames, and OpenMUI's "4:" brushes in the folder
+ * above this one (MorphOS's MUIGfx copied there) */
+#define MUI4_FRAMES_DIR "LIBS:OpenMUI/Images/frames/"
+
+/* A picture frame ":SLRTB:name" (S the state, LRTB the inner spacing,
+ * modifiers after 0xa7 kept: the picture module applies VIS) as custom
+ * frame slot (0 to 15): its spec into spec (7 bytes), its picture's path
+ * and modifiers into path (pathsize bytes); the length of name and
+ * modifiers, 0 if s is not a picture frame (frames with the same name
+ * and modifiers share a custom frame). */
+int mui4_frame(const char *s, int slot, char *spec, char *path,
+    int pathsize);
 
 #endif

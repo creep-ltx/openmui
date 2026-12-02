@@ -74,6 +74,27 @@ CASES = [
 ]
 
 
+# picture frames: (value, slot, expected spec, path; None: not a picture frame)
+FRAMES = [
+    (b":02264:FlatPapillon/Button.png", 15, b"r02264",
+     b"LIBS:OpenMUI/Images/frames/FlatPapillon/Button.png"),
+    (b":04445:FlatPapillon/InputTXT.png" + MOD + b"VIS=0", 0, b"c04445",
+     b"LIBS:OpenMUI/Images/frames/FlatPapillon/InputTXT.png" + MOD + b"VIS=0"),
+    (b":055AA:FlatPapillon/group_Shadow.png" + MOD + b"VIS=20\n", 4, b"g055aa",
+     b"LIBS:OpenMUI/Images/frames/FlatPapillon/group_Shadow.png" + MOD + b"VIS=20"),
+    (b":0BBD7:FlatPapillon/Tabulation.png", 3, b"f0bbd7",
+     b"LIBS:OpenMUI/Images/frames/FlatPapillon/Tabulation.png"),
+    (b":1KK00:x.png\n", 1, b"d1ff00", b"LIBS:OpenMUI/Images/frames/x.png"),
+    (b":00000:Work:frames/y.png", 2, b"e00000", b"Work:frames/y.png"),
+    (b":20000:x.png", 0, None, None),
+    (b":0000:x.png", 0, None, None),
+    (b":00000:", 0, None, None),
+    (b":00000:" + MOD + b"VIS=0", 0, None, None),
+    (b":00000:x.png", 16, None, None),
+    (b"005555", 0, None, None),
+]
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         lib = Path(tmp) / "mui4conv.so"
@@ -88,7 +109,15 @@ def main():
             if got != want or (n and out.raw[n - 1] != 0):
                 print("[ERROR]", value, "->", got, "want", want)
                 fails += 1
-    print(("[OK]" if not fails else "[ERROR]"), f"{len(CASES) - fails}/{len(CASES)} MUI 4 values")
+        for value, slot, spec, path in FRAMES:
+            sb, pb = ctypes.create_string_buffer(8), ctypes.create_string_buffer(256)
+            n = so.mui4_frame(value, slot, sb, pb, 256)
+            got = (sb.value, pb.value) if n else (None, None)
+            if got != (spec, path):
+                print("[ERROR] frame", value, "->", got, "want", (spec, path))
+                fails += 1
+    total = len(CASES) + len(FRAMES)
+    print(("[OK]" if not fails else "[ERROR]"), f"{total - fails}/{total} MUI 4 values")
     return 1 if fails else 0
 
 

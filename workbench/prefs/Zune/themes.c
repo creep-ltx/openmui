@@ -97,15 +97,23 @@ static struct theme *theme_read(CONST_STRPTR name)
             p += 8 + ((len + 1) & ~1);
         }
 
-    /* records: id, length, data; at most 256 bytes more each converted */
+    /* records: id, length, data; at most 256 bytes more each converted,
+     * and up to 16 more: the custom frames of its picture frames */
     end = muic + muiclen;
     for (p = muic; muic && p + 8 <= end && p + 8 + (LONG)be32(p + 4) <= end;
         p += 8 + be32(p + 4))
         count++;
-    if (count && (t = AllocVec(sizeof(*t) + count * (sizeof(t->rec[0])
-        + 4 + 256) + muiclen, MEMF_ANY)))
+    if (count && (t = AllocVec(sizeof(*t) + (count + 16)
+        * (sizeof(t->rec[0]) + 4 + 256) + muiclen, MEMF_ANY)))
     {
-        UBYTE *d = (UBYTE *)&t->rec[count];
+        UBYTE *d = (UBYTE *)&t->rec[count + 16];
+        /* the pictures of its picture frames, each a custom frame from
+         * the last (16) down: a user's own custom frames, if any, are
+         * likely the first ones */
+        const UBYTE *fname[16];
+        UBYTE *fpath[16];
+        int flen[16], fplen[16], frames = 0, k, n;
+        char spec[8], path[256];
 
         t->count = 0;
         for (p = muic; p + 8 <= end && p + 8 + (LONG)be32(p + 4) <= end;
@@ -121,7 +129,30 @@ static struct theme *theme_read(CONST_STRPTR name)
                 continue;
             r->id = id;
             r->data = d;
-            if (is_string(p + 8, len))
+            if (is_string(p + 8, len) && (n = mui4_frame((char *)p + 8,
+                0, spec, path, sizeof(path))))
+            {
+                for (k = 0; k < frames && (flen[k] != n
+                    || memcmp(fname[k], p + 15, n)); k++)
+                    ;
+                if (k == 16)
+                    continue;
+                if (k == frames)
+                {
+                    fname[k] = p + 15;
+                    flen[k] = n;
+                    fpath[k] = d;
+                    fplen[k] = strlen(path) + 1;
+                    CopyMem(path, d, fplen[k]);
+                    d += (fplen[k] + 3) & ~3;
+                    r->data = d;
+                    frames++;
+                }
+                spec[0] = 'c' + 15 - k;
+                CopyMem(spec, d, 7);
+                r->len = 7;
+            }
+            else if (is_string(p + 8, len))
             {
                 if (!(r->len = mui4_convert((char *)p + 8, is_font(id),
                     (char *)d, 256 + len)))
@@ -134,6 +165,12 @@ static struct theme *theme_read(CONST_STRPTR name)
             }
             d += (r->len + 3) & ~3;
             t->count++;
+        }
+        for (k = 0; k < frames; k++, t->count++)
+        {
+            t->rec[t->count].id = MUICFG_CustomFrame_16 - k;
+            t->rec[t->count].data = fpath[k];
+            t->rec[t->count].len = fplen[k];
         }
     }
     FreeVec(file);

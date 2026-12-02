@@ -726,11 +726,94 @@ void dispose_custom_frame(struct dt_frame_image *fi)
     }
 }
 
+/* How far a picture frame's line reaches in from the edge along the
+ * middle of a side (pixels from p, step apart): one past the first run of
+ * opaque pixels, as MUI 5 makes the frame (MorphOS 3.21: 6 for a line at
+ * 3 and 4, 14 for one at 12); 0 without one */
+static short frame_picture_reach(const ULONG *p, int step, int n)
+{
+    int i = 0;
+
+    while (i < n && GET_A(p[i * step]) < 128)
+        i++;
+    if (i == n)
+        return 0;
+    while (i < n && GET_A(p[i * step]) >= 128)
+        i++;
+    return i + 1;
+}
+
+/* A MUI 4 picture frame (MorphOS's MUIGfx/frames, a theme's picture
+ * frames as the preferences program converts them): three squares side
+ * by side, the frame up, the frame down and the inside's shape; each
+ * square's corners are a third of it */
+static BOOL ReadFramePicture(CONST_STRPTR filename, struct dt_frame_image *fi,
+    struct Screen *scr)
+{
+    char name[256];
+    struct NewImage *ni;
+    CONST_STRPTR m;
+    int s, i, vis = 100;
+
+    /* modifiers after the name (the 0xa7 byte, MUI 4's): VIS=n, the
+     * frame's opacity in percent; the others are not drawn */
+    for (i = 0; filename[i] && (UBYTE)filename[i] != 0xa7; i++)
+        if (i == sizeof(name) - 1)
+            return FALSE;
+    CopyMem((APTR)filename, name, i);
+    name[i] = 0;
+    for (m = filename + i; *m; )
+    {
+        /* each modifier follows the 0xa7 byte or a space */
+        if (m[1] == 'V' && m[2] == 'I' && m[3] == 'S' && m[4] == '=')
+            for (vis = 0, m += 5; *m >= '0' && *m <= '9'; m++)
+                vis = vis * 10 + *m - '0';
+        else
+            m++;
+        while (*m && *m != ' ')
+            m++;
+    }
+    if (!(ni = GetImageFromFile(name, scr)))
+        return FALSE;
+    s = ni->h;
+    if (ni->w >= 2 * s && s >= 3
+        && (fi->img_up = NewImageContainer(s, s))
+        && (fi->img_down = NewImageContainer(s, s)))
+    {
+        DrawPartToImage(ni, fi->img_up, 0, 0, s, s, 0, 0);
+        DrawPartToImage(ni, fi->img_down, s, 0, s, s, 0, 0);
+        const ULONG *d = ni->data;
+        int w = ni->w;
+
+        fi->tile_left = fi->tile_top = fi->tile_right = fi->tile_bottom
+            = s / 3;
+        fi->inner_left = frame_picture_reach(d + s / 2 * w, 1, s / 2);
+        fi->inner_right = frame_picture_reach(d + s / 2 * w + s - 1, -1,
+            s / 2);
+        fi->inner_top = frame_picture_reach(d + s / 2, w, s / 2);
+        fi->inner_bottom = frame_picture_reach(d + (s - 1) * w + s / 2, -w,
+            s / 2);
+        if (vis < 100)
+            for (i = 0; i < s * s; i++)
+            {
+                ULONG *u = &fi->img_up->data[i], *dn = &fi->img_down->data[i];
+
+                *u = SET_ARGB((UWORD)GET_A(*u) * vis / 100, GET_R(*u),
+                    GET_G(*u), GET_B(*u));
+                *dn = SET_ARGB((UWORD)GET_A(*dn) * vis / 100, GET_R(*dn),
+                    GET_G(*dn), GET_B(*dn));
+            }
+    }
+    DisposeImageContainer(ni);
+    return fi->img_up && fi->img_down;
+}
+
 struct dt_frame_image *load_custom_frame(CONST_STRPTR filename,
     struct Screen *scr)
 {
     struct dt_frame_image *fi;
     STRPTR part;
+    BOOL config;
 
     /* Every window open tries all 16 custom frame slots; most are empty.
      * Decide on the name before allocating anything. */
@@ -739,10 +822,10 @@ struct dt_frame_image *load_custom_frame(CONST_STRPTR filename,
     /* Keep nested library calls separate: FilePart uses DOSBase,
      * while the outer inline Stricmp needs UtilityBase in A6. */
     part = FilePart(filename);
-    if (Stricmp(part, "frame.config") != 0)
-        return NULL;
+    config = Stricmp(part, "frame.config") == 0;
     fi = AllocVec(sizeof(struct dt_custom_frame), MEMF_ANY | MEMF_CLEAR);
-    if (fi && !ReadFrameConfig(filename, fi, scr))
+    if (fi && !(config ? ReadFrameConfig(filename, fi, scr)
+        : ReadFramePicture(filename, fi, scr)))
     {
         FreeFrameConfig(fi);
         FreeVec(fi);

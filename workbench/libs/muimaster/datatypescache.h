@@ -102,6 +102,10 @@ struct dt_node
 };
 
 void DisposeImageContainer(struct NewImage *ni);
+/* Copy sw x sh pixels at sx, sy of src's ARGB data to dx, dy of dest's
+ * (frame_tile.c) */
+void DrawPartToImage(struct NewImage *src, struct NewImage *dest, UWORD sx,
+    UWORD sy, UWORD sw, UWORD sh, UWORD dx, UWORD dy);
 struct NewImage *NewImageContainer(UWORD w, UWORD h);
 
 struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr);

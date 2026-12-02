@@ -106,6 +106,47 @@ static int gradient(const char *s, char *out, int outsize)
         dir, start[0], start[1], start[2], end[0], end[1], end[2]) + 1;
 }
 
+int mui4_frame(const char *s, int slot, char *spec, char *path,
+    int pathsize)
+{
+    int i, n, v;
+
+    if (s[0] != ':' || s[6] != ':' || slot < 0 || slot > 15)
+        return 0;
+    for (i = 1; i < 6; i++)
+    {
+        if ((v = hexval(s[i])) < 0)
+        {
+            /* MUI 4 spacing goes on in letters past f: OpenMUI's
+             * largest is f */
+            if (!(s[i] >= 'g' && s[i] <= 'z') && !(s[i] >= 'G'
+                && s[i] <= 'Z'))
+                return 0;
+            v = 15;
+        }
+        if (i == 1 && v > 1)
+            return 0;
+        spec[i] = "0123456789abcdef"[v];
+    }
+    spec[0] = 'c' + slot;
+    spec[6] = 0;
+    /* the name, and the modifiers with it: the picture module applies
+     * them */
+    for (i = 0; s[7 + i] && (unsigned char)s[7 + i] != MUI4_MOD
+        && s[7 + i] != '\n'; i++)
+        ;
+    for (n = i; s[7 + n] && s[7 + n] != '\n'; n++)
+        ;
+    if (!i || (int)sizeof(MUI4_FRAMES_DIR) + n > pathsize)
+        return 0;
+    if (memchr(s + 7, ':', i))
+        path[0] = 0;
+    else
+        strcpy(path, MUI4_FRAMES_DIR);
+    strncat(path, s + 7, n);
+    return n;
+}
+
 /* a MUI 4 field after a font's size: colour "cRRGGBB", shadow "CRRGGBB"
  * or a one-letter style ("g", "s") */
 static int is_mod_field(const char *f)
