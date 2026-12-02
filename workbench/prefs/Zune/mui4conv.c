@@ -19,61 +19,91 @@ static int hexval(char c)
     return -1;
 }
 
-/* "RRGGBB" followed by '|' or the end; 1 on success */
-static int rgb6(const char *s, unsigned rgb[3])
+/* n hex digits at s; -1 if one is not */
+static long hexn(const char *s, int n)
 {
-    int i, hi, lo;
+    long v = 0;
+    int i, d;
 
-    for (i = 0; i < 3; i++)
+    for (i = 0; i < n; i++)
     {
-        hi = hexval(s[2 * i]);
-        lo = hi < 0 ? -1 : hexval(s[2 * i + 1]);
-        if (lo < 0)
-            return 0;
-        rgb[i] = (unsigned)(hi * 16 + lo);
+        if ((d = hexval(s[i])) < 0)
+            return -1;
+        v = v * 16 + d;
     }
-    return s[6] == '|' || s[6] == 0;
+    return v;
 }
 
-/* The gradient body after "7:": "1|r010102|r2c3031|H" into OpenMUI's
- * "H,01010101,01010101,02020202-2c2c2c2c,30303030,31313131" (32-bit
- * channels). Only the first and last stops are kept, and the type digit
- * (0 to 3 in Simply Black) is not read: every type draws linear. */
+/* A colour stop after its 'r': "RRGGBB" or "RRRRRRRR,GGGGGGGG,BBBBBBBB"
+ * (32-bit channels), as OpenMUI's 32-bit channels; its length, 0 if
+ * neither */
+static int stop(const char *s, unsigned long rgb[3])
+{
+    int i;
+    long v;
+
+    if (hexval(s[6]) >= 0)
+    {
+        for (i = 0; i < 3; i++)
+        {
+            /* 8 digits do not fit a long's sign: two halves */
+            long hi = hexn(s + 9 * i, 4), lo = hexn(s + 9 * i + 4, 4);
+
+            if (hi < 0 || lo < 0 || (i < 2 && s[9 * i + 8] != ','))
+                return 0;
+            rgb[i] = (unsigned long)hi << 16 | (unsigned long)lo;
+        }
+        return 26;
+    }
+    for (i = 0; i < 3; i++)
+    {
+        if ((v = hexn(s + 2 * i, 2)) < 0)
+            return 0;
+        rgb[i] = (unsigned long)v * 0x01010101u;
+    }
+    return 6;
+}
+
+/* The gradient body after "7:": "1|r010102|r2c3031" into OpenMUI's
+ * "V,01010101,01010101,02020202-2c2c2c2c,30303030,31313131". MUI 5's
+ * digit is the direction (seen on MorphOS 3.21): 0 left to right, 1 top
+ * to bottom, 2 and 3 the same mirrored (start, end, start), drawn here
+ * unmirrored. A middle stop and a trailing "|H" or "|V" change nothing
+ * there; only the first and last stops are kept. */
 static int gradient(const char *s, char *out, int outsize)
 {
-    unsigned start[3], end[3];
-    int stops = 0;
+    unsigned long start[3], end[3];
+    int stops = 0, n;
     char dir;
 
-    if (s[0] < '0' || s[0] > '9' || s[1] != '|')
+    if (s[0] < '0' || s[0] > '3' || s[1] != '|')
         return 0;
+    dir = s[0] == '0' || s[0] == '2' ? 'H' : 'V';
     s += 2;
     for (;;)
     {
-        if (s[0] == 'r')
+        if (s[0] == 'r' && (n = stop(s + 1, stops ? end : start)))
         {
-            if (!rgb6(s + 1, stops ? end : start))
-                return 0;
             stops++;
-            s += 7;
+            s += 1 + n;
         }
-        else if ((s[0] == 'H' || s[0] == 'h' || s[0] == 'V' || s[0] == 'v')
-            && !s[1])
-        {
-            dir = s[0] & ~0x20;
-            break;
-        }
+        else if (stops && (s[0] == 'H' || s[0] == 'h' || s[0] == 'V'
+            || s[0] == 'v'))
+            s++;
         else
             return 0;
+        /* the end (Origo has a newline after one) or the next field */
+        while (*s == '\n' || *s == ' ')
+            s++;
+        if (!*s)
+            break;
         if (*s++ != '|')
             return 0;
     }
     if (stops < 2)
         return 0;
-    return snprintf(out, outsize, "7:%c,%08x,%08x,%08x-%08x,%08x,%08x", dir,
-        start[0] * 0x01010101u, start[1] * 0x01010101u,
-        start[2] * 0x01010101u, end[0] * 0x01010101u,
-        end[1] * 0x01010101u, end[2] * 0x01010101u) + 1;
+    return snprintf(out, outsize, "7:%c,%08lx,%08lx,%08lx-%08lx,%08lx,%08lx",
+        dir, start[0], start[1], start[2], end[0], end[1], end[2]) + 1;
 }
 
 /* a MUI 4 field after a font's size: colour "cRRGGBB", shadow "CRRGGBB"
