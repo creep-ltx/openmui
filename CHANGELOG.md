@@ -25,6 +25,20 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   are converted then: gradients, frames without their tint, fonts without
   their colour; what OpenMUI cannot draw is left out. All of it is in the
   preferences program: the library is unchanged, and programs pay nothing.
+- MorphOS themes' picture frames (`:02264:FlatPapillon/Button.png`, MUI 4/5's
+  frames cut from a picture of three squares): the preferences program makes
+  each picture one of the 16 custom frames (from the 16th down), looked for
+  in `LIBS:OpenMUI/Images/frames/`; the picture module draws them with MUI 5's
+  thickness and their opacity (`VIS=`), as MorphOS 3.21 draws them (compared
+  in QEMU). Graphics card screens only. The library is unchanged; the picture
+  module is 924 bytes larger.
+
+### Fixed
+
+- MorphOS themes' gradients run the way MorphOS draws them: the digit after
+  `7:` is the direction (0 left to right, 1 top to bottom), the trailing `H`
+  or `V` changes nothing; gradients with 32-bit colours (MorphOS's own
+  themes) are no longer left out.
 
 - Windows can be drawn off screen first and shown in one go (Windows page,
   *Buffered*, experimental, off by default; setting id 0x515, OpenMUI's

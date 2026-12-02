@@ -171,10 +171,18 @@ file's name without `.prefs` is the theme's name in the list. Save, Use and
 Test lay the theme's settings under your own: whatever you set yourself wins,
 and the pages keep showing your own settings. *Stock OpenMUI* takes the theme
 out again. From a MorphOS theme OpenMUI takes what it can draw: colours,
-gradients (their first and last colour), frames without their tint, fonts
-without their colour. Pictures in MorphOS-only formats are left as they are
-and show as plain backgrounds. Programs read the result as ordinary settings
-and pay nothing for themes.
+gradients (their first and last colour), frames without their tint, picture
+frames with their opacity, fonts without their colour. Pictures in
+MorphOS-only formats are left as they are and show as plain backgrounds.
+Programs read the result as ordinary settings and pay nothing for themes.
+
+A MorphOS skin brings its pictures along. Copy what it has in
+`SYS:Prefs/MUIGfx` into `LIBS:OpenMUI/Images` (its picture frames then sit
+in `LIBS:OpenMUI/Images/frames`), its `SYS:Prefs/Skins/<name>` drawer to the
+same place on your system drive, and its `mui.prefs` to
+`ENVARC:OpenMUI/Themes/<name>.prefs`. A theme's picture frames become custom
+frames 16 downwards; if you use custom frames of your own, keep them low.
+Picture frames are drawn on graphics card screens only.
 
 **Buffered** (Windows page, beside Redraw; experimental, off by default):
 windows are drawn off screen first and shown in one go, so lists, gauges and
