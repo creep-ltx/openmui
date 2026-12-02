@@ -8,7 +8,8 @@
 # tool type BOARDTYPE=uaegfx (set on the Amiga by tests/lean/settt.c, there is no OS tool for it),
 # DEVS:Picasso96Settings = the .64 preset with its board name changed to uaegfx, and
 # ENVARC:Sys/screenmode.prefs. The instance is left running (amiga-test MACHINE stop --as NAME).
-# EMU=amiberry (default) or fsuae, as every lean script.
+# EMU=amiberry (default) or fsuae, as every lean script; headless Amiberry offers one 320x200 RTG
+# mode, so an RTG Workbench needs EMU=fsuae (FS-UAE's runner takes the board as --config lines).
 set -u
 S=$(cd "$(dirname "$0")" && pwd)
 . "$S/emu.sh"
@@ -58,6 +59,8 @@ amiga-test "$MACH" start --as "$NAME" --port "$PORT" > "$ZWORK/logs/$NAME.log" 2
 wasabi put "$ST" RAM:settt >/dev/null && wasabi run "protect RAM:settt +e
 RAM:settt DEVS:Monitors/uaegfx BOARDTYPE=uaegfx"
 amiga-test "$MACH" stop --as "$NAME"
-amiga-test "$MACH" start --as "$NAME" --port "$PORT" --cpu 030 --rtg > "$ZWORK/logs/$NAME.log" 2>&1 < /dev/null || { tail -1 "$ZWORK/logs/$NAME.log"; exit 1; }
+RTG=(--rtg)
+[ "$EMU" = fsuae ] && RTG=(--config graphics_card=uaegfx-z3 --config graphics_memory=16384)
+amiga-test "$MACH" start --as "$NAME" --port "$PORT" --cpu 030 "${RTG[@]}" > "$ZWORK/logs/$NAME.log" 2>&1 < /dev/null || { tail -1 "$ZWORK/logs/$NAME.log"; exit 1; }
 sleep 3
 wasabi windows | head -1
