@@ -62,6 +62,26 @@ STATIC VOID TrueDitherV
     LONG max_delta_y = (oy2 - oy1 > 0) ? oy2 - oy1 : 1;
     LONG width = x2 - x1 + 1;
 
+    /* Rows outside the gradient's box (a window's background drawn
+     * around an object it was not set up for) take the end colours: the
+     * steps past them would carry into the next colour channel */
+    if (y1 < oy1)
+    {
+        FillPixelArray(rp, x1, y1, width, (y2 < oy1 ? y2 : oy1 - 1) - y1 + 1,
+            start_rgb[0] << 16 | start_rgb[1] << 8 | start_rgb[2]);
+        y1 = oy1;
+    }
+    if (y2 > oy2 && y1 <= y2)
+    {
+        WORD y = y1 > oy2 ? y1 : oy2 + 1;
+
+        FillPixelArray(rp, x1, y, width, y2 - y + 1,
+            end_rgb[0] << 16 | end_rgb[1] << 8 | end_rgb[2]);
+        y2 = oy2;
+    }
+    if (y1 > y2)
+        return;
+
     LONG delta_r = end_rgb[0] - start_rgb[0];
     LONG delta_g = end_rgb[1] - start_rgb[1];
     LONG delta_b = end_rgb[2] - start_rgb[2];
@@ -98,6 +118,24 @@ STATIC VOID TrueDitherH
 {
     LONG max_delta_x = (ox2 - ox1 > 0) ? ox2 - ox1 : 1;
     LONG height = y2 - y1 + 1;
+
+    /* columns outside the gradient's box: as in TrueDitherV */
+    if (x1 < ox1)
+    {
+        FillPixelArray(rp, x1, y1, (x2 < ox1 ? x2 : ox1 - 1) - x1 + 1, height,
+            start_rgb[0] << 16 | start_rgb[1] << 8 | start_rgb[2]);
+        x1 = ox1;
+    }
+    if (x2 > ox2 && x1 <= x2)
+    {
+        WORD x = x1 > ox2 ? x1 : ox2 + 1;
+
+        FillPixelArray(rp, x, y1, x2 - x + 1, height,
+            end_rgb[0] << 16 | end_rgb[1] << 8 | end_rgb[2]);
+        x2 = ox2;
+    }
+    if (x1 > x2)
+        return;
 
     LONG delta_r = end_rgb[0] - start_rgb[0];
     LONG delta_g = end_rgb[1] - start_rgb[1];
@@ -493,9 +531,28 @@ VOID zune_gradient_drawfast(struct MUI_ImageSpec_intern *spec,
 {
     ULONG *start_rgb = spec->u.gradient.start_rgb;
     ULONG *end_rgb = spec->u.gradient.end_rgb;
+    Object *obj = spec->u.gradient.obj;
+    struct Window *win = mri->mri_Window;
+    /* the box the gradient spans: its object's, or for a window's own
+     * background (no object) the window's inside, as MUI 5 draws it */
+    LONG bl, bt, br, bb;
 
+    if (obj)
+    {
+        bl = _left(obj);
+        bt = _top(obj);
+        br = _right(obj);
+        bb = _bottom(obj);
+    }
+    else if (win)
+    {
+        bl = win->BorderLeft;
+        bt = win->BorderTop;
+        br = win->Width - win->BorderRight - 1;
+        bb = win->Height - win->BorderBottom - 1;
+    }
     if (!(CyberGfxBase && (mri->mri_Flags & MUIMRI_TRUECOLOR)
-            && spec->u.gradient.obj))
+            && (obj || win)))
     {
         SetAPen(rp, spec->u.gradient.start_pen);
         RectFill(rp, x1, y1, x2, y2);
@@ -513,8 +570,7 @@ VOID zune_gradient_drawfast(struct MUI_ImageSpec_intern *spec,
     {
     case 0:
         {
-            LONG oy1 = _top(spec->u.gradient.obj), oy2 =
-                _bottom(spec->u.gradient.obj);
+            LONG oy1 = bt, oy2 = bb;
             LONG delta_oy = (oy2 - oy1 > 0) ? oy2 - oy1 : 1;
             LONG hh = (delta_oy + 1) * 2;
             LONG mid_y;
@@ -562,8 +618,7 @@ VOID zune_gradient_drawfast(struct MUI_ImageSpec_intern *spec,
         }
     case 90:
         {
-            LONG ox1 = _left(spec->u.gradient.obj), ox2 =
-                _right(spec->u.gradient.obj);
+            LONG ox1 = bl, ox2 = br;
             LONG delta_ox = (ox2 - ox1 > 0) ? ox2 - ox1 : 1;
             LONG ww = (delta_ox + 1) * 2;
             LONG mid_x;

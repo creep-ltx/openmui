@@ -478,8 +478,9 @@ VOID zune_gradient_drawfast(struct MUI_ImageSpec_intern *spec,
     WORD abs_t, WORD abs_r, WORD abs_b, WORD x1, WORD y1, WORD x2, WORD y2,
     WORD xoff, WORD yoff)
 {
-    if (CyberGfxBase && (mri->mri_Flags & MUIMRI_TRUECOLOR)
-        && spec->u.gradient.obj)
+    /* (a window's own background has no object: the module takes the
+     * window's inner box) */
+    if (CyberGfxBase && (mri->mri_Flags & MUIMRI_TRUECOLOR))
     {
         MODULE(ZuneGradientModule, ZMOD_GRADIENT);
         if (m)

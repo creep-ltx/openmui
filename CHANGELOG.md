@@ -38,6 +38,11 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ### Fixed
 
+- A gradient window background (`MUII_WindowBack`) is drawn as a gradient
+  across the window's inside, as MUI 5 draws it; it was the start colour
+  only. A gradient drawn beside the object it was made for no longer shows
+  bands of wrong colours (MorphOS's Ghost theme, whose colours fall from top
+  to bottom). The library is 8 bytes smaller; the gradient module 100 larger.
 - MorphOS themes' gradients run the way MorphOS draws them: the digit after
   `7:` is the direction (0 left to right, 1 top to bottom), the trailing `H`
   or `V` changes nothing; gradients with 32-bit colours (MorphOS's own
