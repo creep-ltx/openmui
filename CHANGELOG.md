@@ -35,11 +35,26 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   frame and clipped to its inside (the third square). Graphics card screens
   only. The library is unchanged; the picture module is 1500 bytes larger,
   the frame module 330.
-- Two themes in the package, Up Rough Dark and Up Rough Light (spotUP's,
-  from UP-MCC's Dark and Light themes, PR #9): the installer (2.7) puts them
+- Two themes, Up Rough Dark and Up Rough Light (spotUP's, from UP-MCC's
+  Dark and Light themes, PR #9), in OpenMUI Extras: its installer puts them
   into `ENVARC:OpenMUI/Themes` where you have no file of that name, so they
   show in the Theme cycle. None is chosen. They name the Inter font; without
   an `Inter.font` the screen font is used.
+
+### Changed
+
+- **OpenMUI Extras**: Spot's UP-MCC (its classes, `up-mcc.library`, the
+  Inter font and its themes, 1.3 MB installed, 42% of OpenMUI's install)
+  and the themes moved out of OpenMUI into an archive of their own,
+  `OpenMUI-Extras-<version>-<date>-amigaos3-m68k.lha`, with its own
+  installer (`dist/Install-Extras`, sharing `dist/Install`'s procedures).
+  It keeps its own record in `SYS:OpenMUI/Extras/Data`: OpenMUI's updates,
+  *Use real MUI* and *Uninstall* leave it alone, and running its installer
+  again removes it. OpenMUI's installer (2.8) no longer installs them; an
+  update from 1.0 takes UP-MCC away with the earlier installation and says
+  that OpenMUI Extras brings it back. The theme support itself stays in the
+  preferences program. The release builds both archives and the Aminet
+  workflow uploads OpenMUI Extras as its own pair.
 
 ### Fixed
 

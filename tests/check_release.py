@@ -232,6 +232,38 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'date tag'):
                 prepare(self.output, destination, tag)
 
+    def test_aminet_pair_with_extras(self):
+        # OpenMUI Extras (2026-12-03) beside an edition: not a second
+        # edition, its own Aminet pair
+        for prefix in ('OpenMUI-1.1b3', 'OpenMUI-Extras-1.1b3'):
+            archive = self.output / f'{prefix}-2026.12.03-amigaos3-m68k.lha'
+            archive.write_bytes(prefix.encode())
+            archive.with_suffix('.readme').write_text(
+                f'Short: {prefix}\nType: util/libs\nVersion: 2026.12.03 - OpenMUI 1.1b3\n\nBody\n')
+        destination = self.root / 'aminet'
+        prepare(self.output, destination, 'v2026.12.03')
+        self.assertEqual(sorted(p.name for p in destination.iterdir()),
+                         ['OpenMUI-Extras.lha', 'OpenMUI-Extras.readme',
+                          'OpenMUI.lha', 'OpenMUI.readme'])
+        self.assertEqual((destination / 'OpenMUI.lha').read_bytes(), b'OpenMUI-1.1b3')
+        self.assertEqual((destination / 'OpenMUI-Extras.lha').read_bytes(),
+                         b'OpenMUI-Extras-1.1b3')
+
+    def test_extras_names_and_installer(self):
+        self.assertEqual(release.extras_archive_name('OpenMUI-1.1b3-2026.12.03-amigaos3-m68k.lha'),
+                         'OpenMUI-Extras-1.1b3-2026.12.03-amigaos3-m68k.lha')
+        script = release.extras_install_script(['Libs/up-mcc.library'], '1.1b3')
+        # dist/Install's procedures and look at LIBS: are in it, the
+        # markers and placeholders are not
+        for text in ('(procedure P_Class #name', '(procedure P_Pages',
+                     '(set #other1 "")', 'Libs/up-mcc.library'):
+            self.assertIn(text, script)
+        for text in ('; COMPONENT_', '; ====', '[EDITION]'):
+            self.assertNotIn(text, script)
+        main = release.install_script([])
+        self.assertNotIn('UP-MCC/', main)
+        self.assertNotIn('Themes/OpenMUI', main)
+
 
 if __name__ == '__main__':
     unittest.main()
