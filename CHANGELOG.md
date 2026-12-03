@@ -35,6 +35,11 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   frame and clipped to its inside (the third square). Graphics card screens
   only. The library is unchanged; the picture module is 1500 bytes larger,
   the frame module 330.
+- Two themes in the package, Up Rough Dark and Up Rough Light (spotUP's,
+  from UP-MCC's Dark and Light themes, PR #9): the installer (2.7) puts them
+  into `ENVARC:OpenMUI/Themes` where you have no file of that name, so they
+  show in the Theme cycle. None is chosen. They name the Inter font; without
+  an `Inter.font` the screen font is used.
 
 ### Fixed
 
