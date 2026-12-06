@@ -645,6 +645,8 @@
 ; ---- the library and its own class files ----
 (working "Installing the library...")
 (P_Put (tackon #package "Libs/muimaster.library") #libsdir "muimaster.library")
+; public screens: a real MUI's own muiscreen.library (19.12) is kept
+(P_Library (tackon #package "Libs/muiscreen.library") "muiscreen.library")
 (P_Retire #libsdir "zunemaster.library")
 (P_MakeDir #zunedir)
 (foreach (tackon #package "Libs/OpenMUI") "#?.mui"
@@ -656,6 +658,13 @@
 ; ---- the preferences program ----
 (P_Put (tackon #package "Prefs/OpenMUI") "SYS:Prefs" "OpenMUI")
 (P_Put (tackon #package "Prefs/OpenMUI.info") "SYS:Prefs" "OpenMUI.info")
+; the public screen inspector the settings' "Call Inspector" starts
+(if (= (exists (tackon #package "Prefs/PSI") (noreq)) 1)
+    (
+        (P_Put (tackon #package "Prefs/PSI") "SYS:Prefs" "PSI")
+        (P_Put (tackon #package "Prefs/PSI.info") "SYS:Prefs" "PSI.info")
+    )
+)
 (P_SaveRecord)
 (complete 50)
 

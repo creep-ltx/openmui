@@ -1196,19 +1196,23 @@ IPTR List__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     struct TagItem *tags;
     APTR *array = NULL;
     LONG new_entries_active = MUIV_List_Active_Off;
-    struct TagItem rectattrs[2] =
-        {{TAG_IGNORE, TAG_IGNORE }, {TAG_DONE, TAG_DONE}};
+    /* filled from the front; the rest is TAG_DONE */
+    struct TagItem rectattrs[3] = { { TAG_DONE, 0 } };
+    struct TagItem *rt = rectattrs;
     Object *area;
 
-    /* search for MUIA_Frame as it has to be passed to rectangle object */
+    /* MUIA_Frame and MUIA_FrameTitle go to the rectangle object: the
+     * frame is round the entries, not the scroller, and its title is a
+     * group frame's title (the frame line through it, centred over the
+     * entries), as on MUI 3.8 (NFS-GUI's "Event logger": 8 title rows,
+     * not 8 + the frame's top) */
     for (tags = msg->ops_AttrList; (tag = NextTagItem(&tags));)
     {
-        if (tag->ti_Tag == MUIA_Frame)
+        if ((tag->ti_Tag == MUIA_Frame || tag->ti_Tag == MUIA_FrameTitle)
+            && rt < rectattrs + 2)
         {
-            rectattrs[0].ti_Tag = MUIA_Frame;
-            rectattrs[0].ti_Data = tag->ti_Data;
+            *rt++ = *tag;
             tag->ti_Tag = TAG_IGNORE;
-            break;
         }
     }
 

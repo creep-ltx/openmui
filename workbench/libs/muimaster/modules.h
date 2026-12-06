@@ -407,6 +407,7 @@ struct ZuneAppModule
     BOOL (*appmsg)(struct MUI_ApplicationData *, Object *,
         struct AppMessage *);
     void (*version)(struct MUI_ApplicationData *);
+    struct Screen *(*pubscreen)(CONST_STRPTR);
 };
 /* the methods: 0 without the module */
 IPTR zune_app_method(struct IClass *cl, Object *obj, Msg msg);
@@ -421,6 +422,9 @@ void zune_app_cxmsg(struct MUI_ApplicationData *data, Object *obj, APTR msg);
 BOOL zune_app_appmsg(struct MUI_ApplicationData *data, Object *obj,
     struct AppMessage *appmsg);
 void zune_app_version(struct MUI_ApplicationData *data);
+/* the settings' public screen locked: opened through muiscreen.library
+ * if it is not open, or «Frontmost» (NULL without the module) */
+struct Screen *zune_app_pubscreen(CONST_STRPTR name);
 IPTR zune_configdata_set(Object *obj, Msg msg, const struct ZuneCfgTables *t);
 
 /* String's rarely used parts (stringx.c, classes/string_private.h) */

@@ -80,7 +80,7 @@ def substitute(text, version, date, stage):
 
 
 def component_files(build_dir):
-    files = ['Prefs/OpenMUI', 'Prefs/OpenMUI.info']
+    files = ['Prefs/OpenMUI', 'Prefs/OpenMUI.info', 'Prefs/PSI', 'Prefs/PSI.info']
     files += ['Libs/MUI/' + name for name in CLASS_FILES]
     files += ['Examples/' + name for name in EXAMPLES]
     files += catalog_paths(build_dir)
@@ -291,7 +291,7 @@ def strip_binaries(package, strip):
 def release(build_dir, output_dir, lha, full=True, strip='m68k-amigaos-strip'):
     build_dir, output_dir = build_dir.resolve(), output_dir.resolve()
     version, date, line = identity(build_dir)
-    for name in ('opentest', 'Tools/OpenMUISwitch'):
+    for name in ('opentest', 'Tools/OpenMUISwitch', 'Libs/muiscreen.library'):
         if not (build_dir / name).is_file():
             raise ValueError(f'{build_dir}: missing {name}')
     files = component_files(build_dir) if full else []
@@ -317,6 +317,9 @@ def release(build_dir, output_dir, lha, full=True, strip='m68k-amigaos-strip'):
         for name in LIBRARIES:
             shutil.copyfile(build_dir / name, package / 'Libs' / name)
             (package / 'Libs' / name).chmod(0o755)
+        # muiscreen.library (workbench/libs/muiscreen), for public screens
+        shutil.copyfile(build_dir / 'Libs/muiscreen.library', package / 'Libs/muiscreen.library')
+        (package / 'Libs/muiscreen.library').chmod(0o755)
         class_files = builtin_class_files(build_dir)
         if class_files:
             (package / 'Libs' / 'OpenMUI').mkdir()
