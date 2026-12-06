@@ -5054,6 +5054,15 @@ static void WindowMinMax(Object *obj, struct MUI_WindowData *data)
 /*            data->wd_MinMax.MinHeight, */
 /*            data->wd_MinMax.MaxWidth, data->wd_MinMax.MaxHeight)); */
     __area_finish_minmax(data->wd_RootObject, &data->wd_MinMax);
+    /* MUI 3.8 makes a window with a right border scroller a pixel wider
+     * than its root and borders, also at its minimum; the root's own
+     * sizes stay (tests/lean/probe/wbwidth.c: 159 for 4 + 136 + 18; the
+     * HTMLtext demo) */
+    if (data->wd_Flags & MUIWF_USERIGHTSCROLLER)
+    {
+        data->wd_MinMax.MinWidth++;
+        data->wd_MinMax.DefWidth++;
+    }
 /*      D(bug("*** root minmax2 = %ld,%ld => %ld,%ld\n", */
 /*            data->wd_MinMax.MinWidth, */
 /*            data->wd_MinMax.MinHeight, */
