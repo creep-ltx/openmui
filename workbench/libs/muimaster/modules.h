@@ -402,7 +402,7 @@ struct ZuneAppModule
 {
     IPTR (*method)(struct IClass *, Object *, Msg);
     void (*rexx)(struct MUI_ApplicationData *, Object *, struct RexxMsg *);
-    void (*iconify)(struct MUI_ApplicationData *, Object *, BOOL);
+    BOOL (*iconify)(struct MUI_ApplicationData *, Object *, BOOL);
     void (*cxmsg)(struct MUI_ApplicationData *, Object *, APTR);
     BOOL (*appmsg)(struct MUI_ApplicationData *, Object *,
         struct AppMessage *);
@@ -415,7 +415,7 @@ IPTR zune_app_method(struct IClass *cl, Object *obj, Msg msg);
 void zune_app_rexx(struct MUI_ApplicationData *data, Object *obj,
     struct RexxMsg *rmsg);
 /* Workbench's icon and menu item while iconified: none without it */
-void zune_app_iconify(struct MUI_ApplicationData *data, Object *obj, BOOL on);
+BOOL zune_app_iconify(struct MUI_ApplicationData *data, Object *obj, BOOL on);
 /* a commodities message, an AppMessage (TRUE: replied already) */
 void zune_app_cxmsg(struct MUI_ApplicationData *data, Object *obj, APTR msg);
 BOOL zune_app_appmsg(struct MUI_ApplicationData *data, Object *obj,

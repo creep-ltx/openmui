@@ -404,8 +404,10 @@ static IPTR Application__MUIM_ShowHelp(struct IClass *cl, Object *obj,
 }
 
 /* MUIA_Application_Iconified changed: Workbench's icon and Tools menu
- * item, as the settings say (System page), or away with them */
-void zune_app_iconify(struct MUI_ApplicationData *data, Object *obj,
+ * item, as the settings say (System page), or away with them. Iconifying,
+ * FALSE when nothing would bring the program back (no icon, no menu item,
+ * no commodity for Exchange's Show): it then stays as it is */
+BOOL zune_app_iconify(struct MUI_ApplicationData *data, Object *obj,
     BOOL on)
 {
     if (on)
@@ -425,7 +427,7 @@ void zune_app_iconify(struct MUI_ApplicationData *data, Object *obj,
             data->app_AppMenu = AddAppMenuItemA(0L, 0L, appname,
                 data->app_AppPort, NULL);
         if (!prefs->iconification_show_icon)
-            return;
+            goto back;
         if (dobj == NULL && ZUNE_ICON())
         {
             dobj = GetDefDiskObject(WBAPPICON);
@@ -436,12 +438,13 @@ void zune_app_iconify(struct MUI_ApplicationData *data, Object *obj,
             data->app_DefaultDiskObject = dobj;
         }
         if (dobj == NULL || !ZUNE_WB())
-            return;
+            goto back;
         dobj->do_CurrentX = NO_ICON_POSITION;
         dobj->do_CurrentY = NO_ICON_POSITION;
         data->app_AppIcon = AddAppIconA(0L, 0L, appname, data->app_AppPort,
             BNULL, dobj, NULL);
-        return;
+    back:
+        return data->app_AppIcon || data->app_AppMenu || data->app_Broker;
     }
     if (data->app_AppMenu)
         RemoveAppMenuItem(data->app_AppMenu);
@@ -452,6 +455,7 @@ void zune_app_iconify(struct MUI_ApplicationData *data, Object *obj,
     if (data->app_DefaultDiskObject)
         FreeDiskObject(data->app_DefaultDiskObject);
     data->app_DefaultDiskObject = NULL;
+    return TRUE;
 }
 
 /* A commodities message (the library replies it): Exchange's commands
@@ -503,7 +507,21 @@ BOOL zune_app_appmsg(struct MUI_ApplicationData *data, Object *obj,
         && data->app_DropObject)
         set(data->app_DropObject, MUIA_AppMessage, (IPTR)appmsg);
     else if (appmsg->am_Type == AMTYPE_APPWINDOW)
-        set((Object *)appmsg->am_UserData, MUIA_AppMessage, (IPTR)appmsg);
+    {
+        /* only to a window the application still has: one disposed after
+         * Workbench sent the message is freed memory */
+        struct MinList *wins = app_windows(data);
+        Object *cstate, *win;
+
+        if (wins)
+            for (cstate = (Object *)wins->mlh_Head;
+                (win = NextObject(&cstate)); )
+                if (win == (Object *)appmsg->am_UserData)
+                {
+                    set(win, MUIA_AppMessage, (IPTR)appmsg);
+                    break;
+                }
+    }
     return FALSE;
 }
 

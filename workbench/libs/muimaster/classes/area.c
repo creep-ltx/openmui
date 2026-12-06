@@ -2232,7 +2232,7 @@ IPTR zune_area_custom_backfill(Object *obj, LONG left, LONG top,
         }
         if (!region)
             return FALSE;
-        clip = MUI_AddClipRegion(mri, region);
+        clip = ZuneAddClipRegion(mri, region);
     }
     /* Custom painters may call their superclass DrawBackground for the
      * ordinary pattern. Do not dispatch the same callback recursively.
@@ -2242,7 +2242,7 @@ IPTR zune_area_custom_backfill(Object *obj, LONG left, LONG top,
         left + (ULONG)width - 1, top + (ULONG)height - 1, 0, 0);
     data->mad_Flags2 &= ~MADF2_BACKFILL_ACTIVE;
     if (clip != (APTR)-1)
-        MUI_RemoveClipRegion(mri, clip);
+        ZuneRemoveClipRegion(mri, clip);
     return result;
 }
 
@@ -2593,7 +2593,7 @@ static __attribute__((noinline)) void Area_Draw_handle_frame(Object *obj, struct
         rect.MaxY = _bottom(obj);
         XorRectRegion(region, &rect);
 
-        textdrawclip = MUI_AddClipRegion(muiRenderInfo(obj), region);
+        textdrawclip = ZuneAddClipRegion(muiRenderInfo(obj), region);
     }
 
     /* Pass our frame_img (the prepared local) to the
@@ -2608,7 +2608,7 @@ static __attribute__((noinline)) void Area_Draw_handle_frame(Object *obj, struct
         frame_top, _width(obj), frame_height);
 
     if (region && textdrawclip != (APTR)-1) {
-        MUI_RemoveClipRegion(muiRenderInfo(obj), textdrawclip);
+        ZuneRemoveClipRegion(muiRenderInfo(obj), textdrawclip);
         /*              DisposeRegion(region);*/ /* sba: DisposeRegion happens
                                                     in MUI_RemoveClipRegion,
                                                     this seems wrong to me */
@@ -3591,9 +3591,6 @@ static IPTR Area__MUIM_Hide(struct IClass *cl, Object *obj,
 {
     struct MUI_AreaData *data = INST_DATA(cl, obj);
 
-    /* A subclass can dispose its borrowed pointer after Hide returns. */
-    if ((data->mad_Flags & MADF_CANDRAW) && data->mad_RenderInfo)
-        ZuneResetWindowPointer(_win(obj));
     /* under the pointer: its own background back (modules.h) */
     if (data->mad_Flags2 & MADF2_HOVERED)
         zune_hover_gone(obj);
