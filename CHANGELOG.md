@@ -6,7 +6,12 @@ real Amiga. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz, OS 3.1, 4 MB fast RAM.
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## Unreleased
+## 1.1b4 (2026-12-06)
+
+Public screens (muiscreen.library and PSI), themes, MUI 5's Title tabs and
+`MUIA_FrameDynamic`, the middle-button drag, OpenMUI Extras in an archive of
+its own, the second round of the audit's fixes and three window sizes now
+as on MUI 3.8. The library file is 234,088 bytes stripped (1.1b3: 233,372).
 
 ### Added
 
@@ -153,8 +158,14 @@ spotUP's pull requests #2-#4, taken where they keep OpenMUI as fast, small
 and compatible as it was; the parts of #4 that would not are left out (see
 below). Checked on Amiberry: the MUI demo windows (all but Layout, which
 places its buttons at random) and an update probe (gauges, a text and a
-list changed, then fully redrawn) pixel-identical to 1.1. The library file
-is 233,372 bytes stripped (1.1: 232,844).
+list changed, then fully redrawn) pixel-identical to 1.1b2. The library file
+is 233,372 bytes stripped (1.1b2: 232,844).
+
+1.1 was set on 2026-11-28 (1.1b1, 1.1b2 and the SDK fix below) but not
+released: bugs found after it went into these betas instead, and the
+release will be 1.1 when they are done. UP-MCC stays at Spot's 1.0 release
+(its page stays hidden in the preferences until a UP-MCC.mcp of version 11
+is released).
 
 ### Added
 
@@ -176,6 +187,10 @@ is 233,372 bytes stripped (1.1: 232,844).
 
 ### Fixed
 
+- SDK: `struct MUIP_Pendisplay_SetRGB` names its fields `red`, `green` and
+  `blue`, as MUI's own SDK does (Zune said `r`, `g`, `b`), so source written
+  for MUI compiles against OpenMUI's `mui.h`. Same layout; the library is
+  unchanged.
 - Balance: in outline mode (no live relayout) the separator is redrawn
   while dragging; it called a method ID of 1 instead (spotUP).
 - The class files are named right when built with BSD/macOS tools (awk
@@ -191,22 +206,6 @@ is 233,372 bytes stripped (1.1: 232,844).
   after every redraw, 960 bytes and larger stack frames in every Prop,
   Boopsi and Area draw even when off, and classes that draw outside
   MUIM_Draw would not show with it on.
-
-## 1.1 (2026-11-28)
-
-The release of 1.1b1 and 1.1b2 below, and one SDK fix. UP-MCC stays at
-Spot's 1.0 release (its page stays hidden in the preferences until a
-UP-MCC.mcp of version 11 is released).
-
-### Fixed
-
-- SDK: `struct MUIP_Pendisplay_SetRGB` names its fields `red`, `green` and
-  `blue`, as MUI's own SDK does (Zune said `r`, `g`, `b`), so source written
-  for MUI compiles against OpenMUI's `mui.h`. Same layout; the library is
-  unchanged.
-
-The library file is 232,844 bytes stripped, 808 more than 1.0's 232,036
-(`m68k-amigaos-strip --strip-all`, every build with the same compiler).
 
 ## 1.1b2 (2026-11-28)
 
