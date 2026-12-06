@@ -115,6 +115,7 @@ struct DragNDrop
     struct MinList dnd_List;
     struct Screen *dnd_Screen;
     struct BitMap *dnd_TempBitMap;
+    LONG dnd_LastX, dnd_LastY;  /* the last drawn place (this drag's) */
 
 /*
     struct RastPort dnd_RastPort;
@@ -781,7 +782,6 @@ VOID DrawBitMapNode(struct BitMapNode *bmn, LONG x, LONG y)
     LONG save_height = bmn->bmn_SaveHeight;
     struct RastPort *rp;
     struct BitMap *temp_bmap;
-    BOOL draw = TRUE;           //FALSE;
 
     if (!bmn || !bmn->bmn_DnD || !bmn->bmn_DnD->dnd_Screen)
         return;
@@ -791,47 +791,6 @@ VOID DrawBitMapNode(struct BitMapNode *bmn, LONG x, LONG y)
     if (!bmn->bmn_SaveBitMap)
         return;
 
-/*    if( bmn->bmn_SaveWidth > 0 && bmn->bmn_SaveHeight > 0 )
-    {
-        if(!temp_bmap)
-        {
-            RestoreBackground(bmn,rp);
-        }
-    }*/
-
-    {
-        LONG maxWidth,
-            maxHeight /*  , offx=0, offy=0, save_offx=0, save_offy=0 */ ;
-        LONG real_width = width, real_height = height;
-        LONG real_save_width = save_width, real_save_height = save_height;
-
-        maxWidth = GetBitMapAttr(rp->BitMap, BMA_WIDTH);
-        maxHeight = GetBitMapAttr(rp->BitMap, BMA_HEIGHT);
-
-        if (x < 0)
-            real_width += x;
-        if (y < 0)
-            real_height += y;
-        if (save_x < 0)
-            real_save_width += save_x;
-        if (save_y < 0)
-            real_save_height += save_y;
-
-        if (real_width + x > maxWidth)
-            real_width = maxWidth - x;
-        if (real_height + y > maxHeight)
-            real_height = maxHeight - y;
-        if (real_save_width + x > maxWidth)
-            real_save_width = maxWidth - x;
-        if (real_save_height + y > maxHeight)
-            real_save_height = maxHeight - y;
-
-        if ((real_width > 0 && real_height > 0) || (real_save_width > 0
-                && real_save_height > 0))
-            draw = TRUE;
-    }
-
-    if (draw)
     {
         if (!temp_bmap)
         {
@@ -1039,12 +998,10 @@ VOID DeleteDragNDrop(struct DragNDrop *dnd)
 //-------------------------------------
 VOID DrawDragNDrop(struct DragNDrop *dnd, LONG x, LONG y)
 {
-    static LONG lastx;
-    static LONG lasty;
-//    static LONG first=TRUE;
 
     struct BitMapNode *node;
     BOOL reverse;
+    LONG lastx = dnd->dnd_LastX, lasty = dnd->dnd_LastY;
     LONG diffx = x - lastx;
     LONG diffy = y - lasty;
 
@@ -1119,9 +1076,8 @@ VOID DrawDragNDrop(struct DragNDrop *dnd, LONG x, LONG y)
             node = (struct BitMapNode *)Node_Prev(node);
         }
     }
-//    first = FALSE;
-    lastx = x;
-    lasty = y;
+    dnd->dnd_LastX = x;
+    dnd->dnd_LastY = y;
 }
 //-------------------------------------
 VOID UndrawDragNDrop(struct DragNDrop *dnd)
@@ -1196,6 +1152,7 @@ VOID FinishDragNDrop(struct DragNDrop *dnd)
     struct BitMapNode *bmn;
     if (dnd->dnd_TempBitMap)
         FreeBitMap(dnd->dnd_TempBitMap);
+    dnd->dnd_TempBitMap = NULL;     /* DeleteDragNDrop frees it again */
 
     bmn = List_First(&dnd->dnd_List);
     while (bmn)

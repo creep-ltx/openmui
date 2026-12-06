@@ -77,29 +77,6 @@ void CalculateDims(struct Window *win, struct Menu *menu)
     }
 }
 
-/* Mark items that has subitems. This is necessary for the input handler
-   code. It's not possible to check item->SubItem within it as we save
-   the layer coordinates there. */
-void Characterize(struct Menu *menu)
-{
-    while (menu != NULL)
-    {
-        struct MenuItem *item;
-
-        item = menu->FirstItem;
-
-        while (item != NULL)
-        {
-//          if(item->SubItem != NULL)
-//              item->Flags |= HASSUBITEM;
-
-            item = item->NextItem;
-        }
-
-        menu = menu->NextMenu;
-    }
-}
-
 #define MENUS_UNDERMOUSE 1
 #define MENUS_AMIGALOOK 1
 
@@ -203,10 +180,6 @@ static void RenderAmigaKey(struct MenuItem *item, WORD itemtype,
     struct MenuHandlerData *mhd);
 static void RenderDisabledPattern(struct RastPort *rp, WORD x1, WORD y1,
     WORD x2, WORD y2, struct MenuHandlerData *mhd);
-#if 0
-static void RenderFrame(struct RastPort *rp, WORD x1, WORD y1, WORD x2,
-    WORD y2, WORD state, struct MenuHandlerData *mhd);
-#endif
 static void HighlightItem(struct MenuItem *item, WORD itemtype,
     struct MenuHandlerData *mhd);
 static WORD CalcMaxCommKeyWidth(struct Window *win,
@@ -1726,7 +1699,6 @@ struct ZMenu *zune_open_menu_at(struct Window *wnd, struct NewMenu *newmenu,
         for (entry = menu; entry; entry = entry->NextMenu)
             MenuImages(&zmenu->mhd, entry->FirstItem);
     }
-    Characterize(menu);
     CalculateDims(wnd, menu);
     zmenu->mhd.activemenunum = -1;
     zmenu->mhd.activeitemnum = -1;
