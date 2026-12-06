@@ -10,6 +10,23 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ### Added
 
+- Public screens: OpenMUI's own `muiscreen.library` (Libs/, for AmigaOS 3,
+  MUI 3.8's function table and file format) and PSI, the public screen
+  inspector the settings' *Call Inspector* starts (SYS:Prefs/PSI): a list
+  of screen descriptions to make, copy, edit, open, close and jump to, and
+  MUI's PSI's command line (`PSI NAME OPEN|CLOSE`). A public screen named in
+  the settings that is not open is now opened from its description, as on
+  MUI 3.8, and closes again when its last window leaves; *«Frontmost»* is
+  the frontmost public screen. Programs that do not use it pay nothing: the
+  code is in the application module, loaded only when the settings name a
+  screen; the library is 52 bytes larger. The installer keeps a real MUI's
+  own `muiscreen.library`.
+- MUI 5's Title class: white inactive tabs and the frame round the pages
+  (Title.mui only).
+- Translations of the settings program's 21 newer texts in its 18 other
+  languages (written by Claude, not by native speakers: corrections are
+  welcome).
+
 - A background for buttons under the pointer (Buttons page, *Background
   under the pointer*, off by default; setting 0x517; spotUP's idea). The
   code is in Zwintitle.mui, loaded only when it is set; off, programs pay
@@ -73,6 +90,21 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   workflow uploads OpenMUI Extras as its own pair.
 
 ### Fixed
+
+- The SDK's `muiscreen.library` headers (fd, sfd, protos, pragmas) listed
+  the functions in AROS's order, not MUI's: a program built with them
+  called the wrong functions on MUI 3.8's library. The settings program's
+  public screen list was one.
+- A group's default size counts a child of weight 0 at its default, as MUI
+  3.8 does, in vertical groups and grids too (TinyMeterPrefs opens at MUI
+  3.8's height, 553x500).
+- A framed list's title is a frame title (the frame line through it,
+  centred over the entries), as on MUI 3.8, not a row above the frame
+  (NFS-GUI's event log).
+- A window with a right border scroller is a pixel wider than its contents
+  and borders, as on MUI 3.8, and a Scrollgroup in the window border that
+  does not scroll horizontally keeps its contents' minimum width (the
+  HTMLtext demo opens at MUI 3.8's size).
 
 - A gradient window background (`MUII_WindowBack`) is drawn as a gradient
   across the window's inside, as MUI 5 draws it; it was the start colour

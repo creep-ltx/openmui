@@ -5769,10 +5769,16 @@ Final build (bbc1ad10) against `lean` (940aa31f), side by side, this session:
   **The settings program's page list with MUI 5 behaviour** cannot scroll its last row into view (the
   window wrapped in MUI 5's scrollbars; an .mcp page there is reached with the cursor keys only); as
   before this round.
-- **Public screens of the settings** (`MUICFG_PublicScreen` not open): needs a native muiscreen.library
-  (AROS's source is in workbench/libs/muiscreen, with the leaks the audit lists) and an inspector
-  program to describe screens (the settings' "Call Inspector" runs SYS:Prefs/PSI, which OpenMUI does
-  not have); not started.
+- **Round `compat7` (2026-12-06)**: done: public screens (muiscreen.library, PSI, the settings'
+  screen opened, «Frontmost»), Title's MUI 5 tabs, the catalogs, and three of the pixel items
+  (TinyMeterPrefs, NFS-GUI, the HTMLtext demo's size). Left: **the spare-pixel rule** (as below);
+  the HTMLtext demo's **string active at the start** on MUI 3.8 (not looked at); PSI is English only
+  and its pages are laid out its own way; Title's tabs use the normal font where MUI 5's Title demo
+  shows a smaller one, and the demo's throbber (a Pixmap.mui object) has a grey box behind it on
+  OpenMUI; the settings' public screen closes by AutoClose, not MUI 3.8's MUIS_ClosePubScreen at an
+  application's end (reference/differences.md, "Public screens": 168 bytes of library otherwise);
+  library 256,352 -> 256,404 bytes over the round (Group -28, public screens +52, List +12, Window
+  +16).
 
 - **Round `trim1` (2026-11-25)**: **A settings public screen** (the settings' `MUICFG_PublicScreen`)
   that is not open is still not opened: MUI 3.8 opens one described in its PSI file; OpenMUI never
