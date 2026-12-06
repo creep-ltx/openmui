@@ -1300,9 +1300,6 @@ IPTR String__MUIM_Draw(struct IClass *cl, Object *obj,
         return 0;
     }
 
-    visual = STRING_VISUAL(data);
-    if (data->msd_Flags & MSDF_SECRET)
-        visual[data->NumChars] = '\0';
     rp = _rp(obj);
     SetFont(rp, _font(obj));
     textpen = data->pens[ACTIVE(data) ? SP_ACTIVE : SP_INACTIVE];
@@ -1312,6 +1309,12 @@ IPTR String__MUIM_Draw(struct IClass *cl, Object *obj,
     data->NumChars = strlen(data->Buffer);
     if (data->BufferPos > data->NumChars)
         data->BufferPos = data->NumChars;
+
+    /* the stars cut at the length found now: the star is put back there
+     * at the end */
+    visual = STRING_VISUAL(data);
+    if (data->msd_Flags & MSDF_SECRET)
+        visual[data->NumChars] = '\0';
 
     /* a Multiline String (MUIA_Textinput_Multiline, MUI 4/5): drawn by the
      * MUI 4/5 module, which scrolls it so that the cursor is visible */
