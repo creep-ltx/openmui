@@ -2852,11 +2852,10 @@ static void group_add_minmax(struct MUI_MinMax *mi, struct MUI_MinMax *t)
  * with the spacing between them; across it the largest minimum and
  * default and the smallest maximum. A child of weight 0 counts its
  * minimum as its maximum along the axis. The weight sum is kept for the
- * layout. The two directions differ where MUI 3.8 does (measured): a
- * horizontal group adds its children's default widths, also of weight 0,
- * and SameWidth raises the minimum it counts; a vertical group adds the
- * minimum height of a child of weight 0, and SameHeight sets the
- * children's minimum heights. */
+ * layout. Both directions add their children's defaults, also of weight
+ * 0 (MUI 3.8, measured). They differ where MUI 3.8 does: SameWidth raises
+ * the minimum a horizontal group counts, SameHeight sets the children's
+ * minimum heights. */
 static void group_minmax_1d(struct MUI_GroupData *data,
     struct MinList *children, struct MUI_MinMax *mi)
 {
@@ -2922,13 +2921,14 @@ static void group_minmax_1d(struct MUI_GroupData *data,
             /* a child whose own children may all disappear has a
              * negative minimum; MUI 3.9 counts it as 0 here */
             t[a] += MAX(min, 0);
-            /* MUI 3.8 counts the default width of a child of horizontal
-             * weight 0 too (measured: a string of weight 0 beside a
-             * button, 112 + 6 + 32), although the child stays at its
-             * minimum in the layout; a vertical group counts the
-             * minimum height of a child of vertical weight 0 */
-            min = (!a || m[AX_WEIGHT]) ? m[AX_DEF] : m[AX_MIN];
-            t[a + 4] += MAX(min, 0);
+            /* MUI 3.8 counts the default of a child of weight 0 too
+             * (a string of weight 0 beside a button: 112 + 6 + 32; a
+             * Listview of vertical weight 0 above an HVSpace: 74 + 1),
+             * although the child stays at its minimum in the layout; the
+             * sum is then clamped to the group's maximum, which is the
+             * minimum when every child has weight 0
+             * (tests/lean/probe/def2d.c) */
+            t[a + 4] += MAX(m[AX_DEF], 0);
         }
         if (t[a + 2] < MUI_MAXMAX)
             t[a + 2] += sp + MIN(m[AX_WEIGHT] ? m[AX_MAX] : m[AX_MIN],
@@ -2988,8 +2988,10 @@ static void minmax_2d_rows_pass(struct GroupExtra *x,
                 _defheight(child) = MIN(maxdef_height, w0max);
             }
             min_h = MAX(min_h, _minheight(child));
-            def_h = MAX(def_h, _vweight(child) ? _defheight(child)
-                : _minheight(child));
+            /* a child of weight 0 counts its default too (MUI 3.8,
+             * def2d.c: ColGroup(2) of a weight-0 Poppen and an HVSpace
+             * defaults to 34x26) */
+            def_h = MAX(def_h, _defheight(child));
             max_h = MIN(max_h, _maxheight(child));
             if (_vweight(child) > 0)
             {
@@ -3050,8 +3052,7 @@ static void minmax_2d_columns_pass(struct GroupExtra *x,
                 _defwidth(child) = MIN(maxdef_width, w0max);
             }
             min_w = MAX(min_w, _minwidth(child));
-            def_w = MAX(def_w, _hweight(child) ? _defwidth(child)
-                : _minwidth(child));
+            def_w = MAX(def_w, _defwidth(child));
             /* null weight children limit the max size if they're
              * alone, but not if they are with non-null weight ones */
             max_w = MIN(max_w, _maxwidth(child));
