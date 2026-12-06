@@ -5756,6 +5756,24 @@ Final build (bbc1ad10) against `lean` (940aa31f), side by side, this session:
 
 ## Left open
 
+- **Round `compat6` (2026-12-06)**: **MUIM_Mccprefs_RegisterGadget's context menus** (Reset to
+  defaults / Last saved / Restore on an .mcp's gadgets) were built in the settings program (a subclass
+  of each .mcp class catches the method, so the library is not involved) and taken back: NListviews.mcp,
+  TextEditor.mcp and BetterString.mcp register only when their MUIMasterBase says version 20 or later,
+  and they open the library in their library init, which runs in ramlib's process: it gets the default
+  identity (19) whatever the settings program's "Behave as" is, so nothing registered (Amiberry,
+  NListviews.mcp 19.89, the program as MUI 5). Making it work needs the identity of a library opened from
+  an init to follow the task that opened that library. Two more ways that failed: **Mccprefs as a class
+  file** (an .mcp makes its class on Mccprefs while it is being opened: loading a class file there waited
+  forever) and Mccprefs keeping the list in the library (+100 bytes for the settings program alone).
+  **The settings program's page list with MUI 5 behaviour** cannot scroll its last row into view (the
+  window wrapped in MUI 5's scrollbars; an .mcp page there is reached with the cursor keys only); as
+  before this round.
+- **Public screens of the settings** (`MUICFG_PublicScreen` not open): needs a native muiscreen.library
+  (AROS's source is in workbench/libs/muiscreen, with the leaks the audit lists) and an inspector
+  program to describe screens (the settings' "Call Inspector" runs SYS:Prefs/PSI, which OpenMUI does
+  not have); not started.
+
 - **Round `trim1` (2026-11-25)**: **A settings public screen** (the settings' `MUICFG_PublicScreen`)
   that is not open is still not opened: MUI 3.8 opens one described in its PSI file; OpenMUI never
   could on AmigaOS 3 (muiscreen.library was never opened) and the dead AROS code is gone, so it would be
