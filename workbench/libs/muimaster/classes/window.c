@@ -1163,8 +1163,6 @@ struct MUI_WindowData
     Object *wd_RightButton;
     Object *wd_RefWindow;
 
-    Object *wd_MUIGadget;
-
     Object *wd_HelpObject;
     APTR wd_HelpBubble;
     WORD wd_HelpTicker;
@@ -2726,18 +2724,6 @@ static Object *ObjectUnderPointer(struct MUI_WindowData *data, Object *obj,
     return obj;
 }
 
-void ZuneResetWindowPointer(Object *window)
-{
-    struct MUI_WindowData *data = muiWindowData(window);
-
-    if (data->wd_RenderInfo.mri_Window && !data->wd_SleepCount &&
-        data->wd_PointerType != MUIV_PointerType_Normal)
-    {
-        SetWindowPointerA(data->wd_RenderInfo.mri_Window, NULL);
-        data->wd_PointerType = MUIV_PointerType_Normal;
-    }
-}
-
 static BOOL PointerUnderCheck(Object *obj)
 {
     return TRUE;
@@ -2833,12 +2819,9 @@ static void ActivateObject(struct MUI_WindowData *data)
 static BOOL HandleDragging(Object *oWin, struct MUI_WindowData *data,
     struct IntuiMessage *imsg)
 {
-    BOOL finish_drag = zune_drag_event(oWin, &data->wd_Drag, imsg);
-
-    /* stop listening to IDCMP_MOUSEMOVE */
-    if (finish_drag)
-        ChangeEvents(data, GetDefaultEvents());
-    return finish_drag;
+    /* (no ChangeEvents at the end: the default mask has IDCMP_MOUSEMOVE,
+     * so it changed nothing; the moves are switched by WFLG_REPORTMOUSE) */
+    return zune_drag_event(oWin, &data->wd_Drag, imsg);
 }
 
 
@@ -3537,12 +3520,10 @@ static __attribute__((noinline)) void HandleRawkey(Object *win, struct MUI_Windo
 
     D(bug("HandleRawkey: try default object handlers\n"));
 
-    /* try DefaultObject */
-    disabled = FALSE;
-    if (data->wd_DefaultObject != NULL)
-        get(data->wd_DefaultObject, MUIA_Disabled, &disabled);
-    if (!cursor.next)
-        goto finished;
+    /* try DefaultObject (its own disabled state, as for the event
+     * handlers below: MUI 3.8 sends no OM_GET of MUIA_Disabled) */
+    disabled = data->wd_DefaultObject != NULL
+        && muiAreaData(data->wd_DefaultObject)->mad_DisableCount;
 
     if ((data->wd_DefaultObject != NULL) && !disabled
         && (active_object != data->wd_DefaultObject))
@@ -3600,13 +3581,9 @@ static __attribute__((noinline)) void HandleRawkey(Object *win, struct MUI_Windo
 
             if (ehn->ehn_Events == key)
             {
-                IPTR disabled = 0;
                 LONG muikey2 = ehn->ehn_Flags;
 
-                get(ehn->ehn_Object, MUIA_Disabled, &disabled);
-                if (!cursor.next)
-                    goto finished;
-                if (disabled)
+                if (muiAreaData(ehn->ehn_Object)->mad_DisableCount)
                     continue;
 
                 //bug("control char\n");
@@ -4423,6 +4400,25 @@ IPTR Window__OM_DISPOSE(struct IClass *cl, Object *obj, Msg msg)
  */
 static ULONG WindowOpen(struct IClass *cl, Object *obj);
 
+/* A sleeping window's look: the busy pointer and its size locked (MUI
+ * 3.8 changes the limits with WindowLimits too); its events are ignored
+ * in _zune_window_message(). At the first Sleep, and when a window that
+ * was closed asleep opens again (it kept its count) */
+static __attribute__((noinline)) void WindowSleepOn(
+    struct MUI_WindowData *data __asm("a0"))
+{
+    struct Window *w = data->wd_RenderInfo.mri_Window;
+
+    SetWindowPointer(w, WA_BusyPointer, TRUE, WA_PointerDelay, TRUE,
+        TAG_DONE);
+    data->wd_SleepMaxHeight = w->MaxHeight;
+    data->wd_SleepMinHeight = w->MinHeight;
+    data->wd_SleepMaxWidth = w->MaxWidth;
+    data->wd_SleepMinWidth = w->MinWidth;
+    WindowLimits(w, w->Width, w->Height, w->Width, w->Height);
+}
+
+
 /* Apply supported tags in order, including open/close, focus, borrowed
  * selectors, sleeping and private iconification visibility; forward the
  * same list to Notify and return its result. Local operation failures are
@@ -4569,26 +4565,7 @@ IPTR Window__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 data->wd_SleepCount++;
                 if (data->wd_RenderInfo.mri_Window
                     && (data->wd_SleepCount == 1))
-                {
-                    SetWindowPointer
-                        (data->wd_RenderInfo.mri_Window,
-                        WA_BusyPointer, TRUE,
-                        WA_PointerDelay, TRUE, TAG_DONE);
-
-                    /* event handling is disabled in _zune_window_message() */
-
-                    data->wd_SleepMaxHeight=data->wd_RenderInfo.mri_Window->MaxHeight;
-                    data->wd_SleepMinHeight=data->wd_RenderInfo.mri_Window->MinHeight;
-                    data->wd_SleepMaxWidth=data->wd_RenderInfo.mri_Window->MaxWidth;
-                    data->wd_SleepMinWidth=data->wd_RenderInfo.mri_Window->MinWidth;
-                    /* According to MUI autodocs, sleeping windows can't be resized.
-                     * MUI 3.8/AmigaOS also changes min/max values with WindowLimits */
-                    WindowLimits(data->wd_RenderInfo.mri_Window,
-                        data->wd_RenderInfo.mri_Window->Width,
-                        data->wd_RenderInfo.mri_Window->Height,
-                        data->wd_RenderInfo.mri_Window->Width,
-                        data->wd_RenderInfo.mri_Window->Height);
-                }
+                    WindowSleepOn(data);
             }
             else
             {
@@ -5257,6 +5234,8 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
         zune_window_buffer(&data->wd_RenderInfo);
 
     data->wd_Flags |= MUIWF_OPENED;
+    if (data->wd_SleepCount > 0)
+        WindowSleepOn(data);
 
     WindowShow(cl, obj);
     WindowBackground(data);
@@ -5563,7 +5542,6 @@ IPTR Window__MUIM_AddEventHandler(struct IClass *cl, Object *obj,
 
     //D(bug("muimaster.library/window.c: Add Eventhandler %p\n", msg->ehnode));
 
-    msg->ehnode->ehn_Priority = msg->ehnode->ehn_Priority;
     EnqueueByPriAndAddress((struct List *)&data->wd_EHList,
         (struct Node *)msg->ehnode);
     ChangeEvents(data, GetDefaultEvents());

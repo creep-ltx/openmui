@@ -79,6 +79,26 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   it on, the MUI demos, NList, NListtree, TextEditor, TheBar, UP-Demo and
   YAM 2.5/2.9 look the same as with it off (Amiberry).
 
+- The rest of the 2026-11-27 code audit's bugs (second round, Amiberry
+  checks with `tests/lean/audit2probe.c` against the earlier library):
+  a `RowGroup(1)` given a second child put it below the first; a page
+  group's `MUIA_Group_ActivePage` given before its children was reset to
+  0; Numeric's Increase and Decrease wrapped at the LONG limits (Page Down
+  near the top gave Min); `MUIM_List_Compare` sent to a Listview answered
+  0; a window closed while asleep opened again awake to the eye but deaf;
+  Paste into a String ignored Accept, Reject and Integer; a Slider whose
+  range grew kept its narrow knob; a list row did not get lower again with
+  a smaller font; an application disposed from inside its own input loop
+  wrote into freed memory and lost 8 KB; a Workbench message for a window
+  already disposed went to freed memory; iconifying with no way back (no
+  icon, no menu item, no commodity) made the program invisible; frame
+  pictures on a palette screen showed the file's pen numbers;
+  `MUIM_Menustrip_Popup` polled 50 times a second while open. Several
+  smaller ones and dead code with them (details in
+  docs/lean/audit-2026-11-27.md). A MUI pen on the Special page goes back
+  to the screen's pen from its context menu. The library is 84 bytes
+  smaller; MUI's demos give the same pixels and memory figures as before.
+
 ## 1.1b3 (2026-12-01)
 
 spotUP's pull requests #2-#4, taken where they keep OpenMUI as fast, small

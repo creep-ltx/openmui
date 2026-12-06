@@ -778,9 +778,9 @@ static int CalcDimsOfEntry(struct IClass *cl, Object *obj, int pos)
     /* after the display hook, which might have changed the list */
     entry = &data->entries[pos];
 
-    /* Set height to at least minheight */
-    if (entry->height < data->entry_minheight)
-        entry->height = data->entry_minheight;
+    /* measured afresh from minheight: a smaller font or a shorter
+     * entry makes the row lower again */
+    entry->height = data->entry_minheight;
 
     for (j = 0; j < data->columns; j++)
     {
