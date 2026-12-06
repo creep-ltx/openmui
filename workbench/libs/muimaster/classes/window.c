@@ -1503,10 +1503,10 @@ static __attribute__((noinline)) BOOL SetupRenderInfo(Object *obj, struct MUI_Wi
 
         if (data->wd_UserPublicScreen)
             scr = LockPubScreen(data->wd_UserPublicScreen);
-        else if (name && name[0])
-        {
-            scr = LockPubScreen(name);
-        }
+        else if (name[0])
+            /* the application module (appx.c): opened from its
+             * description if it is not open, or «Frontmost» */
+            scr = zune_app_pubscreen(name);
         if (!scr && !(scr = LockPubScreen(NULL)))
             return FALSE;
         data->wd_Flags |= MUIWF_SCREENLOCKED;

@@ -565,3 +565,74 @@ IPTR zune_app_method(struct IClass *cl, Object *obj, Msg msg)
     }
     return 0;
 }
+
+/* The settings' public screen locked (window.c, Setup; a name is set).
+ * When it is not open: "«Frontmost»" is the active screen if it is
+ * public; another name is
+ * opened from its description in PublicScreens.iff (OpenMUI's drawer
+ * first, then MUI's) through muiscreen.library, as on MUI 3.8. It is
+ * opened with AutoClose: it closes when the last window leaves it (MUI 3.8
+ * closes it when the last MUI application on it closes its windows: its
+ * end, its iconify, a settings change; a program that closes its only
+ * window before it opens the next sees the screen close and open again
+ * here). The screen locked, or NULL. */
+#include <intuition/intuitionbase.h>
+#include <libraries/muiscreen.h>
+#include <proto/muiscreen.h>
+
+struct Screen *zune_app_pubscreen(CONST_STRPTR name)
+{
+    static CONST_STRPTR const files[] = {
+        "ENV:OpenMUI/PublicScreens.iff", "ENV:MUI/PublicScreens.iff" };
+    struct Library *MUIScreenBase;
+    struct Screen *scr;
+    int i;
+
+    if ((scr = LockPubScreen((STRPTR)name)))
+        return scr;
+    if ((UBYTE)name[0] == 0xAB)
+    {
+        char found[MAXPUBSCREENNAME + 1];
+        struct List *list;
+        struct Node *n;
+        struct Screen *active;
+        ULONG lock;
+
+        if (stricmp(name, PSD_NAME_FRONTMOST))
+            return NULL;
+        found[0] = 0;
+        list = LockPubScreenList();
+        lock = LockIBase(0);
+        active = IntuitionBase->ActiveScreen;
+        UnlockIBase(lock);
+        for (n = list->lh_Head; n->ln_Succ; n = n->ln_Succ)
+            if (((struct PubScreenNode *)n)->psn_Screen == active && n->ln_Name)
+                strlcpy(found, n->ln_Name, sizeof(found));
+        UnlockPubScreenList();
+        return found[0] ? LockPubScreen(found) : NULL;
+    }
+    if (!(MUIScreenBase = OpenLibrary("muiscreen.library", 19)))
+        return NULL;
+    for (i = 0; i < 2; i++)
+    {
+        APTR pf = MUIS_OpenPubFile((STRPTR)files[i], MODE_OLDFILE);
+        struct MUI_PubScreenDesc *d;
+        BOOL done = FALSE;
+
+        if (!pf)
+            continue;
+        while (!done && (d = MUIS_ReadPubFile(pf)))
+            if (!stricmp(d->Name, name))
+            {
+                d->AutoClose = TRUE;
+                MUIS_OpenPubScreen(d);
+                done = TRUE;
+            }
+        MUIS_ClosePubFile(pf);
+        if (done)
+            break;
+    }
+    CloseLibrary(MUIScreenBase);
+    return LockPubScreen((STRPTR)name);
+}
+

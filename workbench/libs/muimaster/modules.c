@@ -617,12 +617,14 @@ ZMC(zune_configdata_set, ZMOD_PREFS, ZunePrefsModule, configdata_set, 3, 0);
 #define ZMC_OFS_ZuneAppModule_cxmsg 12
 #define ZMC_OFS_ZuneAppModule_appmsg 16
 #define ZMC_OFS_ZuneAppModule_version 20
+#define ZMC_OFS_ZuneAppModule_pubscreen 24
 ZMC(zune_app_method, ZMOD_APP, ZuneAppModule, method, 3, 0);
 ZMC(zune_app_rexx, ZMOD_APP, ZuneAppModule, rexx, 3, 0);
 ZMC(zune_app_iconify, ZMOD_APP, ZuneAppModule, iconify, 3, 0);
 ZMC(zune_app_cxmsg, ZMOD_APP, ZuneAppModule, cxmsg, 3, 0);
 ZMC(zune_app_appmsg, ZMOD_APP, ZuneAppModule, appmsg, 3, 0);
 ZMC(zune_app_version, ZMOD_APP, ZuneAppModule, version, 1, 0);
+ZMC(zune_app_pubscreen, ZMOD_APP, ZuneAppModule, pubscreen, 1, 0);
 
 /* String's rarely used parts (stringx.c) */
 #define ZMC_OFS_ZuneStringModule_clip 0
