@@ -29,6 +29,8 @@ class ReleaseTests(unittest.TestCase):
         self.library('opentest', '1.0')
         (self.build / 'Tools').mkdir()
         self.library('Tools/OpenMUISwitch', '1.0')
+        (self.build / 'Libs').mkdir()
+        self.library('Libs/muiscreen.library', '19.1')
 
     def library(self, name, version, date='12.10.2026', stage=' Zune68 Beta 1'):
         code = b'\x70\x00\x4e\x75' + f'$VER: {name} {version} ({date}){stage}\r\n\0'.encode()
@@ -185,7 +187,7 @@ class ReleaseTests(unittest.TestCase):
             path = self.build / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b'fixture')
-        for name in ['Prefs/OpenMUI', 'Prefs/OpenMUI.info']:
+        for name in ['Prefs/OpenMUI', 'Prefs/OpenMUI.info', 'Prefs/PSI', 'Prefs/PSI.info']:
             with self.assertRaisesRegex(ValueError, 'missing ' + name):
                 release.release(self.build, self.output, 'lha')
             path = self.build / name

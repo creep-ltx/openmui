@@ -53,8 +53,9 @@
 
 #define LIBNAME "muiscreen.library"
 #define VERSION 19
-#define REVISION 20
-#define VSTRING "muiscreen.library 19.20 (06.12.2026) OpenMUI"
+/* 19.1: below MUI 3.8's 19.12, so the installer keeps a real MUI's own one */
+#define REVISION 1
+#define VSTRING "muiscreen.library 19.1 (06.12.2026) OpenMUI"
 
 #ifndef REG
 #define REG(r, a) a __asm(#r)

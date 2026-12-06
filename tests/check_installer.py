@@ -121,6 +121,7 @@ def main():
     problems = check(script)
     # the files the script installs from the package by name
     known = {package_path(n) for n in files} | {'Libs/muimaster.library',
+                          'Libs/muiscreen.library',
                           'Tools/OpenMUISwitch', 'ReadMe', 'ReadMe.info',
                           'Home/OpenMUI.info', 'Home/ReadMe.info'}
     known |= {'Home/' + n for n in HOME_PROJECTS} | {'Home/' + n + '.info' for n in HOME_PROJECTS}
