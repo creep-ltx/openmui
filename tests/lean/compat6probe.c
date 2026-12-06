@@ -4,6 +4,8 @@
  *              6 s while the runner moves the pointer onto the String (at about 2 s) and off
  *              (at about 4 s). MUI 3.8: never set (no String menu)
  *   rmbnomenu  the same without a menu strip: OpenMUI's String menu traps the button
+ *   framedyn   (opens muimaster.library 20: MUI 4/5 behaviour) two buttons with
+ *              MUIA_FrameDynamic TRUE, open 8 s: the runner moves the pointer onto one and grabs
  * Build: m68k-amigaos-gcc -Os -m68000 -noixemul -s -I<build>/SDK/include -o compat6probe
  *        compat6probe.c -lmui -lamiga */
 #include <libraries/mui.h>
@@ -69,15 +71,45 @@ static void case_rmbtrap(BOOL menus)
     MUI_DisposeObject(app);
 }
 
+static void case_framedyn(void)
+{
+    Object *app, *win, *a, *b;
+    ULONG sigs = 0;
+    int i;
+    a = TextObject, ButtonFrame, MUIA_InputMode, MUIV_InputMode_RelVerify,
+        MUIA_Background, MUII_ButtonBack, MUIA_Text_Contents, (IPTR)"\33cFirst",
+        MUIA_FrameDynamic, TRUE, End;
+    b = TextObject, ButtonFrame, MUIA_InputMode, MUIV_InputMode_RelVerify,
+        MUIA_Background, MUII_ButtonBack, MUIA_Text_Contents, (IPTR)"\33cSecond",
+        MUIA_FrameDynamic, TRUE, End;
+    app = ApplicationObject, MUIA_Application_Title, (IPTR)"Compat6Probe",
+        MUIA_Application_Base, (IPTR)"COMPAT6PROBE",
+        SubWindow, (IPTR)(win = WindowObject, MUIA_Window_Title, (IPTR)"Compat6Probe",
+            MUIA_Window_ID, 0,
+            WindowContents, (IPTR)HGroup, Child, (IPTR)a, Child, (IPTR)b, End, End), End;
+    if (!app) { printf("framedyn: no application\n"); return; }
+    set(win, MUIA_Window_Open, TRUE);
+    printf("framedyn: open, FrameDynamic %ld\n", xget(a, MUIA_FrameDynamic));
+    fflush(stdout);
+    for (i = 0; i < 400; i++) {
+        DoMethod(app, MUIM_Application_NewInput, (IPTR)&sigs);
+        sigs = 0;
+        Delay(1);
+    }
+    MUI_DisposeObject(app);
+}
+
 int main(int argc, char **argv)
 {
     const char *c = argc > 1 ? argv[1] : "";
-    if (!(MUIMasterBase = OpenLibrary("muimaster.library", 19))) {
+    if (!(MUIMasterBase = OpenLibrary("muimaster.library",
+        !strcmp(c, "framedyn") ? 20 : 19))) {
         printf("no muimaster.library\n");
         return 20;
     }
     if (!strcmp(c, "rmbtrap")) case_rmbtrap(TRUE);
     else if (!strcmp(c, "rmbnomenu")) case_rmbtrap(FALSE);
+    else if (!strcmp(c, "framedyn")) case_framedyn();
     else printf("compat6probe: unknown case \"%s\"\n", c);
     CloseLibrary(MUIMasterBase);
     return 0;

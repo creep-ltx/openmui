@@ -1237,6 +1237,9 @@ struct MUI_WindowData
 #define MUIWF_CTXMENUS          (1<<22) /* an object with a context menu
                                          * was set up since the window's
                                          * last Setup (Area tells) */
+#define MUIWF_FRAMEDYN          (1<<23) /* an object with MUIA_FrameDynamic
+                                         * was set up (Area tells): the
+                                         * hover module looks at moves */
 
 /* Bubble help delays in IntuiTicks (1/10 s), from the settings as on
  * MUI 3.8 (2.0 s and 0.3 s by default); Zune used fixed 1.0 and 0.3 s */
@@ -1755,6 +1758,13 @@ static void RemoveEventHandler(struct MUI_WindowData *data,
 void zune_window_ctxmenus(Object *window __asm("a0"))
 {
     muiWindowData(window)->wd_Flags |= MUIWF_CTXMENUS;
+}
+
+/* Area and the MUI 4/5 module: an object with MUIA_FrameDynamic is set up
+ * in window (its frame is shown while the pointer is over it) */
+void zune_window_framedyn(Object *window)
+{
+    muiWindowData(window)->wd_Flags |= MUIWF_FRAMEDYN;
 }
 
 void zune_window_handler_events(Object *window,
@@ -2735,7 +2745,8 @@ static BOOL PointerUnderCheck(Object *obj)
 static __attribute__((noinline)) void WindowHover(Object *win __asm("a0"),
     LONG x __asm("d0"), LONG y __asm("d1"))
 {
-    if (*muiGlobalInfo(win)->mgi_Prefs->hover_background)
+    if (*muiGlobalInfo(win)->mgi_Prefs->hover_background
+        || (muiWindowData(win)->wd_Flags & MUIWF_FRAMEDYN))
         zune_window_hover(win, x, y);
 }
 
@@ -5178,8 +5189,9 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
     }
 
     /* I got display info, so calculate your display dependant data
-     * (objects with a context menu say so again: zune_window_ctxmenus) */
-    data->wd_Flags &= ~MUIWF_CTXMENUS;
+     * (objects with a context menu say so again: zune_window_ctxmenus,
+     * with MUIA_FrameDynamic: zune_window_framedyn) */
+    data->wd_Flags &= ~(MUIWF_CTXMENUS | MUIWF_FRAMEDYN);
     if (!DoSetupMethod(data->wd_RootObject, &data->wd_RenderInfo))
     {
         WindowUnsetup(obj, data, 1);

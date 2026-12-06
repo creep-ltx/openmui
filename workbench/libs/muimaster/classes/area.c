@@ -3386,6 +3386,9 @@ static IPTR Area__MUIM_Setup(struct IClass *cl, Object *obj,
             zune_imspec_setup(MUII_SelectedBack, muiRenderInfo(obj));
     }
 
+    /* MUIA_FrameDynamic (MUI 4/5): the window's hover looks for it */
+    if (data->mad_Flags2 & MADF2_FRAMEDYNAMIC)
+        zune_window_framedyn(_win(obj));
     if (data->mad_InputMode != MUIV_InputMode_None || AREA_CONTEXTMENU(data)) {
         if (AREA_CONTEXTMENU(data))
             zune_window_ctxmenus(_win(obj));

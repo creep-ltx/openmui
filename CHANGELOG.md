@@ -41,6 +41,10 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   show in the Theme cycle. None is chosen. They name the Inter font; without
   an `Inter.font` the screen font is used.
 
+- MUI 5's `MUIA_FrameDynamic`: an object shows its frame only while the
+  pointer is over it (toolbar buttons). The hover is in the title gadget
+  module with the hover background; a window has it looked for only when
+  an object of it has the attribute. The library is 92 bytes larger.
 - The middle-button drag and the drag look of the Navigation page are
   honoured: with *Middle button* on (MUI 3.8's default is off), the middle
   button, with the qualifier if one is set, starts a drag of a draggable
