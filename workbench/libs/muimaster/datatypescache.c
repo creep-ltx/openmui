@@ -226,7 +226,7 @@ static Object *LoadDTPicture(CONST_STRPTR filename, struct Screen *scr, BOOL dtD
         GetDTAttrs(o, PDTA_BitMapHeader, (IPTR) &bmhd, TAG_DONE);
         if ((bmhd) && (bmhd->bmh_Masking == mskHasAlpha))
         {
-            if (GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH) >= 15)
+            if (scr && GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH) >= 15)
             {
                 dtDoRemap = FALSE;
                 dtBMFree = FALSE;
@@ -459,8 +459,10 @@ struct NewImage *GetImageFromFile(char *name, struct Screen *scr)
                 {
                     depth = (ULONG) GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH);
 
+                    /* remapped to the screen's pens: unremapped, a palette
+                     * screen shows the file's pen numbers */
                     if (depth < 15)
-                        ni->o = LoadDTPicture(name, scr, FALSE, FALSE);
+                        ni->o = LoadDTPicture(name, scr, TRUE, FALSE);
                     if (ni->o != NULL)
                     {
                         GetDTAttrs(ni->o, PDTA_DestBitMap,
