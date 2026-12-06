@@ -59,8 +59,10 @@ whose "Behave as" says so.
   its minimum takes the odd pixel (101/42/42 of 185; OpenMUI 100/42/43). In round 5 six suite windows had
   moved a little away from MUI 3.8 (YAM 2.5's message list one pixel shorter, NFS-GUI, IBrowse 2.5,
   MultiRen, RO, TheBar demo 9) and one demopix window (Subtask), while 13 came nearer.
-- **Strings and the right button**: over a String OpenMUI sets WFLG_RMBTRAP (its own edit menu) in a MUI 3
-  program too; MUI 3.8 does not (`idcmpprobe hold`; as before this round).
+- **Strings and the right button**: OpenMUI's String has an edit menu of its own (Cut, Copy, Paste); MUI
+  3.8's has none. In a program that gets MUI 3.8, a window with menus keeps the right button for its menus
+  over a String, as on MUI 3.8 (since round `compat6`, `tests/lean/compat6probe.c rmbtrap`); in a window
+  without menus the edit menu opens.
 - **Window sizes**: NFS-GUI's list is 1 pixel off; TinyMeterPrefs' default height; the HTMLtext demo is 1
   pixel narrower, and its string is not active at the start (MUI 3.8's is). Pointers is 640x244 against
   640x256. What makes MUI 5 wrap a too-large window (a plain probe window opened clipped, without

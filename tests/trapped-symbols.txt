@@ -316,7 +316,6 @@ _zune_mem_free
 _zune_module_get
 _zune_pen_spec_to_intern
 _zune_penspec_cleanup
-_zune_penspec_fill_rgb
 _zune_penspec_setup
 _zune_text_compact
 _zune_text_destroy
