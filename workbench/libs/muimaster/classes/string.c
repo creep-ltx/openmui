@@ -571,9 +571,13 @@ IPTR String__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     BOOL fixed = GetTagData(MUIA_Textinput_Font, MUIV_Textinput_Font_Normal,
         msg->ops_AttrList) == MUIV_Textinput_Font_Fixed;
 
+    /* The default edit menu (Cut, Copy, Paste: OpenMUI's own, MUI 3.8's
+     * String has none): 1, or in a program that gets MUI 3.8 2, which
+     * leaves the right button to the window's menus where it has some
+     * (window.c, ContextMenuUnderPointerCheck), as on MUI 3.8 */
     obj = (Object *) DoSuperNewTags(cl, obj, NULL,
         MUIA_PointerType, MUIV_PointerType_Text,
-        MUIA_ContextMenu, 1,
+        MUIA_ContextMenu, zune_task_identity() < ZUNE_ID_MUI4 ? 2 : 1,
         fixed ? MUIA_Font : TAG_IGNORE, MUIV_Font_Fixed,
         TAG_MORE, (IPTR) msg->ops_AttrList);
     if (!obj)
@@ -1712,7 +1716,7 @@ static __attribute__((noinline)) IPTR String_Module(struct IClass *cl,
     if (msg->MethodID != MUIM_String_Insert)
     {
         get(obj, MUIA_ContextMenu, &menu);
-        if (menu != 1)
+        if (menu > 2)   /* (1 or 2: the default menu, OM_NEW) */
             return DoSuperMethodA(cl, obj, msg);
     }
     return zune_string_method(cl, obj, msg, &string_ops);

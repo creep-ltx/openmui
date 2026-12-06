@@ -2782,7 +2782,18 @@ static __attribute__((noinline)) BOOL UpdatePointer(Object *oWin,
  * bubble and the pointer shape, which before had a copy of its own */
 static BOOL ContextMenuUnderPointerCheck(Object *obj)
 {
-    return AREA_CONTEXTMENU(muiAreaData(obj)) ? TRUE : FALSE;
+    APTR menu = AREA_CONTEXTMENU(muiAreaData(obj));
+
+    /* 2: a String's default edit menu in a program that gets MUI 3.8
+     * (string.c): MUI 3.8's String has none, the right button opens the
+     * window's menus where it has some */
+    if (menu == (APTR)2)
+    {
+        struct MUI_WindowData *wd = muiWindowData(_win(obj));
+
+        return !wd->wd_Menu || wd->wd_NoMenus;
+    }
+    return menu ? TRUE : FALSE;
 }
 
 /**************/
