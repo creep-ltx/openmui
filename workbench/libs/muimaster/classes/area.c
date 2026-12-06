@@ -3916,6 +3916,12 @@ static IPTR event_button(Class *cl, Object *obj, struct IntuiMessage *imsg)
     BOOL in = _between(_left(obj), imsg->MouseX, _right(obj)) &&
               _between(_top(obj), imsg->MouseY, _bottom(obj));
 
+    /* a drag with the middle button (Navigation page): the module, whose
+     * TRUE is MUI_EventHandlerRC_Eat */
+    if (imsg->Code == MIDDLEDOWN)
+        return in && (data->mad_Flags & MADF_DRAGGABLE)
+            ? zune_area_drag_motion(obj, imsg) : 0;
+
     switch (imsg->Code) {
     case SELECTDOWN:
         if (data->mad_InputMode == MUIV_InputMode_None)

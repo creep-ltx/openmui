@@ -41,8 +41,20 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   show in the Theme cycle. None is chosen. They name the Inter font; without
   an `Inter.font` the screen font is used.
 
+- The middle-button drag and the drag look of the Navigation page are
+  honoured: with *Middle button* on (MUI 3.8's default is off), the middle
+  button, with the qualifier if one is set, starts a drag of a draggable
+  object at once and its release drops; a drag image is drawn ghosted
+  (every other pixel) over a box that takes the drop, outside one, always
+  or never, as set (default: over a box). The code is in the drag and drop
+  module; the library is not larger for it.
+
 ### Changed
 
+- In a program that gets MUI 3.8, a String no longer keeps the right
+  button from a window's menus: MUI 3.8's String has no menu of its own.
+  OpenMUI's edit menu (Cut, Copy, Paste) opens where the window has no
+  menus, and in programs that get MUI 4 or 5 as before.
 - **OpenMUI Extras**: Spot's UP-MCC (its classes, `up-mcc.library`, the
   Inter font and its themes, 1.3 MB installed, 42% of OpenMUI's install)
   and the themes moved out of OpenMUI into an archive of their own,
