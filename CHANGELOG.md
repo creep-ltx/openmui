@@ -11,7 +11,7 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 Public screens (muiscreen.library and PSI), themes, MUI 5's Title tabs and
 `MUIA_FrameDynamic`, the middle-button drag, OpenMUI Extras in an archive of
 its own, the second round of the audit's fixes and three window sizes now
-as on MUI 3.8. The library file is 234,088 bytes stripped (1.1b3: 233,372).
+as on MUI 3.8. The library file is 234,348 bytes stripped (1.1b3: 233,372).
 
 ### Added
 
@@ -77,6 +77,9 @@ as on MUI 3.8. The library file is 234,088 bytes stripped (1.1b3: 233,372).
 
 ### Changed
 
+- A running program follows the global settings when they change (*Use*
+  or *Save* in the settings program, a theme picked), as it already did for
+  its own settings; its own settings still lie over them (spotUP, #11).
 - In a program that gets MUI 3.8, a String no longer keeps the right
   button from a window's menus: MUI 3.8's String has no menu of its own.
   OpenMUI's edit menu (Cut, Copy, Paste) opens where the window has no
@@ -96,6 +99,13 @@ as on MUI 3.8. The library file is 234,088 bytes stripped (1.1b3: 233,372).
 
 ### Fixed
 
+- A program whose settings changed while a window with a popup (Popobject,
+  Poppen, Popimage, Popframe) was open could crash the machine: closing
+  that window disposed the popup's window, which the close loop was about
+  to step to (spotUP, #12).
+- A frame setting the library cannot read (a MUI 4 picture frame in
+  imported settings) gave buttons, lists and strings no frame at all; they
+  get the default frame (spotUP, #10).
 - The SDK's `muiscreen.library` headers (fd, sfd, protos, pragmas) listed
   the functions in AROS's order, not MUI's: a program built with them
   called the wrong functions on MUI 3.8's library. The settings program's
