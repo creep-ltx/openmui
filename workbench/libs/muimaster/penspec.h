@@ -52,6 +52,10 @@ BOOL zune_penspec_setup(struct MUI_PenSpec_intern *pen,
     struct MUI_RenderInfo *mri);
 BOOL zune_penspec_cleanup(struct MUI_PenSpec_intern *pen);
 
+/* TRUE when zune_penspec_drawdirect fills psi in its exact RGB colour,
+ * not with its pen (an RGB spec on a truecolor screen) */
+BOOL zune_penspec_is_direct(const struct MUI_PenSpec_intern *psi,
+    const struct MUI_RenderInfo *mri);
 void zune_penspec_drawdirect(struct MUI_PenSpec_intern *psi,
     struct RastPort *rp, struct MUI_RenderInfo *mri, LONG left, LONG top,
     LONG right, LONG bottom);
