@@ -6,6 +6,14 @@ real Amiga. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz, OS 3.1, 4 MB fast RAM.
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## Unreleased
+
+### Changed
+
+- Extras: UP-Cycle.mcc and up-mcc.library are now the 13168-byte UP-Cycle and
+  up-mcc.library 3.0 (vendor/upmcc/ORIGIN), so cycles keep the UP look and can
+  select with the stock MUIA_Cycle_Entries and MUIA_Cycle_Active tags.
+
 ## 1.1b4 (2026-12-06)
 
 Public screens (muiscreen.library and PSI), themes, MUI 5's Title tabs and
