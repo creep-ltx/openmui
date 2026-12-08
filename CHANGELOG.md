@@ -10,9 +10,11 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ### Changed
 
-- Extras: UP-Cycle.mcc and up-mcc.library are now the 13168-byte UP-Cycle and
-  up-mcc.library 3.0 (vendor/upmcc/ORIGIN), so cycles keep the UP look and can
-  select with the stock MUIA_Cycle_Entries and MUIA_Cycle_Active tags.
+- Extras: UP-Cycle.mcc and up-mcc.library are now the 13244-byte UP-Cycle and
+  up-mcc.library 4.0 (vendor/upmcc/ORIGIN), so cycles keep the UP look and can
+  select with the stock MUIA_Cycle_Entries and MUIA_Cycle_Active tags, and the
+  UP look is no longer forced after a Stock save in OpenMUI Prefs (up-mcc 5da95080;
+  UP-List and UP-Scroller rebuilt with it).
 
 ## 1.1b4 (2026-12-06)
 
