@@ -239,12 +239,14 @@ static struct BitMap *dt_node_bitmap(struct dt_node *node, APTR *mask,
 static Object *LoadDTPicture(CONST_STRPTR filename, struct Screen *scr, BOOL dtDoRemap, BOOL dtBMFree)
 {
     struct Process *myproc = (struct Process *)FindTask(NULL);
-    BOOL isproc = myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS;
-    APTR oldwindowptr = isproc ? myproc->pr_WindowPtr : NULL;
+    APTR oldwindowptr = myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS
+        ? myproc->pr_WindowPtr : NULL;
     Object *o;
 
-    /* Suppress requesters; a plain task has no pr_WindowPtr */
-    if (isproc) myproc->pr_WindowPtr = (APTR) - 1;
+    /* Suppress requesters; a plain task has no pr_WindowPtr. The type is
+     * read again rather than kept, so the frame stays as it was */
+    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        myproc->pr_WindowPtr = (APTR) - 1;
 
     if (!scr)
     {
@@ -263,7 +265,8 @@ static Object *LoadDTPicture(CONST_STRPTR filename, struct Screen *scr, BOOL dtD
         TAG_DONE);
 
     /* restore window behaviour */
-    if (isproc) myproc->pr_WindowPtr = oldwindowptr;
+    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        myproc->pr_WindowPtr = oldwindowptr;
     D(bug("[Zune:DTC] %s: picture datatype object @ 0x%p\n", __func__, o));
 
     if (o)
@@ -429,6 +432,13 @@ struct NewImage *NewImageContainer(UWORD w, UWORD h)
     *                          Pointer to an Image to be deallocated
     * Bugs:        Not known
 */
+/* DisposeImageContainer's end for an image the PNG module made */
+static __attribute__((noinline)) void DisposePngContainer(struct NewImage *ni)
+{
+    dt_png_free(ni->png);
+    FreeVec(ni);
+}
+
 void DisposeImageContainer(struct NewImage *ni)
 {
 
@@ -440,9 +450,11 @@ void DisposeImageContainer(struct NewImage *ni)
         }
         if (ni->o != NULL)
             DisposeDTObject(ni->o);
+        /* a tail call, so the frame stays as it was without PNG */
         if (ni->png != NULL)
-            dt_png_free(ni->png);
-        FreeVec(ni);
+            DisposePngContainer(ni);
+        else
+            FreeVec(ni);
     }
 }
 
@@ -466,6 +478,20 @@ void dt_prepare_picture(struct dt_node *node, LONG pen)
     *             This function uses DataTypes for loading images, so be sure to have
     *             the specific DataTypes installed
 */
+#define NOT_PNG ((struct NewImage *)-1)
+
+/* GetImageFromFile's PNG step, apart so ni needs no stack slot there:
+ * the image, NULL when it could not be made, or NOT_PNG for datatypes */
+static __attribute__((noinline)) struct NewImage *png_image_file(
+    CONST_STRPTR name, struct Screen *scr)
+{
+    struct NewImage *ni = NULL;
+
+    if (png_signature(name) && dt_png_image(name, scr, &ni))
+        return ni;
+    return NOT_PNG;
+}
+
 struct NewImage *GetImageFromFile(char *name, struct Screen *scr)
 {
 
@@ -480,8 +506,9 @@ struct NewImage *GetImageFromFile(char *name, struct Screen *scr)
     ni = NULL;
 
     /* a PNG is read by the PNG module; without it, datatypes */
-    if (png_signature(name) && dt_png_image(name, scr, &ni))
+    if ((ni = png_image_file(name, scr)) != NOT_PNG)
         return ni;
+    ni = NULL;
 
     pic = !ZUNE_DATATYPES() ? NULL : NewDTObject(name, DTA_SourceType, DTST_FILE,
         DTA_GroupID, GID_PICTURE,
@@ -950,6 +977,23 @@ struct dt_frame_image *load_custom_frame(CONST_STRPTR filename,
     return fi;
 }
 
+/* a PNG read by the PNG module; apart from dt_load_picture, so its
+ * frame stays as it was for a picture datatypes load */
+static __attribute__((noinline)) BOOL dt_load_png(struct dt_node *node,
+    CONST_STRPTR filename, struct Screen *scr)
+{
+    UWORD pw, ph;
+
+    if (!png_signature(filename)
+        || !(node->png = dt_png_load(filename, scr, &pw, &ph)))
+        return FALSE;
+    node->width = pw;
+    node->height = ph;
+    node->mask = node->png->translucent ? mskHasAlpha : mskNone;
+    MUIMB(MUIMasterBase)->PngLoaded = 1;
+    return TRUE;
+}
+
 struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
 {
     struct dt_node *node;
@@ -1003,14 +1047,8 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
             }
             else
             {
-                UWORD pw, ph;
-
-                if (png_signature(filename)
-                    && (node->png = dt_png_load(filename, scr, &pw, &ph)))
+                if (dt_load_png(node, filename, scr))
                 {
-                    node->width = pw;
-                    node->height = ph;
-                    node->mask = node->png->translucent ? mskHasAlpha : mskNone;
                     node->scr = scr;
                     node->count = 1;
                     AddTail((struct List *)&dt_list, (struct Node *)node);

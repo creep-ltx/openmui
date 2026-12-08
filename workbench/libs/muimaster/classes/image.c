@@ -764,25 +764,34 @@ IPTR Image__MUIM_AskMinMax(struct IClass *cl, Object *obj, struct MUIP_AskMinMax
  * superclass status. Requires normal setup/show ordering and live render
  * context. No ownership transfer.
  */
+/* a PNG brush on a planar screen gets its copy blended onto the pen
+ * under it now, once the parents' backgrounds are set up, so a draw
+ * never remaps; Show and not Setup: the pen walk needs MADF_CANDRAW.
+ * Apart from Show, so Show's frame stays as it was without PNG. */
+static __attribute__((noinline)) void ImageShowPng(Object *obj,
+    struct MUI_ImageSpec_intern *img)
+{
+    LONG pen;
+
+    if (img && img->type == IST_BRUSH
+        && zune_background_fill_pen(obj, &pen) && pen >= 0)
+    {
+        dt_prepare_picture(img->u.brush.dt[0], pen);
+        if (img->u.brush.dt[1] != img->u.brush.dt[0])
+            dt_prepare_picture(img->u.brush.dt[1], pen);
+    }
+}
+
 IPTR Image__MUIM_Show(struct IClass *cl, Object *obj, struct MUIP_Show *msg)
 {
     struct MUI_ImageData *data = INST_DATA(cl, obj);
 
-    LONG pen;
-
     DoSuperMethodA(cl,obj,(Msg)msg);
     if (data->img)
         zune_imspec_show(data->img, obj);
-    /* a PNG brush on a planar screen gets its copy blended onto the pen
-     * under it now, once the parents' backgrounds are set up, so a draw
-     * never remaps; Show and not Setup: the pen walk needs MADF_CANDRAW */
-    if (data->img && data->img->type == IST_BRUSH
-        && zune_background_fill_pen(obj, &pen) && pen >= 0)
-    {
-        dt_prepare_picture(data->img->u.brush.dt[0], pen);
-        if (data->img->u.brush.dt[1] != data->img->u.brush.dt[0])
-            dt_prepare_picture(data->img->u.brush.dt[1], pen);
-    }
+    /* no PNG picture loaded yet: no brush can be one */
+    if (MUIMB(MUIMasterBase)->PngLoaded)
+        ImageShowPng(obj, data->img);
     return 1;
 }
 
