@@ -6,7 +6,7 @@ real Amiga. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz, OS 3.1, 4 MB fast RAM.
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.1b4 (2026-12-06)
+## 1.1b4 (2026-12-08)
 
 Public screens (muiscreen.library and PSI), themes, MUI 5's Title tabs and
 `MUIA_FrameDynamic`, the middle-button drag, OpenMUI Extras in an archive of
