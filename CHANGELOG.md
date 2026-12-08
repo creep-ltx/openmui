@@ -8,13 +8,42 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## 1.1b5 (not released yet)
 
+### Added
+
+- Up Rough Dark Lowres and Up Rough Light Lowres: the Up Rough themes in
+  topaz 8 with tighter spacing, for native AGA and ECS screens (spotUP, #16).
+- Settings items for MUI 4's modifiers (font colours, frame tints,
+  background brightness): the preferences program keeps them when it
+  converts a MorphOS theme instead of dropping them. Nothing draws them yet.
+  The library notes, per program, whether its settings have any; MUI 3
+  settings files cost one lookup per item when the settings are built. The
+  library is 180 bytes larger (spotUP, #21).
+
 ### Changed
 
-- Extras: UP-Cycle.mcc and up-mcc.library are now the 13244-byte UP-Cycle and
-  up-mcc.library 4.0 (vendor/upmcc/ORIGIN), so cycles keep the UP look and can
-  select with the stock MUIA_Cycle_Entries and MUIA_Cycle_Active tags, and the
-  UP look is no longer forced after a Stock save in OpenMUI Prefs (up-mcc 5da95080;
-  UP-List and UP-Scroller rebuilt with it).
+- Up Rough themes: readable group titles, visible field edges, framed
+  groups, register and pages in the paper colour (Dark no longer shows empty
+  outlines), button faces a visible step apart, roomier groups (spotUP, #16).
+- The Extras installer replaces the bundled themes on an update (the older
+  copy goes to Data/Backup, Uninstall puts it back) and installs the themes
+  as first released in `ENVARC:OpenMUI/Themes/Old` (spotUP, #17).
+- Preferences: an updated theme reaches settings saved with an older version
+  of it. Save remembers which values it laid under (setting 0x518), so they
+  are replaced, not kept as if you had set them; older settings are matched
+  against the first-release themes in Themes/Old (spotUP, #18).
+- Preferences: the category icons follow a dark theme instead of showing as
+  light blocks (spotUP, #19).
+- Extras: UP-Cycle, UP-List, UP-Scroller and up-mcc.library are up-mcc 4.0:
+  cycles keep the UP look with the stock `MUIA_Cycle_Entries` and
+  `MUIA_Cycle_Active`, and the UP look is no longer forced after a Stock save
+  (spotUP, #20).
+
+### Fixed
+
+- RGB backgrounds on true-colour screens are filled in their exact colour.
+  With no free pens left they came out in the nearest shared pen's colour
+  (`#123456` as `#31354d`); MUI 3.8 draws them exact. Palette screens are
+  unchanged. The library is 156 bytes larger (spotUP, #22).
 
 ## 1.1b4 (2026-12-08)
 
