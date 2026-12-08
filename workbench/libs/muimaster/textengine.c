@@ -966,7 +966,7 @@ static __attribute__((noinline)) void text_font_draw(ZText *text,
 
     if (!(mri->mri_Flags & MRIF_FONTPENS)
         || !(mri->mri_Tail->FontPen[0] & (1 << i))
-        || rp->FgPen != text_pen
+        || (UBYTE)rp->FgPen != text_pen  /* FgPen is a signed BYTE */
         || (pen = MUIPEN(mri->mri_Tail->FontPen[i])) == text_pen)
     {
         text_draw(text, obj, left, right, top);
