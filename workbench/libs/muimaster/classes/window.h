@@ -376,12 +376,12 @@ struct MUI_RenderInfoTail
                          * (Navigation page), a MUI_ObtainPen token or -1 */
     LONG OutlinePen;    /* the settings' rounded frame outline colour, a
                          * MUI_ObtainPen token or -1 (Halfshadow) */
-    /* MUI 4 text colours of the font presets Normal..Big (MUICFG_FontPen_*,
-     * MUI_ObtainPen tokens), obtained at window setup only when the
-     * settings have a MUI 4 item; bit 1 + i of FontPenSet: FontPen[i] is
-     * obtained (0: none, MUI 3 settings) */
-    LONG FontPen[6];
-    UBYTE FontPenSet;
+    /* MUI 4 settings only: the tail is allocated with FontPen[0..6] when
+     * mri_Flags has MRIF_FONTPENS (a MUI 3 program's tail keeps its size).
+     * FontPen[i], i 1 Normal .. 6 Big: the MUI 4 text colour of that font
+     * preset (MUICFG_FontPen_*), a MUI_ObtainPen token, obtained when bit
+     * i of FontPen[0] is set */
+    LONG FontPen[];
 };
 
 struct MUI_RenderInfo
@@ -454,6 +454,7 @@ struct MUI_RenderInfo
 #define MUIMRI_TRUECOLOR (1<<1)
 #define MUIMRI_THINFRAMES (1<<2)
 #define MUIMRI_REFRESHMODE (1<<3)
+#define MRIF_FONTPENS (1UL<<31) /* PRIV: mri_Tail has FontPen[] (window.c) */
 
 /**************************************************************************
  MUI_EventHandlerNode as used by
