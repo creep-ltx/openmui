@@ -7,8 +7,6 @@
 #define ZUNE_PICTURE_MODULE
 #define dt_load_picture zmod_load_picture
 #define dt_dispose_picture zmod_dispose_picture
-#define dt_prepare_picture zmod_prepare_picture
-#define dt_png_free zmod_png_free
 #define dt_put_on_rastport zmod_put_on_rastport
 #define dt_put_mim_on_rastport zmod_put_mim_on_rastport
 #define dt_put_on_rastport_tiled zmod_put_on_rastport_tiled
@@ -27,8 +25,7 @@ static const struct ZunePictureModule picture_module = {
     zmod_load_picture, zmod_dispose_picture, zmod_put_on_rastport,
     zmod_put_mim_on_rastport, zmod_put_on_rastport_tiled,
     zmod_load_custom_frame, zmod_dispose_custom_frame, zmod_do_frame_rects,
-    zmod_boopsi_open, zmod_boopsi_close, zmod_prepare_picture,
-    zmod_png_free
+    zmod_boopsi_open, zmod_boopsi_close
 };
 
 BOOPSI_DISPATCHER(IPTR, Zpicture_Dispatcher, cl, obj, msg)

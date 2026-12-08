@@ -33,6 +33,7 @@
 #define MUIC_Zprefs     "Zprefs.zmod"       /* Zprefs.mui: configset.c */
 #define MUIC_Zapp       "Zapp.zmod"         /* Zapp.mui: appx.c */
 #define MUIC_Zstring    "Zstring.zmod"      /* Zstring.mui: stringx.c */
+#define MUIC_Zpng       "Zpng.zmod"         /* Zpng.mui: pngdecode.c */
 
 /* Numbers, not an enum: modules.c's call stubs give them to the
  * assembler */
@@ -48,7 +49,8 @@
 #define ZMOD_PREFS 9
 #define ZMOD_APP 10
 #define ZMOD_STRING 11
-#define ZMOD_COUNT 12
+#define ZMOD_PNG 12
+#define ZMOD_COUNT 13
 
 /* The only method of a module class; answered with no object */
 #define MUIM_ZuneModule_Get 0xDA4D0001
@@ -115,8 +117,18 @@ struct ZunePictureModule
     BOOL (*boopsi_open)(CONST_STRPTR, struct MUI_RenderInfo *,
         struct Library **, Object **, UWORD *);
     void (*boopsi_close)(struct Library *, Object *);
-    void (*prepare_picture)(struct dt_node *, LONG);
-    void (*png_free)(struct png_pic *);
+};
+
+/* PNG pictures OpenMUI decodes itself (pngdecode.c); only a file that
+ * starts with the PNG signature loads it (datatypescache.c) */
+struct ZunePngModule
+{
+    struct png_pic *(*load)(CONST_STRPTR, struct Screen *, UWORD *, UWORD *);
+    BOOL (*image)(CONST_STRPTR, struct Screen *, struct NewImage **);
+    struct BitMap *(*bitmap_for)(struct png_pic *, struct RastPort *, LONG,
+        LONG, LONG, LONG);
+    void (*prepare)(struct png_pic *, LONG);
+    void (*free)(struct png_pic *);
 };
 /* The library's names for them (imspec.c) */
 BOOL zune_boopsi_image_open(CONST_STRPTR name, struct MUI_RenderInfo *mri,

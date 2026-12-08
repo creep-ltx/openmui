@@ -144,6 +144,9 @@ typedef void (*VOID_FUNC)(void);
 #ifndef ZUNE_BUILTIN_ZSTRING
 #define ZUNE_BUILTIN_ZSTRING 1
 #endif
+#ifndef ZUNE_BUILTIN_ZPNG
+#define ZUNE_BUILTIN_ZPNG 1
+#endif
 #ifndef ZUNE_BUILTIN_FRAMEADJUST
 #define ZUNE_BUILTIN_FRAMEADJUST 1
 #endif

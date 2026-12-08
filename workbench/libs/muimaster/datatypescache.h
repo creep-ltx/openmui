@@ -125,6 +125,13 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr);
 void dt_dispose_picture(struct dt_node *node);
 /* a PNG picture's planar copy for drawing on pen, made at setup */
 void dt_prepare_picture(struct dt_node *node, LONG pen);
+/* the PNG module (modules.h, pngdecode.c); a 0 or FALSE without it */
+struct png_pic *dt_png_load(CONST_STRPTR name, struct Screen *scr, UWORD *pw,
+    UWORD *ph);
+BOOL dt_png_image(CONST_STRPTR name, struct Screen *scr, struct NewImage **pni);
+struct BitMap *dt_png_bitmap_for(struct png_pic *pic, struct RastPort *rp,
+    LONG x, LONG y, LONG lw, LONG lh);
+void dt_png_prepare(struct png_pic *pic, LONG pen);
 void dt_png_free(struct png_pic *pic);
 
 int dt_width(struct dt_node *node);
