@@ -253,7 +253,7 @@ static ULONG *png_decode(CONST_STRPTR name, UWORD *pw, UWORD *ph)
 {
     static const UBYTE sig[8] = { 137, 'P', 'N', 'G', 13, 10, 26, 10 };
     struct Process *me = (struct Process *)FindTask(NULL);
-    APTR oldwin = me->pr_WindowPtr;
+    APTR oldwin = me->pr_Task.tc_Node.ln_Type == NT_PROCESS ? me->pr_WindowPtr : NULL;
     UBYTE *buf = NULL, *p, *end, *raw = NULL, *row, *prev;
     ULONG *out = NULL, *o, pal[256], w = 0, h = 0, idat = 0, len, rb, x, y, i;
     UWORD key[3] = { 0, 0, 0 };
@@ -261,9 +261,11 @@ static ULONG *png_decode(CONST_STRPTR name, UWORD *pw, UWORD *ph)
     LONG size;
     BPTR fh;
 
-    me->pr_WindowPtr = (APTR)-1;
+    /* only a process has pr_WindowPtr: a task opening the file just
+     * may see a requester */
+    if (me->pr_Task.tc_Node.ln_Type == NT_PROCESS) me->pr_WindowPtr = (APTR)-1;
     fh = Open(name, MODE_OLDFILE);
-    me->pr_WindowPtr = oldwin;
+    if (me->pr_Task.tc_Node.ln_Type == NT_PROCESS) me->pr_WindowPtr = oldwin;
     if (!fh) return NULL;
     if (Seek(fh, 0, OFFSET_END) >= 0 && (size = Seek(fh, 0, OFFSET_BEGINNING)) > 8 + 25
         && (buf = AllocVec(size, MEMF_ANY)) && Read(fh, buf, size) == size
@@ -661,11 +663,12 @@ static struct BitMap *dt_node_bitmap(struct dt_node *node, APTR *mask,
 static Object *LoadDTPicture(CONST_STRPTR filename, struct Screen *scr, BOOL dtDoRemap, BOOL dtBMFree)
 {
     struct Process *myproc = (struct Process *)FindTask(NULL);
-    APTR oldwindowptr = myproc->pr_WindowPtr;
+    BOOL isproc = myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS;
+    APTR oldwindowptr = isproc ? myproc->pr_WindowPtr : NULL;
     Object *o;
 
-    /* Suppress requesters */
-    myproc->pr_WindowPtr = (APTR) - 1;
+    /* Suppress requesters; a plain task has no pr_WindowPtr */
+    if (isproc) myproc->pr_WindowPtr = (APTR) - 1;
 
     if (!scr)
     {
@@ -684,7 +687,7 @@ static Object *LoadDTPicture(CONST_STRPTR filename, struct Screen *scr, BOOL dtD
         TAG_DONE);
 
     /* restore window behaviour */
-    myproc->pr_WindowPtr = oldwindowptr;
+    if (isproc) myproc->pr_WindowPtr = oldwindowptr;
     D(bug("[Zune:DTC] %s: picture datatype object @ 0x%p\n", __func__, o));
 
     if (o)
