@@ -383,7 +383,8 @@ done:
     return out;
 }
 
-static void png_free(struct png_pic *pic)
+/* also a NewImage's planar copy (GetImageFromFile, DisposeImageContainer) */
+void dt_png_free(struct png_pic *pic)
 {
     UWORD i;
     if (!pic) return;
@@ -899,6 +900,8 @@ void DisposeImageContainer(struct NewImage *ni)
         }
         if (ni->o != NULL)
             DisposeDTObject(ni->o);
+        if (ni->png != NULL)
+            dt_png_free(ni->png);
         FreeVec(ni);
     }
 }
@@ -931,22 +934,29 @@ struct NewImage *GetImageFromFile(char *name, struct Screen *scr)
     ni = NULL;
 
     /* a PNG is read here, so its alpha is kept whatever datatypes are
-       installed; a planar screen still gets the remapped copy below */
+       installed; a planar screen gets its remapped copy from the same
+       pixels, not from a second decode by png.datatype */
     if ((png = png_decode(name, &w, &h)))
     {
         if ((ni = NewImageContainer(w, h)))
-            CopyMem(png, ni->data, w * h * 4);
-        FreeVec(png);
-        if (ni && scr != NULL
-            && GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH) < 15
-            && (ni->o = LoadDTPicture(name, scr, FALSE, FALSE)))
         {
-            GetDTAttrs(ni->o, PDTA_DestBitMap, (IPTR) & ni->bitmap, TAG_DONE);
-            if (ni->bitmap == NULL)
-                GetDTAttrs(ni->o, PDTA_BitMap, (IPTR) & ni->bitmap, TAG_DONE);
-            if (ni->bitmap)
-                GetDTAttrs(ni->o, PDTA_MaskPlane, (IPTR) & ni->mask, TAG_DONE);
+            CopyMem(png, ni->data, w * h * 4);
+            if (scr != NULL
+                && GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH) < 15
+                && (ni->png = AllocVec(sizeof(struct png_pic), MEMF_CLEAR)))
+            {
+                ni->png->argb = png;
+                png = NULL;
+                png_screen_copy(ni->png, w, h, scr, FALSE);
+                ni->bitmap = ni->png->bm;
+                ni->mask = ni->png->mask;
+                /* never remapped again: drawn from this copy or ni->data */
+                FreeVec(ni->png->argb);
+                FreeVec(ni->png->cls);
+                ni->png->argb = NULL, ni->png->src = NULL, ni->png->cls = NULL;
+            }
         }
+        FreeVec(png);
         return ni;
     }
 
@@ -1534,7 +1544,7 @@ void dt_dispose_picture(struct dt_node *node)
             if (node->mode == MODE_PROP)
                 FreePropConfig(node);
             else if (node->png)
-                png_free(node->png);
+                dt_png_free(node->png);
             else
                 DisposeDTObject(node->o);
             FreeVec(node->filename);

@@ -90,6 +90,7 @@ BOOL zune_popup_rollout(struct Window *win, LONG frames,
     void (*draw)(Object *, APTR), Object *obj, APTR data);
 
 struct dt_node;
+struct png_pic;
 struct dt_frame_image;
 struct MUI_RenderInfo;
 struct Library;
@@ -115,6 +116,7 @@ struct ZunePictureModule
         struct Library **, Object **, UWORD *);
     void (*boopsi_close)(struct Library *, Object *);
     void (*prepare_picture)(struct dt_node *, LONG);
+    void (*png_free)(struct png_pic *);
 };
 /* The library's names for them (imspec.c) */
 BOOL zune_boopsi_image_open(CONST_STRPTR name, struct MUI_RenderInfo *mri,

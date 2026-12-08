@@ -22,6 +22,7 @@ struct NewImage
     Object *o;
     struct BitMap *bitmap;
     APTR mask;
+    struct png_pic *png;    /* a PNG's planar copy: bitmap and mask are its */
 };
 
 #define MODE_DEFAULT    0
@@ -124,6 +125,7 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr);
 void dt_dispose_picture(struct dt_node *node);
 /* a PNG picture's planar copy for drawing on pen, made at setup */
 void dt_prepare_picture(struct dt_node *node, LONG pen);
+void dt_png_free(struct png_pic *pic);
 
 int dt_width(struct dt_node *node);
 int dt_height(struct dt_node *node);
