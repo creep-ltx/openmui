@@ -5,6 +5,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "mui4conv.h"
 
@@ -193,4 +194,75 @@ int mui4_convert(const char *s, int font, char *out, int outsize)
             return 0;
     }
     return (int)strlen(out) + 1;
+}
+
+/* The value of modifier key ("TI=") after the 0xa7 byte in s, or NULL */
+static const char *mod(const char *s, const char *key)
+{
+    int n = (int)strlen(key);
+
+    if (!(s = strchr(s, MUI4_MOD)))
+        return NULL;
+    while (*s && *s != '\n')
+    {
+        if (!strncmp(++s, key, n))
+            return s + n;
+        while (*s && *s != ' ' && *s != '\n' && (unsigned char)*s != MUI4_MOD)
+            s++;
+    }
+    return NULL;
+}
+
+/* six hex digits at s, as a compact penspec "rRRGGBB" into out */
+static int rgb_pen(const char *s, char *out)
+{
+    int i;
+
+    for (i = 0; i < 6; i++)
+        if (hexval(s[i]) < 0)
+            return 0;
+    out[0] = 'r';
+    memcpy(out + 1, s, 6);
+    out[7] = 0;
+    return 1;
+}
+
+int mui4_mod_string(const char *s, int font, char *out, int outsize)
+{
+    const char *v, *slash;
+    int vis;
+
+    if (outsize < 16)
+        return 0;
+    out[0] = 0;
+    if (font)
+    {
+        /* the colour field "/cRRGGBB" among the fields after the size */
+        for (slash = strchr(s, '/'); slash; slash = strchr(slash + 1, '/'))
+            if (slash[1] == 'c' && is_mod_field(slash + 1)
+                && rgb_pen(slash + 2, out))
+                break;
+    }
+    else
+    {
+        if ((v = mod(s, "TI=")))
+            rgb_pen(v, out);
+        if ((v = mod(s, "VIS=")) && (vis = atoi(v)) >= 0 && vis < 100)
+            sprintf(out + strlen(out), "/%d", vis);
+    }
+    return out[0] ? (int)strlen(out) + 1 : 0;
+}
+
+unsigned long mui4_background_mod(const char *s)
+{
+    const char *v;
+    unsigned long m = 0;
+    int br;
+
+    /* shortcut: MUI 4 also has a darkening BR (negative); not kept */
+    if ((v = mod(s, "BR=")) && (br = atoi(v)) > 0)
+        m = br > 100 ? 100 : br;
+    if ((v = mod(s, "C=")) && atoi(v))
+        m |= 0x80;
+    return m;
 }
