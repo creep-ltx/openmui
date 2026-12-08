@@ -977,17 +977,25 @@ static __attribute__((noinline)) void text_font_draw(ZText *text,
     SetAPen(rp, text_pen);
 }
 
-/* MUI 3 settings: one bit test, then a jump (sibling call) to text_draw,
- * so the deepest stack is text_draw's frame, as before the MUI 4 colours
- * (a test inside text_draw grew its frame by 4 bytes) */
-void zune_text_draw(ZText *text, Object *obj, WORD left, WORD right,
-    WORD top)
-{
-    if (obj && (muiAreaData(obj)->mad_Flags2 & MADF2_FONTPEN))
-        text_font_draw(text, obj, left, right, top);
-    else
-        text_draw(text, obj, left, right, top);
-}
+/* zune_text_draw: MUI 3 settings cost one MADF2_FONTPEN test, then a jump
+ * to text_draw with the caller's stack arguments untouched, so the deepest
+ * stack is text_draw's frame, as before the MUI 4 colours. In asm because
+ * a C wrapper reloads and re-stores the 5 stack arguments before its
+ * sibling call (gcc m68k), and a test inside text_draw grows its frame. */
+asm(
+    "\t.text\n\t.even\n\t.globl _zune_text_draw\n"
+    "_zune_text_draw:\n"
+    "\tmove.l 8(%%sp),%%d0\n"            /* obj */
+    "\tjeq %a0\n"
+    "\tmove.l %%d0,%%a0\n"
+    "\tmove.w %c2(%%a0),%%d0\n"         /* low word of mad_Flags2 */
+    "\tand.w %3,%%d0\n"
+    "\tjne %a1\n"
+    "\tjra %a0\n"
+    :
+    : "s"(text_draw), "s"(text_font_draw),
+      "i"(offsetof(struct __dummyAreaData__, mad.mad_Flags2) + 2),
+      "i"(MADF2_FONTPEN));
 
 static __attribute__((noinline)) void text_draw(ZText *text, Object *obj,
     WORD left, WORD right, WORD top)
