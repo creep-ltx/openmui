@@ -78,7 +78,7 @@ def check(path):
 # alignment). mri_Flags follows six pointers; MUIMRI_TRUECOLOR is bit 1.
 MRI, RP, SPEC, GFX, CGX = 0x71000, 0x72000, 0x73000, 0x74000, 0x75000
 MRI_FLAGS, TRUECOLOR = 24, 1 << 1
-IST_COLOR, SPEC_PEN = 2, 6       # ImageSpec: type LONG, bright BYTE, union
+IST_COLOR, SPEC_PEN = 2, 4       # ImageSpec: type LONG, then the union
 PEN, RGB_AT, SHARED_PEN = 8, 14, 5
 
 
