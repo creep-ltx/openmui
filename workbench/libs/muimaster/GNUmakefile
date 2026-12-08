@@ -130,7 +130,7 @@ SOURCES = \
   classes/zmenu.c classes/zpicture.c classes/zdragdrop.c classes/zrequest.c \
   classes/zgradient.c classes/zwintitle.c classes/zframes.c \
   classes/zlist.c classes/zmui45.c classes/zprefs.c classes/zapp.c \
-  classes/zstring.c
+  classes/zstring.c classes/zpng.c
 # The functions the checks trap, kept out of line in an LTO build (above).
 # `make trapped-list` regenerates the list from a run of the checks on an
 # LTO=0 build (tests/symbols.py records every name they look up).
@@ -158,7 +158,7 @@ CLASSFILES ?= balance boopsi coloradjust colorfield dirlist floattext \
   selectgroup process dtpic register bitmap bodychunk chunkyimage \
   settingsgroup settings crawling \
   zmenu zpicture zdragdrop zrequest zgradient zwintitle zframes \
-  zlist zmui45 zprefs zapp zstring
+  zlist zmui45 zprefs zapp zstring zpng
 CF_SOURCES = $(addprefix classes/,$(CLASSFILES:=.c))
 CF_OBJECTS = $(addprefix $(BUILD)/cf/,$(CLASSFILES:=.o))
 CF_FILES = $(foreach c,$(CLASSFILES),$(BUILD)/OpenMUI/$(shell echo $(c) | awk '{print toupper(substr($$0,1,1)) substr($$0,2)}').mui)
@@ -245,6 +245,7 @@ check-core:
 else
 check-core: $(BUILD)/list-repaint-probe $(BUILD)/config-init-probe $(MUI5_PROBE_BINS) $(BUILD)/mui5-version_gate-probe core $(BUILD)/compatcheck $(BUILD)/mui5-layout-probe $(BUILD)/mui5-pointer-probe
 	$(PYTHON) ../../../tests/check_native_init.py $(BUILD)/muimaster.library
+	$(PYTHON) ../../../tests/check_png_remap.py
 	$(PYTHON) ../../../tests/check_gcc_library.py \
 	  $(BUILD)/muimaster.library
 	$(PYTHON) ../../../tests/check_class_lifetime.py \

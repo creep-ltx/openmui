@@ -32,7 +32,7 @@ extern struct Library *MUIMasterBase;
 static CONST_STRPTR const module_names[ZMOD_COUNT] = {
     MUIC_Zmenu, MUIC_Zpicture, MUIC_Zdragdrop, MUIC_Zrequest, MUIC_Zgradient,
     MUIC_Zwintitle, MUIC_Zframes, MUIC_Zlist, MUIC_Zmui45,
-    MUIC_Zprefs, MUIC_Zapp, MUIC_Zstring
+    MUIC_Zprefs, MUIC_Zapp, MUIC_Zstring, MUIC_Zpng
 };
 
 /* Modules a process could not load: not tried again while the library
@@ -373,6 +373,26 @@ ZMC(zune_boopsi_image_open, ZMOD_PICTURE, ZunePictureModule, boopsi_open,
     5, 0);
 ZMC(zmc_boopsi_image_close, ZMOD_PICTURE, ZunePictureModule, boopsi_close,
     2, 0);
+
+/* PNG pictures (pngdecode.c): without the module, datatypes load them */
+#define ZMC_OFS_ZunePngModule_load 0
+#define ZMC_OFS_ZunePngModule_image 4
+#define ZMC_OFS_ZunePngModule_bitmap_for 8
+#define ZMC_OFS_ZunePngModule_prepare 12
+#define ZMC_OFS_ZunePngModule_free 16
+ZMC_CHECK(ZunePngModule, load, 0);
+ZMC_CHECK(ZunePngModule, image, 4);
+ZMC_CHECK(ZunePngModule, bitmap_for, 8);
+ZMC_CHECK(ZunePngModule, prepare, 12);
+ZMC_CHECK(ZunePngModule, free, 16);
+ZMC(dt_png_load, ZMOD_PNG, ZunePngModule, load, 4, 0);
+ZMC(dt_png_image, ZMOD_PNG, ZunePngModule, image, 3, 0);
+/* only a module-made picture reaches these */
+ZMC(dt_png_bitmap_for, ZMOD_PNG, ZunePngModule, bitmap_for, ZMC_GUARD + 6,
+    0);
+ZMC(dt_png_prepare, ZMOD_PNG, ZunePngModule, prepare, ZMC_GUARD + 2, 0);
+/* a NewImage's planar PNG copy; only the module makes one */
+ZMC(dt_png_free, ZMOD_PNG, ZunePngModule, free, ZMC_GUARD + 1, 0);
 
 struct dt_frame_image *zmc_load_custom_frame(CONST_STRPTR filename,
     struct Screen *scr);

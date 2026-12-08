@@ -22,6 +22,7 @@ struct NewImage
     Object *o;
     struct BitMap *bitmap;
     APTR mask;
+    struct png_pic *png;    /* a PNG's planar copy: bitmap and mask are its */
 };
 
 #define MODE_DEFAULT    0
@@ -84,6 +85,7 @@ struct dt_node
     struct BackFillInfo *bfi;
     UBYTE mask;
     UWORD mode;
+    struct png_pic *png;  /* set when OpenMUI decoded a PNG itself (o is NULL) */
     struct NewImage *img_verticalcontainer;
     struct NewImage *img_verticalknob;
     struct NewImage *img_horizontalcontainer;
@@ -121,6 +123,16 @@ struct NewImage *NewImageContainer(UWORD w, UWORD h);
 
 struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr);
 void dt_dispose_picture(struct dt_node *node);
+/* a PNG picture's planar copy for drawing on pen, made at setup */
+void dt_prepare_picture(struct dt_node *node, LONG pen);
+/* the PNG module (modules.h, pngdecode.c); a 0 or FALSE without it */
+struct png_pic *dt_png_load(CONST_STRPTR name, struct Screen *scr, UWORD *pw,
+    UWORD *ph);
+BOOL dt_png_image(CONST_STRPTR name, struct Screen *scr, struct NewImage **pni);
+struct BitMap *dt_png_bitmap_for(struct png_pic *pic, struct RastPort *rp,
+    LONG x, LONG y, LONG lw, LONG lh);
+void dt_png_prepare(struct png_pic *pic, LONG pen);
+void dt_png_free(struct png_pic *pic);
 
 int dt_width(struct dt_node *node);
 int dt_height(struct dt_node *node);
