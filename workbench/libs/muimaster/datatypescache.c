@@ -966,18 +966,48 @@ struct dt_frame_image *load_custom_frame(CONST_STRPTR filename,
     return fi;
 }
 
-/* node->o, when datatypes found a PNG, replaced by the PNG module's
- * picture; apart from dt_load_picture, so its frame stays as it was */
+/* TRUE when datatypes identifies the file as a PNG picture; only the
+ * first bytes are read. Apart from dt_load_png, so its frame stays as it
+ * was. A NewDTObject made afterwards identifies the file again:
+ * DTA_DataType is ignored for a file source (datatypes autodoc). */
+static __attribute__((noinline)) BOOL dt_file_is_png(CONST_STRPTR filename)
+{
+    struct Process *myproc = (struct Process *)FindTask(NULL);
+    APTR oldwindowptr = myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS
+        ? myproc->pr_WindowPtr : NULL;
+    struct DataType *dtn;
+    BPTR lock;
+    BOOL png = FALSE;
+
+    /* no requester for a missing volume; a plain task has no pr_WindowPtr */
+    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        myproc->pr_WindowPtr = (APTR) - 1;
+    if ((lock = Lock(filename, SHARED_LOCK)))
+    {
+        if ((dtn = ObtainDataTypeA(DTST_FILE, (APTR) lock, NULL)))
+        {
+            png = !Stricmp(dtn->dtn_Header->dth_Name, "PNG");
+            ReleaseDataType(dtn);
+        }
+        UnLock(lock);
+    }
+    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        myproc->pr_WindowPtr = oldwindowptr;
+    return png;
+}
+
+/* a picture datatypes identifies as PNG read by the PNG module alone, so
+ * it is decoded once; FALSE (no PNG, or the module failed) goes on to
+ * NewDTObject as before. Apart from dt_load_picture, so its frame stays
+ * as it was */
 static __attribute__((noinline)) BOOL dt_load_png(struct dt_node *node,
     CONST_STRPTR filename, struct Screen *scr)
 {
     UWORD pw, ph;
 
-    if (!dt_is_png(node->o)
+    if (!ZUNE_DATATYPES() || !dt_file_is_png(filename)
         || !(node->png = dt_png_load(filename, scr, &pw, &ph)))
         return FALSE;
-    DisposeDTObject(node->o);
-    node->o = NULL;
     node->width = pw;
     node->height = ph;
     node->mask = node->png->translucent ? mskHasAlpha : mskNone;
@@ -1038,10 +1068,11 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
             }
             else
             {
-                if ((node->o = LoadDTPicture(filename, scr, TRUE, TRUE)))
+                if (dt_load_png(node, filename, scr)
+                    || (node->o = LoadDTPicture(filename, scr, TRUE, TRUE)))
                 {
                     struct BitMapHeader *bmhd = NULL;
-                    if (!dt_load_png(node, filename, scr))
+                    if (node->o)
                         GetDTAttrs(node->o, PDTA_BitMapHeader, (IPTR) & bmhd,
                             TAG_DONE);
                     D(bug("[Zune:DTC] %s: picture @ 0x%p\n", __func__, node->o));
