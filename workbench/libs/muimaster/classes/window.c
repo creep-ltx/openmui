@@ -1373,6 +1373,40 @@ static void __attribute__((noinline)) DisposeCustomFrames(struct MUI_RenderInfo 
     }
 }
 
+/* The MUI 4 text colours of the font presets, once per window setup
+ * (MUI 4 settings only): drawing looks them up by the preset the object
+ * keeps in mad_Flags2, no parent walk, no spec parsed per text */
+static __attribute__((noinline)) void InitRenderInfoFontPens(Object *obj,
+    struct MUI_RenderInfo *mri)
+{
+    struct MUI_RenderInfoTail *tail = mri->mri_Tail;
+    CONST_STRPTR spec;
+    LONG pen;
+    int i;
+
+    for (i = 0; i < 6; i++)
+        if ((spec = (CONST_STRPTR)DoMethod(muiGlobalInfo(obj)->mgi_Configdata,
+                MUIM_Configdata_GetString, MUICFG_FontPen_Normal + i))
+            && spec[0]
+            && (pen = MUI_ObtainPen(mri, (struct MUI_PenSpec *)spec, 0)) != -1)
+        {
+            tail->FontPen[i] = pen;
+            tail->FontPenSet |= 2 << i;
+        }
+}
+
+static __attribute__((noinline)) void CleanupRenderInfoFontPens(
+    struct MUI_RenderInfo *mri)
+{
+    struct MUI_RenderInfoTail *tail = mri->mri_Tail;
+    int i;
+
+    for (i = 0; i < 6; i++)
+        if (tail->FontPenSet & (2 << i))
+            MUI_ReleasePen(mri, tail->FontPen[i]);
+    tail->FontPenSet = 0;
+}
+
 static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI_RenderInfo *mri,
     struct MUI_WindowData *data)
 {
@@ -1436,6 +1470,8 @@ static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI
         mri->mri_Tail->OutlinePen = outline[0]
             ? MUI_ObtainPen(mri, (struct MUI_PenSpec *)outline, 0) : -1;
     }
+    if (muiGlobalInfo(obj)->mgi_Prefs->mui4_draw)
+        InitRenderInfoFontPens(obj, mri);
 }
 
 /* Unlock the render info's public screen if it was locked, forget the
@@ -1597,6 +1633,8 @@ static void CleanupRenderInfoPens(struct MUI_RenderInfo *mri,
     if (mri->mri_Tail->OutlinePen != -1)
         MUI_ReleasePen(mri, mri->mri_Tail->OutlinePen);
     mri->mri_Tail->OutlinePen = -1;
+    if (mri->mri_Tail->FontPenSet)
+        CleanupRenderInfoFontPens(mri);
 }
 
 static void CloseRenderInfoFonts(struct MUI_RenderInfo *mri)

@@ -949,6 +949,29 @@ static LONG chunk_fit(ZText *text, struct RastPort *rp, ZTextChunk *chunk,
         right + 1 - x, 32767) : 0;
 }
 
+/* Text drawn in the text pen in the MUI 4 colour of the object's font
+ * preset (area.c, set up only with MUI 4 settings), the pen obtained at
+ * window setup (window.c); highlight pens are left alone. FALSE: not
+ * drawn, no colour. Out of line: zune_text_draw's frame stays. */
+static __attribute__((noinline)) BOOL text_font_draw(ZText *text,
+    Object *obj, WORD left, WORD right, WORD top)
+{
+    struct RastPort *rp = _rp(obj);
+    struct MUI_RenderInfoTail *tail = muiRenderInfo(obj)->mri_Tail;
+    ULONG i = (muiAreaData(obj)->mad_Flags2 & MADF2_FONTPEN)
+        >> MADF2_FONTPEN_SHIFT;
+    ULONG text_pen = _pens(obj)[MPEN_TEXT], pen;
+
+    if (!tail || !(tail->FontPenSet & (1 << i)) || rp->FgPen != text_pen
+        || (pen = MUIPEN(tail->FontPen[i - 1])) == text_pen)
+        return FALSE;
+    /* FgPen is no longer the text pen: the call draws, no recursion */
+    SetAPen(rp, pen);
+    zune_text_draw(text, obj, left, right, top);
+    SetAPen(rp, text_pen);
+    return TRUE;
+}
+
 void zune_text_draw(ZText *text, Object *obj, WORD left, WORD right,
     WORD top)
 {
@@ -959,6 +982,9 @@ void zune_text_draw(ZText *text, Object *obj, WORD left, WORD right,
     LONG len;
 
     if (!text || !obj)
+        return;
+    if ((muiAreaData(obj)->mad_Flags2 & MADF2_FONTPEN)
+        && text_font_draw(text, obj, left, right, top))
         return;
 
     rp = _rp(obj);
