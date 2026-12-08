@@ -1373,6 +1373,57 @@ static void __attribute__((noinline)) DisposeCustomFrames(struct MUI_RenderInfo 
     }
 }
 
+/* MUI 4 settings only: the render info's tail, kept from setup to setup,
+ * with room for the font preset pens (MRIF_FONTPENS), so a MUI 3
+ * program's tail keeps its size. Not set up: nothing in the tail is in
+ * use. Out of memory: no tail, SetupRenderInfo allocates a plain one. */
+static __attribute__((noinline)) void AllocRenderInfoFontTail(
+    struct MUI_RenderInfo *mri)
+{
+    if (mri->mri_Flags & MRIF_FONTPENS)
+        return;
+    FreeVec(mri->mri_Tail);
+    if ((mri->mri_Tail = AllocVec(sizeof(*mri->mri_Tail) + 7 * sizeof(LONG),
+        MEMF_ANY | MEMF_CLEAR)))
+        mri->mri_Flags |= MRIF_FONTPENS;
+}
+
+/* The MUI 4 text colours of the font presets, once per window setup
+ * (MUI 4 settings only): drawing looks them up by the preset the object
+ * keeps in mad_Flags2, no parent walk, no spec parsed per text */
+static __attribute__((noinline)) void InitRenderInfoFontPens(Object *obj,
+    struct MUI_RenderInfo *mri)
+{
+    LONG *fontpen = mri->mri_Tail->FontPen;
+    CONST_STRPTR spec;
+    LONG pen;
+    int i;
+
+    if (!(mri->mri_Flags & MRIF_FONTPENS))   /* out of memory at setup */
+        return;
+    for (i = 1; i <= 6; i++)
+        if ((spec = (CONST_STRPTR)DoMethod(muiGlobalInfo(obj)->mgi_Configdata,
+                MUIM_Configdata_GetString, MUICFG_FontPen_Normal + i - 1))
+            && spec[0]
+            && (pen = MUI_ObtainPen(mri, (struct MUI_PenSpec *)spec, 0)) != -1)
+        {
+            fontpen[i] = pen;
+            fontpen[0] |= 1 << i;
+        }
+}
+
+static __attribute__((noinline)) void CleanupRenderInfoFontPens(
+    struct MUI_RenderInfo *mri)
+{
+    LONG *fontpen = mri->mri_Tail->FontPen;
+    int i;
+
+    for (i = 1; i <= 6; i++)
+        if (fontpen[0] & (1 << i))
+            MUI_ReleasePen(mri, fontpen[i]);
+    fontpen[0] = 0;
+}
+
 static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI_RenderInfo *mri,
     struct MUI_WindowData *data)
 {
@@ -1436,6 +1487,8 @@ static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI
         mri->mri_Tail->OutlinePen = outline[0]
             ? MUI_ObtainPen(mri, (struct MUI_PenSpec *)outline, 0) : -1;
     }
+    if (muiGlobalInfo(obj)->mgi_Prefs->mui4_draw)
+        InitRenderInfoFontPens(obj, mri);
 }
 
 /* Unlock the render info's public screen if it was locked, forget the
@@ -1478,6 +1531,8 @@ static __attribute__((noinline)) BOOL SetupRenderInfo(Object *obj, struct MUI_Wi
     ULONG deep;
     int i;
 
+    if (prefs->mui4_draw)
+        AllocRenderInfoFontTail(mri);
     if (!mri->mri_Tail &&
         !(mri->mri_Tail = AllocVec(sizeof(*mri->mri_Tail), MEMF_ANY | MEMF_CLEAR)))
         return FALSE;
@@ -1597,6 +1652,8 @@ static void CleanupRenderInfoPens(struct MUI_RenderInfo *mri,
     if (mri->mri_Tail->OutlinePen != -1)
         MUI_ReleasePen(mri, mri->mri_Tail->OutlinePen);
     mri->mri_Tail->OutlinePen = -1;
+    if (mri->mri_Flags & MRIF_FONTPENS)
+        CleanupRenderInfoFontPens(mri);
 }
 
 static void CloseRenderInfoFonts(struct MUI_RenderInfo *mri)

@@ -3355,6 +3355,28 @@ done:
 *       nonzero frame and title settings during this method.
 *
 */
+/* The font preset (1 Normal .. 6 Big) whose MUI 4 text colour the
+ * object takes, kept in mad_Flags2 (MADF2_FONTPEN) for zune_text_draw;
+ * MUI 4 settings only. Found as its font is: its own preset, or its
+ * parent's (set up first), Normal under the window. Other presets and
+ * TextFont pointers: 0, none. */
+static __attribute__((noinline)) void area_font_pen(Object *obj,
+    struct MUI_AreaData *data)
+{
+    IPTR preset = data->mad_FontPreset;
+    ULONG i = 0;
+
+    if (preset == MUIV_Font_Inherit)
+        i = _parent(obj) != NULL && _parent(obj) != _win(obj)
+            ? (muiAreaData(_parent(obj))->mad_Flags2 & MADF2_FONTPEN)
+                >> MADF2_FONTPEN_SHIFT
+            : -MUIV_Font_Normal;
+    else if (preset >= MUIV_Font_Big)   /* -6 .. -1 */
+        i = -preset;
+    data->mad_Flags2 = (data->mad_Flags2 & ~MADF2_FONTPEN)
+        | (i << MADF2_FONTPEN_SHIFT);
+}
+
 static IPTR Area__MUIM_Setup(struct IClass *cl, Object *obj,
                              struct MUIP_Setup *msg)
 {
@@ -3414,6 +3436,8 @@ static IPTR Area__MUIM_Setup(struct IClass *cl, Object *obj,
     } else {
         data->mad_Font = zune_font_get(obj, data->mad_FontPreset);
     }
+    if (muiGlobalInfo(obj)->mgi_Prefs->mui4_draw)
+        area_font_pen(obj, data);
 
     _flags(obj) |= MADF_SETUP;
 

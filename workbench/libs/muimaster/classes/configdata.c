@@ -559,6 +559,9 @@ static void Configdata_StoreString(struct MUI_ConfigdataData *data,
 
     if (!cfg_own(data))
         return;
+    if (id >= MUICFG_FontPen_Normal && id <= MUICFG_FontPen_Big
+        && val && *val)
+        data->prefs->mui4_draw = TRUE;
 
     /* the 16 custom frames: consecutive ids and fields */
     if (id >= MUICFG_CustomFrame_1 && id <= MUICFG_CustomFrame_16)
@@ -792,6 +795,21 @@ static __attribute__((noinline)) BOOL cfg_load(struct IClass *cl,
     return data->loaded = loaded;
 }
 
+/* A MUI 4 font colour (0x519-0x51e) other than its default "": the only
+ * MUI 4 items the library draws yet (frame tints and background
+ * modifiers: add their ids here when they are drawn) */
+static __attribute__((noinline)) BOOL cfg_mui4(struct IClass *cl,
+    Object *obj)
+{
+    ULONG id;
+    UBYTE *v;
+
+    for (id = MUICFG_FontPen_Normal; id <= MUICFG_FontPen_Big; id++)
+        if ((v = cfg_get(cl, obj, id)) && *v)
+            return TRUE;
+    return FALSE;
+}
+
 /* data->prefs from the dataspace and the defaults; without a file read,
  * the shared defaults from then on. Out of line: OM_NEW's frame. */
 static __attribute__((noinline)) void cfg_build(struct IClass *cl,
@@ -836,6 +854,10 @@ static __attribute__((noinline)) void cfg_build(struct IClass *cl,
             *(ULONG *)target = value;
     }
     data->prefs->register_look = REGISTER_LOOK_TRADITIONAL;
+
+    /* any MUI 4 item set (only themes converted by the preferences
+     * program have them): one miss per id for MUI 3 settings */
+    data->prefs->mui4_draw = cfg_mui4(cl, obj);
 
     /*---------- CustomFrames ----------*/
     /* consecutive ids and fields */

@@ -74,6 +74,13 @@ as on MUI 3.8. The library file is 234,348 bytes stripped (1.1b3: 233,372).
   (every other pixel) over a box that takes the drop, outside one, always
   or never, as set (default: over a box). The code is in the drag and drop
   module; the library is not larger for it.
+- MUI 4 font colours: a theme the settings program converted from MUI 4
+  draws the text of the six font presets that have a colour (Normal, List,
+  Tiny, Fixed, Title, Big) in that colour (Text, Cycle, List and the other
+  classes that draw text through the library's text engine, and the
+  Numericbutton's value); the Button font's colour is not drawn yet. The
+  pens are obtained once per window. Programs with MUI 3 settings pay one
+  flag test per text drawn and no stack (spotUP, #14).
 
 ### Changed
 
