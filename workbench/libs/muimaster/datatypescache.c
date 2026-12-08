@@ -255,7 +255,7 @@ static ULONG *png_decode(CONST_STRPTR name, UWORD *pw, UWORD *ph)
     struct Process *me = (struct Process *)FindTask(NULL);
     APTR oldwin = me->pr_Task.tc_Node.ln_Type == NT_PROCESS ? me->pr_WindowPtr : NULL;
     UBYTE *buf = NULL, *p, *end, *raw = NULL, *row, *prev;
-    ULONG *out = NULL, *o, pal[256], w = 0, h = 0, idat = 0, len, rb, x, y, i;
+    ULONG *out = NULL, *o, *pal = NULL, w = 0, h = 0, idat = 0, len, rb, x, y, i;
     UWORD key[3] = { 0, 0, 0 };
     UBYTE d = 0, ct = 0, ch, bpp, trns = 0, ok = 0;
     LONG size;
@@ -274,7 +274,6 @@ static ULONG *png_decode(CONST_STRPTR name, UWORD *pw, UWORD *ph)
     Close(fh);
     if (!ok) goto done;
 
-    for (i = 0; i < 256; i++) pal[i] = 0xff000000;
     /* len is kept: gathering IDAT data may overwrite this chunk's header */
     for (p = buf + 8, end = buf + size; end - p >= 12; p += 12 + len)
     {
@@ -289,13 +288,16 @@ static ULONG *png_decode(CONST_STRPTR name, UWORD *pw, UWORD *ph)
         }
         else if (type == 0x504c5445)                                /* PLTE */
         {
+            /* 1 KB off the caller's stack (MUI runs on small task stacks) */
+            if (!pal && !(pal = AllocVec(256 * sizeof(ULONG), MEMF_ANY))) goto done;
+            for (i = 0; i < 256; i++) pal[i] = 0xff000000;
             for (i = 0; i < len / 3 && i < 256; i++)
                 pal[i] = 0xff000000 | ((ULONG)c[i * 3] << 16) | (c[i * 3 + 1] << 8) | c[i * 3 + 2];
         }
         else if (type == 0x74524e53)                                /* tRNS */
         {
             if (ct == 3)
-                for (i = 0; i < len && i < 256; i++)
+                for (i = 0; pal && i < len && i < 256; i++)
                     pal[i] = (pal[i] & 0xffffff) | ((ULONG)c[i] << 24);
             else if (len >= (ct == 2 ? 6 : 2))
             {
@@ -317,7 +319,7 @@ static ULONG *png_decode(CONST_STRPTR name, UWORD *pw, UWORD *ph)
     /* shortcut: up to 8192 x 8192, enough for theme pictures and backdrops */
     if (!ch || !w || !h || w > 8192 || h > 8192 || !idat
         || (d != 8 && d != 16 && ((ct != 0 && ct != 3) || d > 8 || (d & (d - 1))))
-        || (ct == 3 && d == 16))
+        || (ct == 3 && (d == 16 || !pal)))
         goto done;
     rb = (w * ch * d + 7) >> 3;
     bpp = (ch * d + 7) >> 3;
@@ -375,6 +377,7 @@ fail:
     FreeVec(out);
     out = NULL;
 done:
+    FreeVec(pal);
     FreeVec(raw);
     FreeVec(buf);
     return out;
@@ -401,8 +404,6 @@ static void png_screen_copy(struct png_pic *pic, ULONG w, ULONG h, struct Screen
 static struct png_pic *png_load(CONST_STRPTR name, struct Screen *scr, UWORD *pw, UWORD *ph)
 {
     struct png_pic *pic;
-    struct RastPort trp;
-    ULONG w, h, n, x, y, mbpr, depth;
     ULONG *argb = png_decode(name, pw, ph);
 
     if (!argb) return NULL;
