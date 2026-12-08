@@ -376,6 +376,12 @@ struct MUI_RenderInfoTail
                          * (Navigation page), a MUI_ObtainPen token or -1 */
     LONG OutlinePen;    /* the settings' rounded frame outline colour, a
                          * MUI_ObtainPen token or -1 (Halfshadow) */
+    /* MUI 4 text colours of the font presets Normal..Big (MUICFG_FontPen_*,
+     * MUI_ObtainPen tokens), obtained at window setup only when the
+     * settings have a MUI 4 item; bit 1 + i of FontPenSet: FontPen[i] is
+     * obtained (0: none, MUI 3 settings) */
+    LONG FontPen[6];
+    UBYTE FontPenSet;
 };
 
 struct MUI_RenderInfo
