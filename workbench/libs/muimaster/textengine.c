@@ -982,6 +982,8 @@ static __attribute__((noinline)) void text_font_draw(ZText *text,
  * stack is text_draw's frame, as before the MUI 4 colours. In asm because
  * a C wrapper reloads and re-stores the 5 stack arguments before its
  * sibling call (gcc m68k), and a test inside text_draw grows its frame. */
+_Static_assert(MADF2_FONTPEN <= 0xFFFF,
+    "zune_text_draw tests only the low word of mad_Flags2");
 asm(
     "\t.text\n\t.even\n\t.globl _zune_text_draw\n"
     "_zune_text_draw:\n"
