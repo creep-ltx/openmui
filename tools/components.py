@@ -60,7 +60,9 @@ UPMCC_FILES = (*(('Libs/MUI/' + n, 'Libs/mui/' + n) for n in UPMCC_CLASSES),
                ('Themes/UP-MCC/Light.theme', 'Themes/Light.theme'))
 THEME_FILES = ('Themes/OpenMUI/Up Rough Dark.prefs', 'Themes/OpenMUI/Up Rough Light.prefs',
                # topaz 8 variants for native AGA/ECS screens
-               'Themes/OpenMUI/Up Rough Dark Lowres.prefs', 'Themes/OpenMUI/Up Rough Light Lowres.prefs')
+               'Themes/OpenMUI/Up Rough Dark Lowres.prefs', 'Themes/OpenMUI/Up Rough Light Lowres.prefs',
+               # as first released, for settings saved then (themes.h THEMES_OLD)
+               'Themes/OpenMUI/Old/Up Rough Dark.prefs', 'Themes/OpenMUI/Old/Up Rough Light.prefs')
 EXTRAS_FILES = (*(n for n, _ in UPMCC_FILES), *THEME_FILES)
 EXAMPLES = ['HelloZune', 'HGroup', 'VGroup', 'VHGroup', 'VHGroup2', 'HVGroup', 'Notify', 'TheBarDemo']
 
@@ -225,7 +227,7 @@ def extras(build):
     for source in (UPMCC / 'Include').rglob('*.h'):
         copy(source, build / 'SDK/include' / source.relative_to(UPMCC / 'Include'))
     for name in THEME_FILES:
-        copy(ROOT / 'dist/Themes' / Path(name).name, build / name)
+        copy(ROOT / 'dist/Themes' / Path(name).relative_to('Themes/OpenMUI'), build / name)
 
 
 if __name__ == '__main__':

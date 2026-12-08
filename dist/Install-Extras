@@ -14,8 +14,9 @@
 ;   same or a newer one, its font (FONTS:) and themes (ENVARC:UP-MCC,
 ;   ENV:UP-MCC) only where the user has none of that name;
 ; - the themes for OpenMUI's preferences program (Theme cycle on the
-;   System page: Up Rough Dark and Light) into ENVARC:OpenMUI/Themes, only
-;   where the user has none of that name; no theme is chosen;
+;   System page: Up Rough Dark and Light) into ENVARC:OpenMUI/Themes, over
+;   older copies (kept in Data/Backup), so that theme fixes reach an update;
+;   no theme is chosen;
 ; - writes down every file it puts on the system and keeps every file it
 ;   replaces, in SYS:OpenMUI/Extras/Data, its own record: OpenMUI's updates
 ;   and Uninstall leave these files alone, and running this script again
@@ -160,10 +161,15 @@
 (working "Installing the themes...")
 (P_MakeDir "ENVARC:OpenMUI")
 (P_MakeDir "ENVARC:OpenMUI/Themes")
-(P_Keep (tackon #package "Themes/OpenMUI/Up Rough Dark.prefs") "ENVARC:OpenMUI/Themes" "Up Rough Dark.prefs")
-(P_Keep (tackon #package "Themes/OpenMUI/Up Rough Light.prefs") "ENVARC:OpenMUI/Themes" "Up Rough Light.prefs")
-(P_Keep (tackon #package "Themes/OpenMUI/Up Rough Dark Lowres.prefs") "ENVARC:OpenMUI/Themes" "Up Rough Dark Lowres.prefs")
-(P_Keep (tackon #package "Themes/OpenMUI/Up Rough Light Lowres.prefs") "ENVARC:OpenMUI/Themes" "Up Rough Light Lowres.prefs")
+(P_Put (tackon #package "Themes/OpenMUI/Up Rough Dark.prefs") "ENVARC:OpenMUI/Themes" "Up Rough Dark.prefs")
+(P_Put (tackon #package "Themes/OpenMUI/Up Rough Light.prefs") "ENVARC:OpenMUI/Themes" "Up Rough Light.prefs")
+(P_Put (tackon #package "Themes/OpenMUI/Up Rough Dark Lowres.prefs") "ENVARC:OpenMUI/Themes" "Up Rough Dark Lowres.prefs")
+(P_Put (tackon #package "Themes/OpenMUI/Up Rough Light Lowres.prefs") "ENVARC:OpenMUI/Themes" "Up Rough Light Lowres.prefs")
+; the themes as first released: how the preferences program knows their
+; values in settings saved with that release (themes.h THEMES_OLD)
+(P_MakeDir "ENVARC:OpenMUI/Themes/Old")
+(P_Put (tackon #package "Themes/OpenMUI/Old/Up Rough Dark.prefs") "ENVARC:OpenMUI/Themes/Old" "Up Rough Dark.prefs")
+(P_Put (tackon #package "Themes/OpenMUI/Old/Up Rough Light.prefs") "ENVARC:OpenMUI/Themes/Old" "Up Rough Light.prefs")
 (P_SaveRecord)
 (complete 100)
 
