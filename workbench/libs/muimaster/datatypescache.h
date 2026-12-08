@@ -122,6 +122,8 @@ struct NewImage *NewImageContainer(UWORD w, UWORD h);
 
 struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr);
 void dt_dispose_picture(struct dt_node *node);
+/* a PNG picture's planar copy for drawing on pen, made at setup */
+void dt_prepare_picture(struct dt_node *node, LONG pen);
 
 int dt_width(struct dt_node *node);
 int dt_height(struct dt_node *node);

@@ -768,9 +768,21 @@ IPTR Image__MUIM_Show(struct IClass *cl, Object *obj, struct MUIP_Show *msg)
 {
     struct MUI_ImageData *data = INST_DATA(cl, obj);
 
+    LONG pen;
+
     DoSuperMethodA(cl,obj,(Msg)msg);
     if (data->img)
         zune_imspec_show(data->img, obj);
+    /* a PNG brush on a planar screen gets its copy blended onto the pen
+     * under it now, once the parents' backgrounds are set up, so a draw
+     * never remaps; Show and not Setup: the pen walk needs MADF_CANDRAW */
+    if (data->img && data->img->type == IST_BRUSH
+        && zune_background_fill_pen(obj, &pen) && pen >= 0)
+    {
+        dt_prepare_picture(data->img->u.brush.dt[0], pen);
+        if (data->img->u.brush.dt[1] != data->img->u.brush.dt[0])
+            dt_prepare_picture(data->img->u.brush.dt[1], pen);
+    }
     return 1;
 }
 

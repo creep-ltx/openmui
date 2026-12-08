@@ -613,16 +613,16 @@ static void png_screen_copy(struct png_pic *pic, ULONG w, ULONG h, struct Screen
 
 /* the copy of a planar picture for drawing at x, y of rp: soft pixels
  * blended onto the pen under them, outside and inside a frame ring. Up to
- * two ReadPixel a draw; pens not seen before remap once (PNG_VARIANTS
- * kept, oldest dropped). Only the top left lw x lh of the picture lands at
- * x, y (a cut frame): a sample beyond it reads the picture's own other
- * parts, so the copy last used stays. */
+ * two ReadPixel a draw pick a copy made at setup (dt_prepare_picture); a
+ * draw never remaps, a pen without a copy gets the last one made. Only the
+ * top left lw x lh of the picture lands at x, y (a cut frame): a sample
+ * beyond it reads the picture's own other parts, so the copy last used
+ * stays. */
 static struct BitMap *png_bitmap_for(struct png_pic *pic, struct RastPort *rp,
     LONG x, LONG y, LONG lw, LONG lh)
 {
     LONG pen, inpen = 0;
     UWORD i;
-    struct BitMap *bm;
 
     if (!pic->cm || pic->bgx < 0 || !pic->nvar)
         return pic->bm;
@@ -639,8 +639,27 @@ static struct BitMap *png_bitmap_for(struct png_pic *pic, struct RastPort *rp,
     for (i = 0; i < pic->nvar; i++)
         if (pic->var[i].pen == (pen | inpen << 8))
             return pic->bm = pic->var[i].bm;
-    if (!(bm = png_planar_copy(pic, pen, inpen)))
-        return pic->bm;
+    return pic->bm;
+}
+
+/* a planar picture's copy blended onto pen, the background it is drawn
+ * on, inside a ring of opaque pixels too (a brush lies on one fill); made
+ * at window setup so drawing never remaps (PNG_VARIANTS kept, oldest
+ * dropped) */
+void dt_prepare_picture(struct dt_node *node, LONG pen)
+{
+    struct png_pic *pic = node ? node->png : NULL;
+    struct BitMap *bm;
+    UWORD i;
+
+    if (!pic || !pic->cm || pic->bgx < 0 || !pic->nvar || !pic->src
+        || pen < 0)
+        return;
+    for (i = 0; i < pic->nvar; i++)
+        if (pic->var[i].pen == (pen | pen << 8))
+            return;
+    if (!(bm = png_planar_copy(pic, pen, pen)))
+        return;
     if (pic->nvar < PNG_VARIANTS)
         i = pic->nvar++;
     else
@@ -649,9 +668,10 @@ static struct BitMap *png_bitmap_for(struct png_pic *pic, struct RastPort *rp,
         pic->nextvar = (i + 1) % PNG_VARIANTS;
         WaitBlit();
         FreeBitMap(pic->var[i].bm);
+        if (pic->bm == pic->var[i].bm)
+            pic->bm = bm;
     }
-    pic->var[i].pen = pen | inpen << 8, pic->var[i].bm = bm;
-    return pic->bm = bm;
+    pic->var[i].pen = pen | pen << 8, pic->var[i].bm = bm;
 }
 
 /* the picture's bitmap and mask plane, decoded here or by datatypes;

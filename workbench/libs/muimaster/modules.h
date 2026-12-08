@@ -114,6 +114,7 @@ struct ZunePictureModule
     BOOL (*boopsi_open)(CONST_STRPTR, struct MUI_RenderInfo *,
         struct Library **, Object **, UWORD *);
     void (*boopsi_close)(struct Library *, Object *);
+    void (*prepare_picture)(struct dt_node *, LONG);
 };
 /* The library's names for them (imspec.c) */
 BOOL zune_boopsi_image_open(CONST_STRPTR name, struct MUI_RenderInfo *mri,
