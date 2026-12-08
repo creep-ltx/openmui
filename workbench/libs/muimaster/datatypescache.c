@@ -562,6 +562,13 @@ static void png_screen_copy(struct png_pic *pic, ULONG w, ULONG h, struct Screen
         {
             trp.BitMap = pic->bm;
             WritePixelArray(argb, 0, 0, w * 4, &trp, 0, 0, w, h, RECTFMT_ARGB);
+            /* only a translucent picture is drawn from argb again
+             * (WritePixelArrayAlpha) */
+            if (!pic->translucent)
+            {
+                FreeVec(pic->argb);
+                pic->argb = NULL;
+            }
         }
     }
     else
@@ -593,6 +600,13 @@ static void png_screen_copy(struct png_pic *pic, ULONG w, ULONG h, struct Screen
         {
             pic->var[0].pen = 0, pic->var[0].bm = pic->bm;
             pic->nvar = 1, pic->nextvar = 1;
+            /* an opaque picture never blends, so never remaps again
+             * (bgx stays -1): its pixels are not needed */
+            if (!pic->translucent)
+            {
+                FreeVec(pic->argb);
+                pic->argb = pic->src = NULL;
+            }
         }
     }
 }
