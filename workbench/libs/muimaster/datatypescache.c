@@ -192,15 +192,36 @@ VOID MyBltMaskBitMapRastPort(struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
 #if DTC_PICTURES
 
 /* OpenMUI reads PNG pictures itself (pngdecode.c, the PNG module): the
- * png.datatype on a 3.x system may drop the alpha channel. A picture
- * datatypes identified as PNG loads that module; the type comes from the
- * object datatypes already made, so a stock picture opens no file more. */
-static __attribute__((noinline)) BOOL dt_is_png(Object *o)
+ * png.datatype on a 3.x system may drop the alpha channel. TRUE when
+ * datatypes identifies the file as a PNG picture; only the first bytes
+ * are read, so a PNG is decoded once, by the module. Apart from its
+ * callers, so their frames stay as they were. A NewDTObject made
+ * afterwards identifies the file again: DTA_DataType is ignored for a
+ * file source (datatypes autodoc). */
+static __attribute__((noinline)) BOOL dt_file_is_png(CONST_STRPTR filename)
 {
-    struct DataType *dtn = NULL;
+    struct Process *myproc = (struct Process *)FindTask(NULL);
+    APTR oldwindowptr = myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS
+        ? myproc->pr_WindowPtr : NULL;
+    struct DataType *dtn;
+    BPTR lock;
+    BOOL png = FALSE;
 
-    GetDTAttrs(o, DTA_DataType, (IPTR) &dtn, TAG_DONE);
-    return dtn && !Stricmp(dtn->dtn_Header->dth_Name, "PNG");
+    /* no requester for a missing volume; a plain task has no pr_WindowPtr */
+    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        myproc->pr_WindowPtr = (APTR) - 1;
+    if ((lock = Lock(filename, SHARED_LOCK)))
+    {
+        if ((dtn = ObtainDataTypeA(DTST_FILE, (APTR) lock, NULL)))
+        {
+            png = !Stricmp(dtn->dtn_Header->dth_Name, "PNG");
+            ReleaseDataType(dtn);
+        }
+        UnLock(lock);
+    }
+    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        myproc->pr_WindowPtr = oldwindowptr;
+    return png;
 }
 
 /* the picture's bitmap and mask plane, decoded here or by datatypes;
@@ -469,16 +490,15 @@ void dt_prepare_picture(struct dt_node *node, LONG pen)
 #define NOT_PNG ((struct NewImage *)-1)
 
 /* GetImageFromFile's PNG step, apart so ni needs no stack slot there:
- * the image (pic disposed), NULL when it could not be made, or NOT_PNG
- * to go on with pic */
+ * the image, NULL when it could not be made, or NOT_PNG (no PNG, or the
+ * PNG module failed) to go on with datatypes */
 static __attribute__((noinline)) struct NewImage *png_image_file(
-    CONST_STRPTR name, struct Screen *scr, Object *pic)
+    CONST_STRPTR name, struct Screen *scr)
 {
     struct NewImage *ni = NULL;
 
-    if (!dt_is_png(pic) || !dt_png_image(name, scr, &ni))
+    if (!dt_file_is_png(name) || !dt_png_image(name, scr, &ni))
         return NOT_PNG;
-    DisposeDTObject(pic);
     return ni;
 }
 
@@ -493,6 +513,11 @@ struct NewImage *GetImageFromFile(char *name, struct Screen *scr)
     UWORD w, h;
     ULONG a, depth;
     UBYTE mask;
+
+    /* a PNG is read by the PNG module alone; anything else, or a PNG the
+     * module failed on, by datatypes */
+    if (ZUNE_DATATYPES() && (ni = png_image_file(name, scr)) != NOT_PNG)
+        return ni;
     ni = NULL;
 
     pic = !ZUNE_DATATYPES() ? NULL : NewDTObject(name, DTA_SourceType, DTST_FILE,
@@ -500,10 +525,6 @@ struct NewImage *GetImageFromFile(char *name, struct Screen *scr)
         PDTA_Remap, FALSE, PDTA_DestMode, PMODE_V43, TAG_DONE);
     if (pic)
     {
-        /* a PNG is read by the PNG module; without it, datatypes */
-        if ((ni = png_image_file(name, scr, pic)) != NOT_PNG)
-            return ni;
-        ni = NULL;
         get(pic, PDTA_BitMapHeader, &bmhd);
         if (bmhd)
         {
@@ -964,36 +985,6 @@ struct dt_frame_image *load_custom_frame(CONST_STRPTR filename,
     if (fi)
         dt_custom_frame_init((struct dt_custom_frame *)fi);
     return fi;
-}
-
-/* TRUE when datatypes identifies the file as a PNG picture; only the
- * first bytes are read. Apart from dt_load_png, so its frame stays as it
- * was. A NewDTObject made afterwards identifies the file again:
- * DTA_DataType is ignored for a file source (datatypes autodoc). */
-static __attribute__((noinline)) BOOL dt_file_is_png(CONST_STRPTR filename)
-{
-    struct Process *myproc = (struct Process *)FindTask(NULL);
-    APTR oldwindowptr = myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS
-        ? myproc->pr_WindowPtr : NULL;
-    struct DataType *dtn;
-    BPTR lock;
-    BOOL png = FALSE;
-
-    /* no requester for a missing volume; a plain task has no pr_WindowPtr */
-    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
-        myproc->pr_WindowPtr = (APTR) - 1;
-    if ((lock = Lock(filename, SHARED_LOCK)))
-    {
-        if ((dtn = ObtainDataTypeA(DTST_FILE, (APTR) lock, NULL)))
-        {
-            png = !Stricmp(dtn->dtn_Header->dth_Name, "PNG");
-            ReleaseDataType(dtn);
-        }
-        UnLock(lock);
-    }
-    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
-        myproc->pr_WindowPtr = oldwindowptr;
-    return png;
 }
 
 /* a picture datatypes identifies as PNG read by the PNG module alone, so
