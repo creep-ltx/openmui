@@ -952,22 +952,31 @@ static LONG chunk_fit(ZText *text, struct RastPort *rp, ZTextChunk *chunk,
 static void text_draw(ZText *text, Object *obj, WORD left, WORD right,
     WORD top);
 
-/* Text drawn in the text pen in the MUI 4 colour of the object's font
+/* The pen for text in the text pen: the MUI 4 colour of the object's font
  * preset (area.c, set up only with MUI 4 settings), the pen obtained at
- * window setup (window.c); highlight pens are left alone. */
+ * window setup (window.c), else the text pen. Also for class files that
+ * draw with Text() (numericbutton.c), behind their MADF2_FONTPEN test. */
+ULONG zune_font_pen(Object *obj)
+{
+    struct MUI_RenderInfo *mri = muiRenderInfo(obj);
+    ULONG i = (muiAreaData(obj)->mad_Flags2 & MADF2_FONTPEN)
+        >> MADF2_FONTPEN_SHIFT;
+
+    return (mri->mri_Flags & MRIF_FONTPENS)
+        && (mri->mri_Tail->FontPen[0] & (1 << i))
+        ? MUIPEN(mri->mri_Tail->FontPen[i]) : _pens(obj)[MPEN_TEXT];
+}
+
+/* Text drawn in the text pen in zune_font_pen; highlight pens are left
+ * alone. FgPen is a signed BYTE: compared unsigned, pens >= 128 match. */
 static __attribute__((noinline)) void text_font_draw(ZText *text,
     Object *obj, WORD left, WORD right, WORD top)
 {
-    struct MUI_RenderInfo *mri = muiRenderInfo(obj);
     struct RastPort *rp = _rp(obj);
-    ULONG i = (muiAreaData(obj)->mad_Flags2 & MADF2_FONTPEN)
-        >> MADF2_FONTPEN_SHIFT;
     ULONG text_pen = _pens(obj)[MPEN_TEXT], pen;
 
-    if (!(mri->mri_Flags & MRIF_FONTPENS)
-        || !(mri->mri_Tail->FontPen[0] & (1 << i))
-        || (UBYTE)rp->FgPen != text_pen  /* FgPen is a signed BYTE */
-        || (pen = MUIPEN(mri->mri_Tail->FontPen[i])) == text_pen)
+    if ((UBYTE)rp->FgPen != text_pen
+        || (pen = zune_font_pen(obj)) == text_pen)
     {
         text_draw(text, obj, left, right, top);
         return;
