@@ -192,27 +192,15 @@ VOID MyBltMaskBitMapRastPort(struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
 #if DTC_PICTURES
 
 /* OpenMUI reads PNG pictures itself (pngdecode.c, the PNG module): the
- * png.datatype on a 3.x system may drop the alpha channel. Only a file
- * that starts with the PNG signature loads that module. */
-static BOOL png_signature(CONST_STRPTR name)
+ * png.datatype on a 3.x system may drop the alpha channel. A picture
+ * datatypes identified as PNG loads that module; the type comes from the
+ * object datatypes already made, so a stock picture opens no file more. */
+static __attribute__((noinline)) BOOL dt_is_png(Object *o)
 {
-    static const UBYTE sig[8] = { 137, 'P', 'N', 'G', 13, 10, 26, 10 };
-    struct Process *me = (struct Process *)FindTask(NULL);
-    APTR oldwin = me->pr_Task.tc_Node.ln_Type == NT_PROCESS ? me->pr_WindowPtr : NULL;
-    UBYTE head[8];
-    BOOL ok = FALSE;
-    BPTR fh;
+    struct DataType *dtn = NULL;
 
-    /* only a process has pr_WindowPtr: a task opening the file just
-     * may see a requester */
-    if (me->pr_Task.tc_Node.ln_Type == NT_PROCESS) me->pr_WindowPtr = (APTR)-1;
-    fh = Open(name, MODE_OLDFILE);
-    if (me->pr_Task.tc_Node.ln_Type == NT_PROCESS) me->pr_WindowPtr = oldwin;
-    if (!fh) return FALSE;
-    if (Read(fh, head, 8) == 8 && !memcmp(head, sig, 8))
-        ok = TRUE;
-    Close(fh);
-    return ok;
+    GetDTAttrs(o, DTA_DataType, (IPTR) &dtn, TAG_DONE);
+    return dtn && !Stricmp(dtn->dtn_Header->dth_Name, "PNG");
 }
 
 /* the picture's bitmap and mask plane, decoded here or by datatypes;
@@ -481,15 +469,17 @@ void dt_prepare_picture(struct dt_node *node, LONG pen)
 #define NOT_PNG ((struct NewImage *)-1)
 
 /* GetImageFromFile's PNG step, apart so ni needs no stack slot there:
- * the image, NULL when it could not be made, or NOT_PNG for datatypes */
+ * the image (pic disposed), NULL when it could not be made, or NOT_PNG
+ * to go on with pic */
 static __attribute__((noinline)) struct NewImage *png_image_file(
-    CONST_STRPTR name, struct Screen *scr)
+    CONST_STRPTR name, struct Screen *scr, Object *pic)
 {
     struct NewImage *ni = NULL;
 
-    if (png_signature(name) && dt_png_image(name, scr, &ni))
-        return ni;
-    return NOT_PNG;
+    if (!dt_is_png(pic) || !dt_png_image(name, scr, &ni))
+        return NOT_PNG;
+    DisposeDTObject(pic);
+    return ni;
 }
 
 struct NewImage *GetImageFromFile(char *name, struct Screen *scr)
@@ -505,16 +495,15 @@ struct NewImage *GetImageFromFile(char *name, struct Screen *scr)
     UBYTE mask;
     ni = NULL;
 
-    /* a PNG is read by the PNG module; without it, datatypes */
-    if ((ni = png_image_file(name, scr)) != NOT_PNG)
-        return ni;
-    ni = NULL;
-
     pic = !ZUNE_DATATYPES() ? NULL : NewDTObject(name, DTA_SourceType, DTST_FILE,
         DTA_GroupID, GID_PICTURE,
         PDTA_Remap, FALSE, PDTA_DestMode, PMODE_V43, TAG_DONE);
     if (pic)
     {
+        /* a PNG is read by the PNG module; without it, datatypes */
+        if ((ni = png_image_file(name, scr, pic)) != NOT_PNG)
+            return ni;
+        ni = NULL;
         get(pic, PDTA_BitMapHeader, &bmhd);
         if (bmhd)
         {
@@ -977,16 +966,18 @@ struct dt_frame_image *load_custom_frame(CONST_STRPTR filename,
     return fi;
 }
 
-/* a PNG read by the PNG module; apart from dt_load_picture, so its
- * frame stays as it was for a picture datatypes load */
+/* node->o, when datatypes found a PNG, replaced by the PNG module's
+ * picture; apart from dt_load_picture, so its frame stays as it was */
 static __attribute__((noinline)) BOOL dt_load_png(struct dt_node *node,
     CONST_STRPTR filename, struct Screen *scr)
 {
     UWORD pw, ph;
 
-    if (!png_signature(filename)
+    if (!dt_is_png(node->o)
         || !(node->png = dt_png_load(filename, scr, &pw, &ph)))
         return FALSE;
+    DisposeDTObject(node->o);
+    node->o = NULL;
     node->width = pw;
     node->height = ph;
     node->mask = node->png->translucent ? mskHasAlpha : mskNone;
@@ -1047,19 +1038,12 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
             }
             else
             {
-                if (dt_load_png(node, filename, scr))
-                {
-                    node->scr = scr;
-                    node->count = 1;
-                    AddTail((struct List *)&dt_list, (struct Node *)node);
-                    ReleaseSemaphore(&MUIMB(MUIMasterBase)->ZuneSemaphore);
-                    return node;
-                }
                 if ((node->o = LoadDTPicture(filename, scr, TRUE, TRUE)))
                 {
                     struct BitMapHeader *bmhd = NULL;
-                    GetDTAttrs(node->o, PDTA_BitMapHeader, (IPTR) & bmhd,
-                        TAG_DONE);
+                    if (!dt_load_png(node, filename, scr))
+                        GetDTAttrs(node->o, PDTA_BitMapHeader, (IPTR) & bmhd,
+                            TAG_DONE);
                     D(bug("[Zune:DTC] %s: picture @ 0x%p\n", __func__, node->o));
 
                     if (bmhd)
