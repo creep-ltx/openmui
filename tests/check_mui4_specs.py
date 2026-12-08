@@ -95,6 +95,29 @@ FRAMES = [
 ]
 
 
+# modifiers kept as items: (value, font, expected string item; None: none)
+MODS = [
+    (b"Verdana/15/g/cb7ffff/C234d4d", 1, b"rb7ffff"),
+    (b"/-2/cace6e6", 1, b"race6e6"),
+    (b"/s/C15344d", 1, None),
+    (b"topaz/8", 1, None),
+    (b"102211" + MOD + b"TI=1fa6ff VIS=50", 0, b"r1fa6ff/50"),
+    (b"102211" + MOD + b"VIS=0", 0, b"/0"),
+    (b"102211" + MOD + b"SC=3 TI=ffffff", 0, b"rffffff"),
+    (b"102211" + MOD + b"VIS=100", 0, None),
+    (b"102211", 0, None),
+]
+
+# background modifiers: (value, expected ULONG)
+BGMODS = [
+    (MOD + b"BR=11", 11),
+    (b"5:x.png" + MOD + b"BR=4 C=1", 0x84),
+    (b"5:x.png" + MOD + b"C=1", 0x80),
+    (b"5:x.png" + MOD + b"BR=-20", 0),
+    (b"2:r374e4f", 0),
+]
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         lib = Path(tmp) / "mui4conv.so"
@@ -116,7 +139,20 @@ def main():
             if got != (spec, path):
                 print("[ERROR] frame", value, "->", got, "want", (spec, path))
                 fails += 1
-    total = len(CASES) + len(FRAMES)
+        so.mui4_background_mod.restype = ctypes.c_ulong
+        for value, font, want in MODS:
+            out = ctypes.create_string_buffer(256)
+            n = so.mui4_mod_string(value, font, out, 256)
+            got = out.raw[:n - 1] if n else None
+            if got != want:
+                print("[ERROR] mods", value, "->", got, "want", want)
+                fails += 1
+        for value, want in BGMODS:
+            got = so.mui4_background_mod(value)
+            if got != want:
+                print("[ERROR] background", value, "->", hex(got), "want", hex(want))
+                fails += 1
+    total = len(CASES) + len(FRAMES) + len(MODS) + len(BGMODS)
     print(("[OK]" if not fails else "[ERROR]"), f"{total - fails}/{total} MUI 4 values")
     return 1 if fails else 0
 
