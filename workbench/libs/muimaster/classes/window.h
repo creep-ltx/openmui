@@ -376,7 +376,7 @@ struct MUI_RenderInfoTail
                          * (Navigation page), a MUI_ObtainPen token or -1 */
     LONG OutlinePen;    /* the settings' rounded frame outline colour, a
                          * MUI_ObtainPen token or -1 (Halfshadow) */
-    /* MUI 4 settings only: the tail is allocated with FontPen[0..6] when
+    /* MUI 4 settings only (mui4draw.c): the tail has FontPen[0..6] when
      * mri_Flags has MRIF_FONTPENS (a MUI 3 program's tail keeps its size).
      * FontPen[i], i 1 Normal .. 6 Big: the MUI 4 text colour of that font
      * preset (MUICFG_FontPen_*), a MUI_ObtainPen token, obtained when bit

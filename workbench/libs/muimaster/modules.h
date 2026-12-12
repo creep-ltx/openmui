@@ -33,6 +33,7 @@
 #define MUIC_Zprefs     "Zprefs.zmod"       /* Zprefs.mui: configset.c */
 #define MUIC_Zapp       "Zapp.zmod"         /* Zapp.mui: appx.c */
 #define MUIC_Zstring    "Zstring.zmod"      /* Zstring.mui: stringx.c */
+#define MUIC_Zmui4draw  "Zmui4draw.zmod"    /* Zmui4draw.mui: mui4draw.c */
 
 /* Numbers, not an enum: modules.c's call stubs give them to the
  * assembler */
@@ -48,7 +49,8 @@
 #define ZMOD_PREFS 9
 #define ZMOD_APP 10
 #define ZMOD_STRING 11
-#define ZMOD_COUNT 12
+#define ZMOD_MUI4DRAW 12
+#define ZMOD_COUNT 13
 
 /* The only method of a module class; answered with no object */
 #define MUIM_ZuneModule_Get 0xDA4D0001
@@ -448,6 +450,25 @@ IPTR zune_string_method(struct IClass *cl, Object *obj, Msg msg,
 /* text to the clipboard (classes/text.c, the Textinput methods); nothing
  * without the module */
 void clipboard_write_text(STRPTR text, LONG textlen);
+
+/* MUI 4 settings' drawing (mui4draw.c): the text colours of the font
+ * presets */
+struct ZText;
+struct ZuneMui4drawModule
+{
+    void (*open_pens)(Object *, struct MUI_RenderInfo *);
+    void (*close_pens)(struct MUI_RenderInfo *);
+    void (*area_setup)(Object *);
+    ULONG (*font_pen)(Object *);
+    void (*text_draw)(struct ZText *, Object *, WORD, WORD, WORD);
+};
+/* The module once loaded, else NULL. Never NULL where a window has
+ * MRIF_FONTPENS or an object MADF2_FONTPEN: only the module sets them. */
+extern const struct ZuneMui4drawModule *zune_mui4draw;
+/* At the setup of a window with MUI 4 settings: loads the module, which
+ * obtains the window's pens (MRIF_FONTPENS). Without it the flag stays
+ * clear and text is drawn in the text pen. */
+void zune_mui4draw_open(Object *obj, struct MUI_RenderInfo *mri);
 
 /* In a module built as a file: take the library bases over again before
  * code that reads CyberGfxBase, which the library opens at the first

@@ -107,6 +107,9 @@ void zune_text_get_bounds (ZText *text, Object *obj);
 ULONG zune_font_pen(Object *obj);
 void zune_text_draw (ZText *text, Object *obj, WORD left, WORD right,
     WORD top);
+/* zune_text_draw without the MUI 4 font colours (mui4draw.c) */
+void zune_text_draw_plain (ZText *text, Object *obj, WORD left, WORD right,
+    WORD top);
 
 void zune_text_draw_shortened(ZText *text, Object *obj, WORD left,
     WORD right, WORD top, LONG mode);

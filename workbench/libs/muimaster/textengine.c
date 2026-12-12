@@ -949,48 +949,21 @@ static LONG chunk_fit(ZText *text, struct RastPort *rp, ZTextChunk *chunk,
         right + 1 - x, 32767) : 0;
 }
 
-static void text_draw(ZText *text, Object *obj, WORD left, WORD right,
-    WORD top);
-
-/* The pen for text in the text pen: the MUI 4 colour of the object's font
- * preset (area.c, set up only with MUI 4 settings), the pen obtained at
- * window setup (window.c), else the text pen. Also for class files that
- * draw with Text() (numericbutton.c), behind their MADF2_FONTPEN test. */
+/* The pen for text in the text pen, for class files that draw with Text()
+ * (numericbutton.c), behind their MADF2_FONTPEN test: the MUI 4 colour of
+ * the object's font preset (mui4draw.c) */
 ULONG zune_font_pen(Object *obj)
 {
-    struct MUI_RenderInfo *mri = muiRenderInfo(obj);
-    ULONG i = (muiAreaData(obj)->mad_Flags2 & MADF2_FONTPEN)
-        >> MADF2_FONTPEN_SHIFT;
-
-    return (mri->mri_Flags & MRIF_FONTPENS)
-        && (mri->mri_Tail->FontPen[0] & (1 << i))
-        ? MUIPEN(mri->mri_Tail->FontPen[i]) : _pens(obj)[MPEN_TEXT];
-}
-
-/* Text drawn in the text pen in zune_font_pen; highlight pens are left
- * alone. FgPen is a signed BYTE: compared unsigned, pens >= 128 match. */
-static __attribute__((noinline)) void text_font_draw(ZText *text,
-    Object *obj, WORD left, WORD right, WORD top)
-{
-    struct RastPort *rp = _rp(obj);
-    ULONG text_pen = _pens(obj)[MPEN_TEXT], pen;
-
-    if ((UBYTE)rp->FgPen != text_pen
-        || (pen = zune_font_pen(obj)) == text_pen)
-    {
-        text_draw(text, obj, left, right, top);
-        return;
-    }
-    SetAPen(rp, pen);
-    text_draw(text, obj, left, right, top);
-    SetAPen(rp, text_pen);
+    return zune_mui4draw->font_pen(obj);
 }
 
 /* zune_text_draw: MUI 3 settings cost one MADF2_FONTPEN test, then a jump
- * to text_draw with the caller's stack arguments untouched, so the deepest
- * stack is text_draw's frame, as before the MUI 4 colours. In asm because
- * a C wrapper reloads and re-stores the 5 stack arguments before its
- * sibling call (gcc m68k), and a test inside text_draw grows its frame. */
+ * to zune_text_draw_plain with the caller's stack arguments untouched, so
+ * the deepest stack is that function's frame, as before the MUI 4 colours;
+ * with the flag the jump goes to the module's text_draw (mui4draw.c). In
+ * asm because a C wrapper reloads and re-stores the 5 stack arguments
+ * before its sibling call (gcc m68k), and a test inside the function grows
+ * its frame. */
 _Static_assert(MADF2_FONTPEN <= 0xFFFF,
     "zune_text_draw tests only the low word of mad_Flags2");
 asm(
@@ -1001,15 +974,18 @@ asm(
     "\tmove.l %%d0,%%a0\n"
     "\tmove.w %c2(%%a0),%%d0\n"         /* low word of mad_Flags2 */
     "\tand.w %3,%%d0\n"
-    "\tjne %a1\n"
-    "\tjra %a0\n"
+    "\tjeq %a0\n"
+    "\tmove.l %a1,%%a0\n"
+    "\tmove.l %c4(%%a0),%%a0\n"
+    "\tjmp (%%a0)\n"
     :
-    : "s"(text_draw), "s"(text_font_draw),
+    : "s"(zune_text_draw_plain), "s"(&zune_mui4draw),
       "i"(offsetof(struct __dummyAreaData__, mad.mad_Flags2) + 2),
-      "i"(MADF2_FONTPEN));
+      "i"(MADF2_FONTPEN),
+      "i"(offsetof(struct ZuneMui4drawModule, text_draw)));
 
-static __attribute__((noinline)) void text_draw(ZText *text, Object *obj,
-    WORD left, WORD right, WORD top)
+__attribute__((noinline)) void zune_text_draw_plain(ZText *text,
+    Object *obj, WORD left, WORD right, WORD top)
 {
     struct RastPort *rp;
     ULONG pensave, style = FS_NORMAL;

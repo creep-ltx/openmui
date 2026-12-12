@@ -14,10 +14,20 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   topaz 8 with tighter spacing, for native AGA and ECS screens (spotUP, #16).
 - Settings items for MUI 4's modifiers (font colours, frame tints,
   background brightness): the preferences program keeps them when it
-  converts a MorphOS theme instead of dropping them. Nothing draws them yet.
+  converts a MorphOS theme instead of dropping them. Only the font colours
+  are drawn so far (next item).
   The library notes, per program, whether its settings have any; MUI 3
   settings files cost one lookup per item when the settings are built. The
   library is 180 bytes larger (spotUP, #21).
+- MUI 4 font colours: a theme the settings program converted from MUI 4
+  draws the text of the six font presets that have a colour (Normal, List,
+  Tiny, Fixed, Title, Big) in that colour (Text, Cycle, List and the other
+  classes that draw text through the library's text engine, and the
+  Numericbutton's value); the Button font's colour is not drawn yet. The
+  pens are obtained once per window. The code is in a module of its own
+  (`Zmui4draw.mui`), loaded only by a program whose settings have such a
+  colour; without it text keeps the normal colour. Programs with MUI 3
+  settings pay one flag test per text drawn and no stack (spotUP, #24).
 
 ### Changed
 
@@ -113,13 +123,6 @@ as on MUI 3.8. The library file is 234,348 bytes stripped (1.1b3: 233,372).
   (every other pixel) over a box that takes the drop, outside one, always
   or never, as set (default: over a box). The code is in the drag and drop
   module; the library is not larger for it.
-- MUI 4 font colours: a theme the settings program converted from MUI 4
-  draws the text of the six font presets that have a colour (Normal, List,
-  Tiny, Fixed, Title, Big) in that colour (Text, Cycle, List and the other
-  classes that draw text through the library's text engine, and the
-  Numericbutton's value); the Button font's colour is not drawn yet. The
-  pens are obtained once per window. Programs with MUI 3 settings pay one
-  flag test per text drawn and no stack (spotUP, #14).
 
 ### Changed
 
