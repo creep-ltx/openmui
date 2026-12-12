@@ -570,6 +570,25 @@ IPTR Prop__MUIM_AskMinMax(struct IClass *cl, Object *obj,
     return TRUE;
 }
 
+/* The custom knob's module calls, out of line with register arguments:
+ * Setup and Draw run for every scrollbar, themed or not, and their frames
+ * must not grow for it. Border scrollers keep Intuition's knob. */
+static __attribute__((noinline)) void prop_custom_setup(
+    register Object *obj __asm("a0"),
+    register struct Prop_DATA *data __asm("a1"))
+{
+    if (!data->usewinborder)
+        data->custom = zune_propknob_setup(obj, data);
+}
+
+static __attribute__((noinline)) void prop_custom_draw(
+    register Object *obj __asm("a0"),
+    register struct Prop_DATA *data __asm("a1"),
+    register ULONG flags __asm("d0"))
+{
+    zune_propknob_draw(obj, data, flags);
+}
+
 /*
  * Set up Area, register IDCMPUPDATE handler and allocate nonborder gadget
  * ID; choose custom-background thickness when available. Return zero on
@@ -587,9 +606,9 @@ IPTR Prop__MUIM_Setup(struct IClass *cl, Object *obj,
 
     /* Custom scrollbar type: the theme's knob (Zpropknob.mui); without
      * the module the stock propgclass knob */
-    if (!data->usewinborder && muiGlobalInfo(obj)->mgi_Prefs->scrollbar_type
+    if (muiGlobalInfo(obj)->mgi_Prefs->scrollbar_type
         == SCROLLBAR_TYPE_CUSTOM)
-        data->custom = zune_propknob_setup(obj, data);
+        prop_custom_setup(obj, data);
 
     DoMethod(_win(obj), MUIM_Window_AddEventHandler, (IPTR) & data->ehn);
 
@@ -833,7 +852,7 @@ IPTR Prop__MUIM_Draw(struct IClass *cl, Object *obj,
 
     if (data->custom)
     {
-        zune_propknob_draw(obj, data, msg->flags);
+        prop_custom_draw(obj, data, msg->flags);
         return 1;
     }
 
