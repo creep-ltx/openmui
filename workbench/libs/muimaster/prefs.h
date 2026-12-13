@@ -194,7 +194,7 @@ struct ZunePrefsNew
     CONST_STRPTR         mui_pens[MPEN_COUNT]; /* "" = the screen's pen */
     CONST_STRPTR         frame_outline_color; /* rounded frame outline, "" = Halfshadow */
     CONST_STRPTR         hover_background; /* buttons under the pointer, "" = none */
-    BOOL                 mui4_draw; /* the program's Configdata has cd_Mui4Draw set */
+    BOOL                 mui4_draw; /* a MUI 4 font colour is set (cfg_mui4) */
 
     /* Scrollbars */
     ScrollbarType        scrollbar_type;
