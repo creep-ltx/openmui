@@ -18,6 +18,9 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   The library notes, per program, whether its settings have any; MUI 3
   settings files cost one lookup per item when the settings are built. The
   library is 180 bytes larger (spotUP, #21).
+- The Custom scrollbar type draws the theme's knob image and frame. The code
+  is in Zpropknob.mui; programs without it pay nothing, and the library is
+  292 bytes larger (spotUP, #23).
 
 ### Changed
 
