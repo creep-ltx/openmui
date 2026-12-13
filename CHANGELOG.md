@@ -30,7 +30,8 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   pens are obtained once per window. The code is in a module of its own
   (`Zmui4draw.mui`), loaded only by a program whose settings have such a
   colour; without it text keeps the normal colour. Programs with MUI 3
-  settings pay one flag test per text drawn and no stack (spotUP, #24).
+  settings pay one flag test per text drawn and no stack; the library is
+  256 bytes larger (spotUP, #24).
 
 ### Changed
 
