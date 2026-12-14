@@ -32,6 +32,13 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   colour; without it text keeps the normal colour. Programs with MUI 3
   settings pay one flag test per text drawn and no stack; the library is
   256 bytes larger (spotUP, #24).
+- PNG theme pictures (frames, backgrounds, MUI 4 skin pictures) are decoded
+  by OpenMUI itself, with their real transparency, and remapped and dithered
+  onto the pens of palette screens; soft edges are blended onto the colour
+  under them. They show without png.datatype too (the file's signature is
+  read when no datatype knows it). The code is in `Zpicture.mui` and the new
+  `Zpng.mui`, loaded only for a PNG picture; programs without one pay one
+  flag test per image shown. The library is 20 bytes larger (spotUP, #13).
 
 ### Changed
 
@@ -51,6 +58,10 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   cycles keep the UP look with the stock `MUIA_Cycle_Entries` and
   `MUIA_Cycle_Active`, and the UP look is no longer forced after a Stock save
   (spotUP, #20).
+- Picture frames of PNG themes look different on palette screens: their
+  transparent pixels are now left out (png.datatype 44.6 reports none, so
+  they were drawn solid). MorphOS themes such as FlatPapillon give smaller
+  windows (spotUP, #13).
 
 ### Fixed
 
