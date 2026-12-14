@@ -27,6 +27,11 @@
 #include "support.h"
 #include "muimaster_intern.h"
 #include "datatypescache.h"
+#include "pngdecode.h"
+#include "imspec_intern.h"
+#include "modules.h"
+#include "support_classes.h"
+#include "classes/area.h"
 
 extern struct Library *MUIMasterBase;
 
@@ -189,14 +194,214 @@ VOID MyBltMaskBitMapRastPort(struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
 #endif /* DTC_LIBRARY */
 
 #if DTC_PICTURES
+
+/* The PNG module (modules.h, classes/zpng.c), looked up here so that the
+ * library holds nothing for it; NULL without it, and datatypes then load
+ * the picture. A process that could not load it does not look again, as
+ * zune_module_get (modules.c). */
+static __attribute__((noinline)) const struct ZunePngModule *png_module_get(
+    Class **clp)
+{
+    static UBYTE failed;
+    ULONG method = MUIM_ZuneModule_Get;
+    const struct ZunePngModule *m;
+
+    if (failed)
+        return NULL;
+    if (!(*clp = ZUNE_GetBuiltinClass(MUIC_Zpng, MUIMasterBase)))
+    {
+        if (FindTask(NULL)->tc_Node.ln_Type == NT_PROCESS
+            && IoErr() != ERROR_NO_FREE_STORE)
+            failed = 1;
+        return NULL;
+    }
+    if (!(m = (APTR) CallHookPkt(&(*clp)->cl_Dispatcher, NULL, &method)))
+        MUI_FreeClass(*clp);
+    return m;
+}
+
+static struct png_pic *dt_png_load(CONST_STRPTR name, struct Screen *scr,
+    UWORD *pw, UWORD *ph)
+{
+    Class *cl;
+    const struct ZunePngModule *m = png_module_get(&cl);
+    struct png_pic *pic;
+
+    if (!m)
+        return NULL;
+    pic = m->load(name, scr, pw, ph);
+    MUI_FreeClass(cl);
+    return pic;
+}
+
+static BOOL dt_png_image(CONST_STRPTR name, struct Screen *scr,
+    struct NewImage **pni)
+{
+    Class *cl;
+    const struct ZunePngModule *m = png_module_get(&cl);
+    BOOL done;
+
+    if (!m)
+        return FALSE;
+    done = m->image(name, scr, pni);
+    MUI_FreeClass(cl);
+    return done;
+}
+
+/* these three apart from their callers, whose frames must not grow for a
+ * picture that is no PNG */
+static __attribute__((noinline)) struct BitMap *dt_png_bitmap_for(
+    struct png_pic *pic, struct RastPort *rp, LONG x, LONG y, LONG lw,
+    LONG lh)
+{
+    Class *cl;
+    const struct ZunePngModule *m = png_module_get(&cl);
+    struct BitMap *bm;
+
+    if (!m)
+        return pic->bm;
+    bm = m->bitmap_for(pic, rp, x, y, lw, lh);
+    MUI_FreeClass(cl);
+    return bm;
+}
+
+static __attribute__((noinline)) void dt_png_prepare(struct png_pic *pic,
+    LONG pen)
+{
+    Class *cl;
+    const struct ZunePngModule *m = png_module_get(&cl);
+
+    if (m)
+    {
+        m->prepare(pic, pen);
+        MUI_FreeClass(cl);
+    }
+}
+
+static __attribute__((noinline)) void dt_png_free(
+    struct png_pic *pic __asm("a0"))
+{
+    Class *cl;
+    const struct ZunePngModule *m;
+
+    if (pic && (m = png_module_get(&cl)))
+    {
+        m->free(pic);
+        MUI_FreeClass(cl);
+    }
+}
+
+/* a PNG brush on a planar screen gets its copy blended onto the pen
+ * under it at MUIM_Show, once the parents' backgrounds are set up, so a
+ * draw never remaps; Show and not Setup: the pen walk needs
+ * MADF_CANDRAW. */
+void dt_show_png(Object *obj, struct MUI_ImageSpec_intern *img)
+{
+    struct dt_node *node;
+    LONG pen;
+    UWORD i;
+
+    if (!img || img->type != IST_BRUSH
+        || !zune_background_fill_pen(obj, &pen) || pen < 0)
+        return;
+    for (i = 0; i < 2; i++)
+    {
+        node = img->u.brush.dt[i];
+        if (node && node->png && (i == 0 || node != img->u.brush.dt[0]))
+            dt_png_prepare(node->png, pen);
+    }
+}
+
+/* a file datatypes know no picture type for: a PNG by its signature, as
+ * on a system without a PNG descriptor. Takes the lock. */
+static __attribute__((noinline)) BOOL dt_png_signature(BPTR lock)
+{
+    static const UBYTE png_id[8] = { 0x89, 'P', 'N', 'G', 13, 10, 26, 10 };
+    UBYTE id[8];
+    BPTR file;
+    BOOL png;
+
+    if (!(file = OpenFromLock(lock)))
+    {
+        UnLock(lock);
+        return FALSE;
+    }
+    png = Read(file, id, sizeof(id)) == sizeof(id)
+        && !memcmp(id, png_id, sizeof(id));
+    Close(file);
+    return png;
+}
+
+/* OpenMUI reads PNG pictures itself (pngdecode.c, the PNG module): the
+ * png.datatype on a 3.x system may drop the alpha channel. TRUE when
+ * datatypes identifies the file as a PNG picture, or as no picture and it
+ * has the PNG signature; only the first bytes are read, so a PNG is
+ * decoded once, by the module. Apart from its callers, so their frames
+ * stay as they were. A NewDTObject made afterwards identifies the file
+ * again: DTA_DataType is ignored for a file source (datatypes autodoc). */
+static __attribute__((noinline)) BOOL dt_file_is_png(CONST_STRPTR filename)
+{
+    struct Process *myproc = (struct Process *)FindTask(NULL);
+    APTR oldwindowptr = myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS
+        ? myproc->pr_WindowPtr : NULL;
+    struct DataType *dtn;
+    BPTR lock;
+    BOOL png = FALSE, picture = FALSE;
+
+    /* no requester for a missing volume; a plain task has no pr_WindowPtr */
+    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        myproc->pr_WindowPtr = (APTR) - 1;
+    if ((lock = Lock(filename, SHARED_LOCK)))
+    {
+        if ((dtn = ObtainDataTypeA(DTST_FILE, (APTR) lock, NULL)))
+        {
+            png = !Stricmp(dtn->dtn_Header->dth_Name, "PNG");
+            picture = dtn->dtn_Header->dth_GroupID == GID_PICTURE;
+            ReleaseDataType(dtn);
+        }
+        if (picture)
+            UnLock(lock);
+        else
+            png = dt_png_signature(lock);
+    }
+    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        myproc->pr_WindowPtr = oldwindowptr;
+    return png;
+}
+
+/* the picture's bitmap and mask plane, decoded here or by datatypes;
+ * with rp, a decoded one blended for drawing at x, y of rp */
+static struct BitMap *dt_node_bitmap(struct dt_node *node, APTR *mask,
+    struct RastPort *rp, LONG x, LONG y)
+{
+    struct BitMap *bitmap = NULL;
+
+    *mask = NULL;
+    if (node->png)
+    {
+        *mask = node->png->mask;
+        return rp ? dt_png_bitmap_for(node->png, rp, x, y, 0x7fff, 0x7fff)
+            : node->png->bm;
+    }
+    GetDTAttrs(node->o, PDTA_DestBitMap, (IPTR) & bitmap, TAG_DONE);
+    if (NULL == bitmap)
+        GetDTAttrs(node->o, PDTA_BitMap, (IPTR) & bitmap, TAG_DONE);
+    if (bitmap)
+        GetDTAttrs(node->o, PDTA_MaskPlane, (IPTR) mask, TAG_DONE);
+    return bitmap;
+}
+
 static Object *LoadDTPicture(CONST_STRPTR filename, struct Screen *scr, BOOL dtDoRemap, BOOL dtBMFree)
 {
     struct Process *myproc = (struct Process *)FindTask(NULL);
-    APTR oldwindowptr = myproc->pr_WindowPtr;
+    APTR oldwindowptr = myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS
+        ? myproc->pr_WindowPtr : NULL;
     Object *o;
 
-    /* Suppress requesters */
-    myproc->pr_WindowPtr = (APTR) - 1;
+    /* Suppress requesters; a plain task has no pr_WindowPtr. The type is
+     * read again rather than kept, so the frame stays as it was */
+    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        myproc->pr_WindowPtr = (APTR) - 1;
 
     if (!scr)
     {
@@ -215,7 +420,8 @@ static Object *LoadDTPicture(CONST_STRPTR filename, struct Screen *scr, BOOL dtD
         TAG_DONE);
 
     /* restore window behaviour */
-    myproc->pr_WindowPtr = oldwindowptr;
+    if (myproc->pr_Task.tc_Node.ln_Type == NT_PROCESS)
+        myproc->pr_WindowPtr = oldwindowptr;
     D(bug("[Zune:DTC] %s: picture datatype object @ 0x%p\n", __func__, o));
 
     if (o)
@@ -376,6 +582,9 @@ struct NewImage *NewImageContainer(UWORD w, UWORD h)
     return ni;
 }
 
+#endif /* DTC_LIBRARY */
+
+#if DTC_PICTURES
 /* Function:   Remove all Memory used by an Image
  * Input:      NewImage ni:
     *                          Pointer to an Image to be deallocated
@@ -392,12 +601,11 @@ void DisposeImageContainer(struct NewImage *ni)
         }
         if (ni->o != NULL)
             DisposeDTObject(ni->o);
+        dt_png_free(ni->png);
         FreeVec(ni);
     }
 }
-#endif /* DTC_LIBRARY */
 
-#if DTC_PICTURES
 /* Function:   Load an Image from a file
  * Input:      char   name:
     *                          Filename of the Image to load
@@ -409,6 +617,21 @@ void DisposeImageContainer(struct NewImage *ni)
     *             This function uses DataTypes for loading images, so be sure to have
     *             the specific DataTypes installed
 */
+#define NOT_PNG ((struct NewImage *)-1)
+
+/* GetImageFromFile's PNG step, apart so ni needs no stack slot there:
+ * the image, NULL when it could not be made, or NOT_PNG (no PNG, or the
+ * PNG module failed) to go on with datatypes */
+static __attribute__((noinline)) struct NewImage *png_image_file(
+    CONST_STRPTR name, struct Screen *scr)
+{
+    struct NewImage *ni = NULL;
+
+    if (!dt_file_is_png(name) || !dt_png_image(name, scr, &ni))
+        return NOT_PNG;
+    return ni;
+}
+
 struct NewImage *GetImageFromFile(char *name, struct Screen *scr)
 {
 
@@ -420,6 +643,11 @@ struct NewImage *GetImageFromFile(char *name, struct Screen *scr)
     UWORD w, h;
     ULONG a, depth;
     UBYTE mask;
+
+    /* a PNG is read by the PNG module alone; anything else, or a PNG the
+     * module failed on, by datatypes */
+    if (ZUNE_DATATYPES() && (ni = png_image_file(name, scr)) != NOT_PNG)
+        return ni;
     ni = NULL;
 
     pic = !ZUNE_DATATYPES() ? NULL : NewDTObject(name, DTA_SourceType, DTST_FILE,
@@ -889,6 +1117,25 @@ struct dt_frame_image *load_custom_frame(CONST_STRPTR filename,
     return fi;
 }
 
+/* a picture datatypes identifies as PNG read by the PNG module alone, so
+ * it is decoded once; FALSE (no PNG, or the module failed) goes on to
+ * NewDTObject as before. Apart from dt_load_picture, so its frame stays
+ * as it was */
+static __attribute__((noinline)) BOOL dt_load_png(struct dt_node *node,
+    CONST_STRPTR filename, struct Screen *scr)
+{
+    UWORD pw, ph;
+
+    if (!ZUNE_DATATYPES() || !dt_file_is_png(filename)
+        || !(node->png = dt_png_load(filename, scr, &pw, &ph)))
+        return FALSE;
+    node->width = pw;
+    node->height = ph;
+    node->mask = node->png->translucent ? mskHasAlpha : mskNone;
+    MUIMB(MUIMasterBase)->PngLoaded = 1;
+    return TRUE;
+}
+
 struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
 {
     struct dt_node *node;
@@ -942,11 +1189,13 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
             }
             else
             {
-                if ((node->o = LoadDTPicture(filename, scr, TRUE, TRUE)))
+                if (dt_load_png(node, filename, scr)
+                    || (node->o = LoadDTPicture(filename, scr, TRUE, TRUE)))
                 {
                     struct BitMapHeader *bmhd = NULL;
-                    GetDTAttrs(node->o, PDTA_BitMapHeader, (IPTR) & bmhd,
-                        TAG_DONE);
+                    if (node->o)
+                        GetDTAttrs(node->o, PDTA_BitMapHeader, (IPTR) & bmhd,
+                            TAG_DONE);
                     D(bug("[Zune:DTC] %s: picture @ 0x%p\n", __func__, node->o));
 
                     if (bmhd)
@@ -992,6 +1241,8 @@ void dt_dispose_picture(struct dt_node *node)
             }
             if (node->mode == MODE_PROP)
                 FreePropConfig(node);
+            else if (node->png)
+                dt_png_free(node->png);
             else
                 DisposeDTObject(node->o);
             FreeVec(node->filename);
@@ -1031,7 +1282,7 @@ void dt_put_on_rastport(struct dt_node *node, struct RastPort *rp, int x,
     BOOL doAlpha = TRUE;
 
     o = node->o;
-    if (NULL == o)
+    if (NULL == o && NULL == node->png)
         return;
 
 #ifdef __mc68000
@@ -1041,7 +1292,10 @@ void dt_put_on_rastport(struct dt_node *node, struct RastPort *rp, int x,
     doAlpha = GetBitMapAttr(rp->BitMap, BMA_DEPTH) > 8;
 #endif
 
-    if (doAlpha && node->mask == mskHasAlpha)
+    if (doAlpha && node->mask == mskHasAlpha && node->png)
+        WritePixelArrayAlpha(node->png->argb, 0, 0, dt_width(node) * 4, rp, x, y,
+            dt_width(node), dt_height(node), 0xffffffff);
+    else if (doAlpha && node->mask == mskHasAlpha)
     {
         img =
             (ULONG *) AllocVec(dt_width(node) * dt_height(node) * 4,
@@ -1064,15 +1318,11 @@ void dt_put_on_rastport(struct dt_node *node, struct RastPort *rp, int x,
     }
     else
     {
-        GetDTAttrs(o, PDTA_DestBitMap, (IPTR) & bitmap, TAG_DONE);
-        if (NULL == bitmap)
-            GetDTAttrs(o, PDTA_BitMap, (IPTR) & bitmap, TAG_DONE);
+        APTR mask;
 
+        bitmap = dt_node_bitmap(node, &mask, rp, x, y);
         if (bitmap)
         {
-            APTR mask = NULL;
-
-            GetDTAttrs(o, PDTA_MaskPlane, (IPTR) & mask, TAG_DONE);
             if (mask)
             {
 #ifndef __AROS__
@@ -1100,7 +1350,7 @@ void dt_put_mim_on_rastport(struct dt_node *node, struct RastPort *rp,
     Object *o;
 
     o = node->o;
-    if (NULL == o)
+    if (NULL == o && NULL == node->png)
         return;
     int width = dt_width(node) >> 1;
     BOOL doAlpha = TRUE;
@@ -1112,7 +1362,10 @@ void dt_put_mim_on_rastport(struct dt_node *node, struct RastPort *rp,
      * bitmap and mask below draw it. */
     doAlpha = GetBitMapAttr(rp->BitMap, BMA_DEPTH) > 8;
 #endif
-    if (doAlpha && node->mask == mskHasAlpha)
+    if (doAlpha && node->mask == mskHasAlpha && node->png)
+        WritePixelArrayAlpha(node->png->argb, state * width, 0, dt_width(node) * 4,
+            rp, x, y, width, dt_height(node), 0xffffffff);
+    else if (doAlpha && node->mask == mskHasAlpha)
     {
         img =
             (ULONG *) AllocVec(width * dt_height(node) * 4, MEMF_ANY);
@@ -1136,16 +1389,12 @@ void dt_put_mim_on_rastport(struct dt_node *node, struct RastPort *rp,
     }
     else
     {
-        GetDTAttrs(o, PDTA_DestBitMap, (IPTR) & bitmap, TAG_DONE);
-        if (NULL == bitmap)
-            GetDTAttrs(o, PDTA_BitMap, (IPTR) & bitmap, TAG_DONE);
+        APTR mask;
 
-
+        /* the sample point lies in the first state, so x + bgx is in the box for either */
+        bitmap = dt_node_bitmap(node, &mask, rp, x, y);
         if (bitmap)
         {
-            APTR mask = NULL;
-
-            GetDTAttrs(o, PDTA_MaskPlane, (IPTR) & mask, TAG_DONE);
             if (mask)
             {
 #ifndef __AROS__
@@ -1305,14 +1554,14 @@ void dt_put_on_rastport_tiled(struct dt_node *node, struct RastPort *rp,
     struct BitMap *bitmap = NULL;
     Object *o;
 
+    APTR mask;
+
     o = node->o;
-    if (!o || dt_width(node) <= 0 || dt_height(node) <= 0
+    if ((!o && !node->png) || dt_width(node) <= 0 || dt_height(node) <= 0
         || x2 < x1 || y2 < y1)
         return;
 
-    GetDTAttrs(o, PDTA_DestBitMap, (IPTR) & bitmap, TAG_DONE);
-    if (NULL == bitmap)
-        GetDTAttrs(o, PDTA_BitMap, (IPTR) & bitmap, TAG_DONE);
+    bitmap = dt_node_bitmap(node, &mask, NULL, 0, 0);
     if (NULL == bitmap)
         return;
 
