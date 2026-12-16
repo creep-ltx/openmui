@@ -565,6 +565,16 @@ void zune_mui4draw_open(Object *obj, struct MUI_RenderInfo *mri)
 #define ZMC_OFS_ZuneDarkpensModule_lift 0
 ZMC(zune_darkpens_lift, ZMOD_DARKPENS, ZuneDarkpensModule, lift, 3, 0);
 
+/* The MUI 4 pictures of the register and the list cursor (mui4draw.c):
+ * called only where the window has MRIF_PICFRAMES or MRIF_REGISTERPIC */
+#define ZMC_OFS_ZuneMui4drawModule_pic_frame 44
+#define ZMC_OFS_ZuneMui4drawModule_register_backfill 48
+ZMC_CHECK(ZuneMui4drawModule, pic_frame, 44);
+ZMC_CHECK(ZuneMui4drawModule, register_backfill, 48);
+ZMC(zune_mui4_pic_frame, ZMOD_MUI4DRAW, ZuneMui4drawModule, pic_frame, 7, 0);
+ZMC(zune_mui4_register_backfill, ZMOD_MUI4DRAW, ZuneMui4drawModule,
+    register_backfill, 3, 0);
+
 /* List's in-place editing (MUI 5) and drag and drop (listx.c). Without
  * the module a list cannot be edited in place (MUIM_List_Edit fails, an
  * editor that was never opened needs no ending) and takes no drop. The

@@ -46,6 +46,12 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   colours. Programs with MUI 3 settings pay one flag test per frame and
   background drawn and no stack; the library is 248 bytes larger
   (spotUP, #14).
+- MUI 4 register and list cursor pictures: a converted MUI 4 theme draws
+  its picture for the register page, for each register tab (the active
+  tab in the picture's second state) and round the list's active row. The
+  code is in `Zmui4draw.mui`. Programs with MUI 3 settings pay one flag
+  test per tab, page and cursor drawn and no stack; the library is 200
+  bytes larger (spotUP, #14).
 - PNG theme pictures (frames, backgrounds, MUI 4 skin pictures) are decoded
   by OpenMUI itself, with their real transparency, and remapped and dithered
   onto the pens of palette screens; soft edges are blended onto the colour

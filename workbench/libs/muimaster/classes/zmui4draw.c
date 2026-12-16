@@ -8,7 +8,8 @@
 const struct ZuneMui4drawModule mui4draw_module = {
     mui4_open_pens, mui4_close_pens, mui4_area_setup, mui4_font_pen,
     mui4_text_draw, mui4_frame_draw, mui4_bg_setup, mui4_bg_draw,
-    mui4_menu_open, mui4_menu_close, mui4_menu_draw
+    mui4_menu_open, mui4_menu_close, mui4_menu_draw,
+    mui4_pic_frame, mui4_register_backfill
 };
 
 BOOPSI_DISPATCHER(IPTR, Zmui4draw_Dispatcher, cl, obj, msg)

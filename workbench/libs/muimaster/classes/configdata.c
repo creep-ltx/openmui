@@ -206,6 +206,9 @@ const static struct spec_cfg DefFramespecValues[] =
     { MUIV_Frame_Slider,      MUICFG_Frame_Slider,      "400000" }, /* slider container         */
     { MUIV_Frame_Knob,        MUICFG_Frame_Knob,        "202200" }, /* slider knob              */
     { MUIV_Frame_Drag,        MUICFG_Frame_Drag,        "300000" }, /* dnd frame                */
+    { MUIV_Frame_Register,    MUICFG_Frame_Register,    "000000" }, /* MUI 4 register page      */
+    { MUIV_Frame_RegisterTab, MUICFG_Frame_RegisterTab, "000000" }, /* MUI 4 register tab       */
+    { MUIV_Frame_ListCursor,  MUICFG_Frame_ListCursor,  "000000" }, /* MUI 4 list cursor        */
     { -1,                     -1,                       NULL     },
 };
 
@@ -819,6 +822,19 @@ static __attribute__((noinline)) BOOL cfg_mui4(struct IClass *cl,
     return FALSE;
 }
 
+/* A MUI 4 picture for the register page, its tabs or the list cursor
+ * (after init_framespecs). Its own function: cfg_mui4's frame stays. */
+static __attribute__((noinline)) BOOL cfg_mui4_pics(
+    const struct ZunePrefsNew *prefs)
+{
+    ULONG id;
+
+    for (id = MUIV_Frame_Register; id <= MUIV_Frame_ListCursor; id++)
+        if (prefs->frames[id].type >= FST_CUSTOM1)
+            return TRUE;
+    return FALSE;
+}
+
 /* data->prefs from the dataspace and the defaults; without a file read,
  * the shared defaults from then on. Out of line: OM_NEW's frame. */
 static __attribute__((noinline)) void cfg_build(struct IClass *cl,
@@ -866,7 +882,7 @@ static __attribute__((noinline)) void cfg_build(struct IClass *cl,
 
     /* any MUI 4 item set (only themes converted by the preferences
      * program have them): one miss per id for MUI 3 settings */
-    data->prefs->mui4_draw = cfg_mui4(cl, obj);
+    data->prefs->mui4_draw = cfg_mui4(cl, obj) || cfg_mui4_pics(data->prefs);
 
     /*---------- CustomFrames ----------*/
     /* consecutive ids and fields */

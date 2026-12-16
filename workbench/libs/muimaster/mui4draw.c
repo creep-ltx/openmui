@@ -167,6 +167,17 @@ static void mui4_open_pens(Object *obj, struct MUI_RenderInfo *mri)
             fontpen[0] |= 1 << i;
         }
     mui4_open_frame_pens(obj, mri);
+    /* the pictures of the register and the list cursor */
+    {
+        const struct MUI_FrameSpec_intern *frames =
+            muiGlobalInfo(obj)->mgi_Prefs->frames;
+
+        if (frames[MUIV_Frame_Register].type >= FST_CUSTOM1)
+            mri->mri_Flags |= MRIF_REGISTERPIC;
+        if (frames[MUIV_Frame_RegisterTab].type >= FST_CUSTOM1
+            || frames[MUIV_Frame_ListCursor].type >= FST_CUSTOM1)
+            mri->mri_Flags |= MRIF_PICFRAMES;
+    }
 }
 
 static void mui4_close_pens(struct MUI_RenderInfo *mri)
@@ -182,7 +193,8 @@ static void mui4_close_pens(struct MUI_RenderInfo *mri)
         if (fontpen[7] & (1 << i))
             MUI_ReleasePen(mri, fontpen[7 + i]);
     fontpen[7] = 0;
-    mri->mri_Flags &= ~(MRIF_FRAMETINTS | MRIF_BGCENTRE);
+    mri->mri_Flags &= ~(MRIF_FRAMETINTS | MRIF_BGCENTRE | MRIF_PICFRAMES
+        | MRIF_REGISTERPIC);
 }
 
 /* The font preset (1 Normal .. 6 Big) whose colour the object takes, kept
@@ -413,4 +425,39 @@ static BOOL mui4_menu_draw(APTR a, struct RastPort *rp, LONG what, WORD x,
             &tmp), mri, x, y, w, h);
     mri->mri_RastPort = save;
     return drawn;
+}
+
+/* A MUI 4 picture frame that no object owns: a register tab (state 1: the
+ * active one), the list cursor, the register page. Nothing when the
+ * settings give that frame no picture. */
+static void mui4_pic_frame(Object *obj, ULONG frame, ULONG state, WORD l,
+    WORD t, WORD w, WORD h)
+{
+    const struct MUI_FrameSpec_intern *fs =
+        &muiGlobalInfo(obj)->mgi_Prefs->frames[frame];
+    struct dt_frame_image tmp;
+    const struct ZuneFrameGfx *zf;
+
+    if (fs->type < FST_CUSTOM1 || w <= 0 || h <= 0)
+        return;
+    if ((zf = zune_zframe_get_with_state(obj, fs, state)))
+        ZFRAME_DRAW(zf, zune_frame_prepare_for_drawing(zf, fs, &tmp),
+            muiRenderInfo(obj), l, t, w, h);
+}
+
+/* Register's backfill: the page picture over the ordinary background. It
+ * spans the page from the tab row's bottom line (top) down, as the stock
+ * page frame does, clipped to the rectangle asked for. */
+static void mui4_register_backfill(Object *obj,
+    struct MUIP_CustomBackfill *msg, WORD top)
+{
+    APTR clip;
+
+    if (msg->bottom < top)
+        return;
+    clip = MUI_AddClipping(muiRenderInfo(obj), msg->left, msg->top,
+        msg->right - msg->left + 1, msg->bottom - msg->top + 1);
+    mui4_pic_frame(obj, MUIV_Frame_Register, 0, _left(obj), top,
+        _width(obj), _bottom(obj) - top + 1);
+    MUI_RemoveClipping(muiRenderInfo(obj), clip);
 }

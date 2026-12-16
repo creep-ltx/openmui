@@ -2757,6 +2757,12 @@ IPTR List__MUIM_Draw(struct IClass *cl, Object *obj, struct MUIP_Draw *msg)
                 _mleft(area), y, _mwidth(area),
                 data->entry_maxheight,
                 0, y - data->entries_top_pixel, 0);
+            /* MUI 4 cursor picture round the active row: the module
+             * (mui4draw.c) */
+            if (highlight != data->list_select
+                && (muiRenderInfo(obj)->mri_Flags & MRIF_PICFRAMES))
+                zune_mui4_pic_frame(obj, MUIV_Frame_ListCursor, 0,
+                    _mleft(area), y, _mwidth(area), data->entry_maxheight);
         }
         else
         {

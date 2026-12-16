@@ -533,9 +533,17 @@ struct ZuneMui4drawModule
     void (*menu_close)(APTR);
     BOOL (*menu_draw)(APTR, struct RastPort *, LONG, WORD, WORD, WORD,
         WORD);
+    /* pic_frame: the picture of frame (MUIV_Frame_RegisterTab or
+     * MUIV_Frame_ListCursor) in state, where the window has
+     * MRIF_PICFRAMES; nothing when that frame has none */
+    void (*pic_frame)(Object *, ULONG, ULONG, WORD, WORD, WORD, WORD);
+    /* register_backfill: the page's picture from row top down, clipped
+     * to the backfill's rectangle, where the window has MRIF_REGISTERPIC */
+    void (*register_backfill)(Object *, struct MUIP_CustomBackfill *, WORD);
 };
 /* The module once loaded, else NULL. Never NULL where a window has
- * MRIF_FONTPENS, MRIF_FRAMETINTS or MRIF_BGCENTRE or an object
+ * MRIF_FONTPENS, MRIF_FRAMETINTS, MRIF_BGCENTRE, MRIF_PICFRAMES or
+ * MRIF_REGISTERPIC or an object
  * MADF2_FONTPEN: only the module sets them. */
 extern const struct ZuneMui4drawModule *zune_mui4draw;
 /* At the setup of a window with MUI 4 settings: loads the module, which
@@ -554,6 +562,12 @@ struct ZuneDarkpensModule
     ULONG (*lift)(Object *, struct MUI_RenderInfo *, ULONG *);
 };
 ULONG zune_darkpens_lift(Object *obj, struct MUI_RenderInfo *mri, ULONG *rgb);
+/* pic_frame and register_backfill for the classes, also those built as
+ * files: call only where the window has the flag */
+void zune_mui4_pic_frame(Object *obj, ULONG frame, ULONG state, WORD l,
+    WORD t, WORD w, WORD h);
+void zune_mui4_register_backfill(Object *obj,
+    struct MUIP_CustomBackfill *msg, WORD top);
 
 /* In a module built as a file: take the library bases over again before
  * code that reads CyberGfxBase, which the library opens at the first
