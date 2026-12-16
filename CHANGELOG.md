@@ -68,9 +68,11 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 - MUI 4 menu art on the cycle popup: a program that carries MUI 4
   settings draws its cycle popup with the theme's menu background,
   picture frame and highlighted-entry background, through
-  Zmui4draw.mui. Programs with MUI 3 settings pay one flag test per
-  popup opened, one pointer test per popup and entry drawn, and no
-  stack; the library is 388 bytes larger (spotUP, #14).
+  Zmui4draw.mui; the highlighted entry's text is drawn in the screen's
+  FILLTEXTPEN, as a highlighted menu item is. Programs with MUI 3
+  settings pay one flag test per popup opened, one pointer test per
+  popup and entry drawn, and no stack; the library is 464 bytes
+  larger (spotUP, #14).
 
 ### Changed
 
