@@ -205,6 +205,7 @@ static CYCLEART void CycleArtItem(struct MUI_CycleData *data, LONG active,
     WORD x1, WORD y1);
 static CYCLEART void CycleArtBG(struct MUI_CycleData *data,
     const struct ZuneFrameGfx *zframe);
+static CYCLEART void CycleArtTextPen(Object *obj, struct MUI_CycleData *data);
 
 /*
  * Advance current selection and wrap to zero through Cycle_Active. Requires
@@ -648,6 +649,8 @@ static void RenderPopupItem(Object *obj, struct MUI_CycleData *data,
     }
 
     SetAPen(data->popwin->RPort, _pens(obj)[MPEN_TEXT]);
+    if (data->art && which == data->activepopitem)
+        CycleArtTextPen(obj, data);
 
     y1 += POPITEM_EXTRAHEIGHT / 2;
     if (muiGlobalInfo(obj)->mgi_Prefs->cycle_menu_recessed_entries)
@@ -886,6 +889,13 @@ static CYCLEART void CycleArtItem(struct MUI_CycleData *data, LONG active,
 {
     data->m4->menu_draw(data->art, data->popwin->RPort, active, x1, y1,
         data->popitemwidth, data->popitemheight);
+}
+
+/* The art's highlighted entry: text in the screen's FILLTEXTPEN, as
+ * menu.c draws a highlighted item. */
+static CYCLEART void CycleArtTextPen(Object *obj, struct MUI_CycleData *data)
+{
+    SetAPen(data->popwin->RPort, _dri(obj)->dri_Pens[FILLTEXTPEN]);
 }
 
 /* The popup's art, over the stock background: the background and the
