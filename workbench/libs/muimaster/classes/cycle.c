@@ -163,7 +163,11 @@ struct MUI_CycleData
     WORD popitemoffx;
     WORD popitemoffy;
     WORD activepopitem;
-
+    /* A MUI 4 theme's menu art on the popup (mui4draw.c), drawn by the
+     * module m4: art is NULL for the stock look */
+    APTR art;
+    const struct ZuneMui4drawModule *m4;
+    Class *m4cl;
 };
 
 #define POPITEM_EXTRAWIDTH 4
@@ -192,6 +196,15 @@ static void UpdateEntries(Object *obj, struct MUI_CycleData *data);
  * mouse motion. No status; does not reset highlight.
  */
 static void KillPopupWin(Object *obj, struct MUI_CycleData *data);
+/* The MUI 4 menu art, as menu.c draws it. Arguments in registers: a call
+ * adds nothing to the frame of a stock function. */
+#define CYCLEART __attribute__((noinline, regparm(4)))
+static CYCLEART void CycleArtOpen(Object *obj, struct MUI_CycleData *data);
+static CYCLEART void CycleArtClose(struct MUI_CycleData *data);
+static CYCLEART void CycleArtItem(struct MUI_CycleData *data, LONG active,
+    WORD x1, WORD y1);
+static CYCLEART void CycleArtBG(struct MUI_CycleData *data,
+    const struct ZuneFrameGfx *zframe);
 
 /*
  * Advance current selection and wrap to zero through Cycle_Active. Requires
@@ -530,6 +543,8 @@ static void KillPopupWin(Object *obj, struct MUI_CycleData *data)
         zune_imspec_cleanup(data->popbg);
         data->popbg = NULL;
     }
+    if (data->art)
+        CycleArtClose(data);
 
     get(data->pageobj, MUIA_Group_ChildList, &childlist);
 
@@ -596,7 +611,9 @@ static void RenderPopupItem(Object *obj, struct MUI_CycleData *data,
     y1 = data->popitemoffy + which * data->popitemheight;
     y2 = y1 + data->popitemheight - 1;
 
-    if (which == data->activepopitem)
+    if (data->art)
+        CycleArtItem(data, which == data->activepopitem, x1, y1);
+    else if (which == data->activepopitem)
     {
         WORD off = 0;
 
@@ -678,6 +695,8 @@ static void DrawPopup(Object *obj, struct MUI_CycleData *data)
         RectFill(rp, zframe->ileft, zframe->itop,
             winw - 1 - zframe->iright, winh - 1 - zframe->ibottom);
     }
+    if (data->art)
+        CycleArtBG(data, zframe);
 
     x = data->popitemoffx;
     y = data->popitemoffy + POPITEM_EXTRAHEIGHT / 2;
@@ -794,6 +813,9 @@ static BOOL MakePopupWin(Object *obj, struct MUI_CycleData *data)
     data->popbg = zune_imspec_setup(MUII_PopupBack, muiRenderInfo(obj));
     if (data->popbg)
         zune_imspec_show(data->popbg, obj);
+    /* MUI 4 settings: the theme's menu art (mui4draw.c) */
+    if (muiGlobalInfo(obj)->mgi_Prefs->mui4_draw)
+        CycleArtOpen(obj, data);
 
     winx = _window(obj)->LeftEdge + _mleft(data->pageobj) -
         data->popitemoffx - POPITEM_EXTRAWIDTH / 2;
@@ -839,6 +861,45 @@ static BOOL MakePopupWin(Object *obj, struct MUI_CycleData *data)
 
     return TRUE;
 
+}
+
+/* The module's menu art for the popup of obj, whose settings have MUI 4
+ * items; without the module or the art the popup keeps the stock look */
+static CYCLEART void CycleArtOpen(Object *obj, struct MUI_CycleData *data)
+{
+    if (!(data->m4 = zune_module_get(ZMOD_MUI4DRAW, &data->m4cl)))
+        return;
+    if (!(data->art = data->m4->menu_open(_window(obj))))
+        zune_module_put(data->m4cl);
+}
+
+static CYCLEART void CycleArtClose(struct MUI_CycleData *data)
+{
+    data->m4->menu_close(data->art);
+    zune_module_put(data->m4cl);
+    data->art = NULL;
+}
+
+/* An entry on the art: the menu background, or the highlighted entry's */
+static CYCLEART void CycleArtItem(struct MUI_CycleData *data, LONG active,
+    WORD x1, WORD y1)
+{
+    data->m4->menu_draw(data->art, data->popwin->RPort, active, x1, y1,
+        data->popitemwidth, data->popitemheight);
+}
+
+/* The popup's art, over the stock background: the background and the
+ * picture frame, or without one the background inside the popup frame */
+static CYCLEART void CycleArtBG(struct MUI_CycleData *data,
+    const struct ZuneFrameGfx *zframe)
+{
+    struct Window *win = data->popwin;
+
+    if (!data->m4->menu_draw(data->art, win->RPort, 2, 0, 0, win->Width,
+        win->Height))
+        data->m4->menu_draw(data->art, win->RPort, 0, zframe->ileft,
+            zframe->itop, win->Width - zframe->ileft - zframe->iright,
+            win->Height - zframe->itop - zframe->ibottom);
 }
 
 /**************************************************************************
