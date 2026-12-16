@@ -32,6 +32,11 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   colour; without it text keeps the normal colour. Programs with MUI 3
   settings pay one flag test per text drawn and no stack; the library is
   256 bytes larger (spotUP, #24).
+- MUI 4 menu art: a program that carries MUI 4 settings draws its
+  menus with the theme's menu background, its highlighted-entry
+  picture and its picture frame. Zmui4draw.mui draws them, loaded only
+  for such a program; every other menu is drawn as before
+  (spotUP, #28).
 - MUI 4 frame tints and background modifiers: a converted MUI 4 theme
   draws each of the twelve frames that has a tint in that colour, at its
   opacity over the window background (opacity 0 hides the frame), fills a

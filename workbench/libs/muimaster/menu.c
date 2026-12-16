@@ -20,6 +20,8 @@
 #include "support.h"
 #include "menu.h"
 #include "datatypescache.h"
+#include "prefs.h"
+#include "modules.h"
 #include <proto/muimaster.h>
 
 extern struct Library *MUIMasterBase;
@@ -130,6 +132,11 @@ struct MenuHandlerData
     UWORD firstmenupick;
     UWORD lastmenupick;
     BOOL active;
+    /* A MUI 4 theme's menu art (mui4draw.c), drawn by the module m4:
+     * art is NULL for the stock look */
+    APTR art;
+    const struct ZuneMui4drawModule *m4;
+    Class *m4cl;
 };
 
 /* this #defines are taken from workbench/libs/gadtools/menus.c!! */
@@ -174,6 +181,15 @@ static void RenderItem(struct MenuItem *item, WORD itemtype,
     struct Rectangle *box, struct MenuHandlerData *mhd);
 
 static void RenderMenuBG(struct Window *win, struct MenuHandlerData *mhd);
+/* The MUI 4 menu art. Arguments in registers: a call adds nothing to the
+ * frame of a stock function. */
+#define MENUART __attribute__((noinline, regparm(4)))
+static MENUART void MenuArtTitle(struct Menu *menu,
+    struct MenuHandlerData *mhd, WORD x1, WORD y1);
+static MENUART void MenuArtItem(struct MenuItem *item, WORD itemtype,
+    struct MenuHandlerData *mhd);
+static MENUART void MenuArtBG(struct Window *win,
+    struct MenuHandlerData *mhd, WORD borderx, WORD bordery);
 static void RenderCheckMark(struct MenuItem *item, WORD itemtype,
     struct MenuHandlerData *mhd);
 static void RenderAmigaKey(struct MenuItem *item, WORD itemtype,
@@ -455,6 +471,11 @@ static void HighlightMenuTitle(struct Menu *menu,
         WORD y2 = mhd->scr->BarHeight - 1;
 #endif
 
+        if (mhd->art)
+        {
+            MenuArtTitle(menu, mhd, x1, y1);
+            return;
+        }
 #if MENUS_AMIGALOOK
         SetDrMd(rp, COMPLEMENT);
         RectFill(rp, x1, y1, x2, y2);
@@ -1109,6 +1130,85 @@ static void RenderItem(struct MenuItem *item, WORD itemtype,
 }
 
 
+/* A title (un)highlighted on the menu art: the art replaces the
+ * complement fill, so the title is drawn again on top of it. The text is
+ * drawn here as RenderMenuTitle() draws it: a second caller of that
+ * function, or of strlen(), takes it out of line in the stock menu bar. */
+static MENUART void MenuArtTitle(struct Menu *menu,
+    struct MenuHandlerData *mhd, WORD x1, WORD y1)
+{
+    struct RastPort *rp = mhd->menubarwin->RPort;
+    WORD len = 0;
+
+    menu->Flags ^= HIGHITEM;
+    mhd->m4->menu_draw(mhd->art, rp, menu->Flags & HIGHITEM ? 1 : 0, x1, y1,
+#if MENUS_UNDERMOUSE
+        mhd->menubaritemwidth, mhd->menubaritemheight);
+#else
+        menu->Width, mhd->scr->BarHeight);
+#endif
+
+    while (menu->MenuName[len])
+        len++;
+    y1 += rp->TxBaseline + ITEXT_EXTRA_TOP;
+    SetAPen(rp, mhd->dri->dri_Pens[BARDETAILPEN]);
+    Move(rp, x1 + ITEXT_EXTRA_LEFT, y1);
+    Text(rp, menu->MenuName, len);
+#if MENUS_UNDERMOUSE
+    if (menu->FirstItem)
+    {
+        Move(rp, x1 + mhd->menubaritemwidth - ITEXT_EXTRA_RIGHT
+            - TextLength(rp, subitemindicator, 1), y1);
+        Text(rp, subitemindicator, 1);
+    }
+#endif
+}
+
+/* The same for an entry of a menu or a submenu */
+static MENUART void MenuArtItem(struct MenuItem *item, WORD itemtype,
+    struct MenuHandlerData *mhd)
+{
+    struct Window *win =
+        itemtype == ITEM_ITEM ? mhd->menuwin : mhd->submenuwin;
+    struct Rectangle *box = itemtype == ITEM_ITEM
+        ? (struct Rectangle *)&mhd->activemenu->JazzX : &mhd->submenubox;
+
+    mhd->m4->menu_draw(mhd->art, win->RPort,
+        item->Flags & HIGHITEM ? 1 : 0, item->LeftEdge - box->MinX,
+        item->TopEdge - box->MinY, item->Width, item->Height);
+    RenderItem(item, itemtype, box, mhd);
+}
+
+/* The menu window's art, over the stock background: the background and
+ * the picture frame, or without one the background inside the stock
+ * border */
+static MENUART void MenuArtBG(struct Window *win,
+    struct MenuHandlerData *mhd, WORD borderx, WORD bordery)
+{
+    if (!mhd->m4->menu_draw(mhd->art, win->RPort, 2, 0, 0, win->Width,
+        win->Height))
+        mhd->m4->menu_draw(mhd->art, win->RPort, 0, borderx, bordery,
+            win->Width - 2 * borderx, win->Height - 2 * bordery);
+}
+
+/* The module's menu art for a menu of wnd, whose settings have MUI 4
+ * items; without the module or the art the menu keeps the stock look */
+static MENUART void MenuArtOpen(
+    struct MenuHandlerData *mhd, struct Window *wnd)
+{
+    if (!(mhd->m4 = zune_module_get(ZMOD_MUI4DRAW, &mhd->m4cl)))
+        return;
+    if (!(mhd->art = mhd->m4->menu_open(wnd)))
+        zune_module_put(mhd->m4cl);
+}
+
+static MENUART void MenuArtClose(
+    struct MenuHandlerData *mhd)
+{
+    mhd->m4->menu_close(mhd->art);
+    zune_module_put(mhd->m4cl);
+}
+
 static void RenderMenuBG(struct Window *win, struct MenuHandlerData *mhd)
 {
     struct RastPort *rp = win->RPort;
@@ -1144,6 +1244,8 @@ static void RenderMenuBG(struct Window *win, struct MenuHandlerData *mhd)
 #else
     RenderFrame(rp, 0, 0, win->Width - 1, win->Height - 1, IDS_NORMAL, mhd);
 #endif
+    if (mhd->art)
+        MenuArtBG(win, mhd, borderx, bordery);
 }
 
 
@@ -1368,6 +1470,11 @@ static void HighlightItem(struct MenuItem *item, WORD itemtype,
             break;
 
         case HIGHCOMP:
+            if (mhd->art)
+            {
+                MenuArtItem(item, itemtype, mhd);
+                break;
+            }
 #if MENUS_AMIGALOOK
             SetDrMd(rp, COMPLEMENT);
             RectFill(rp, x1, y1, x2, y2);
@@ -1708,6 +1815,9 @@ struct ZMenu *zune_open_menu_at(struct Window *wnd, struct NewMenu *newmenu,
     zmenu->mhd.scrmousex = zmenu->mhd.scr->MouseX;
     zmenu->mhd.scrmousey = zmenu->mhd.scr->MouseY;
     zmenu->mhd.firstmenupick = MENUNULL;
+    /* MUI 4 settings: the theme's menu art (mui4draw.c) */
+    if (muiGlobalInfo((Object *)wnd->UserData)->mgi_Prefs->mui4_draw)
+        MenuArtOpen(&zmenu->mhd, wnd);
 
     MakeMenuBarWin(&zmenu->mhd);
     if (!zmenu->mhd.menubarwin)
@@ -1806,6 +1916,8 @@ void zune_close_menu(struct ZMenu *zmenu)
     KillMenuBarWin(&zmenu->mhd);
     KillMenuWin(&zmenu->mhd);
     KillSubMenuWin(&zmenu->mhd);
+    if (zmenu->mhd.art)
+        MenuArtClose(&zmenu->mhd);
 
     while (zmenu->mhd.images)
     {

@@ -805,10 +805,17 @@ static __attribute__((noinline)) BOOL cfg_mui4(struct IClass *cl,
     ULONG id;
     UBYTE *v;
 
-    for (id = MUICFG_FontPen_Normal; id <= MUICFG_BackgroundMod_List; id++)
+    /* the two menu art items, then the consecutive ones */
+    for (id = MUICFG_Frame_Menu; id <= MUICFG_BackgroundMod_List; id++)
+    {
+        if (id == MUICFG_Frame_Menu + 1)
+            id = MUICFG_Background_Menu;
+        else if (id == MUICFG_Background_Menu + 1)
+            id = MUICFG_FontPen_Normal;
         if ((v = cfg_get(cl, obj, id))
             && (id < MUICFG_BackgroundMod_Window ? *v : *(ULONG *)v))
             return TRUE;
+    }
     return FALSE;
 }
 

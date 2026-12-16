@@ -319,3 +319,98 @@ static void mui4_bg_draw(Object *obj, struct MUI_ImageSpec_intern *bg,
     zune_imspec_draw_at(bg, muiRenderInfo(obj), msg->left, msg->top,
         msg->width, msg->height, xo, yo, state, ox, oy);
 }
+
+/* Zune-drawn menus (menu.c): a theme converted from MUI 4 has a
+ * background for them (MUICFG_Background_Menu), one for the highlighted
+ * entry (MUICFG_Background_MenuActive) and a picture frame
+ * (MUICFG_Frame_Menu, a custom frame after the conversion). They are drawn
+ * with the render info of the root object of the menu's window, its
+ * RastPort pointed at the menu window for the call. */
+struct Mui4MenuArt
+{
+    Object *obj;
+    struct MUI_ImageSpec_intern *spec[2];   /* background, highlighted */
+    struct MUI_FrameSpec_intern frame;      /* type 0: no picture frame */
+};
+
+static CONST_STRPTR mui4_menu_string(Object *obj, ULONG id, CONST_STRPTR def)
+{
+    CONST_STRPTR s = (CONST_STRPTR)DoMethod(
+        muiGlobalInfo(obj)->mgi_Configdata, MUIM_Configdata_GetString, id);
+
+    return s && s[0] ? s : def;
+}
+
+static void mui4_menu_close(APTR a)
+{
+    struct Mui4MenuArt *art = a;
+    int i;
+
+    for (i = 0; i < 2; i++)
+        if (art->spec[i])
+        {
+            zune_imspec_hide(art->spec[i]);
+            zune_imspec_cleanup(art->spec[i]);
+        }
+    FreeVec(art);
+}
+
+/* NULL (the stock menu) unless the settings have a menu background or a
+ * menu picture frame */
+static APTR mui4_menu_open(struct Window *wnd)
+{
+    Object *obj = (Object *)XGET((Object *)wnd->UserData,
+        MUIA_Window_RootObject);
+    struct Mui4MenuArt *art;
+    CONST_STRPTR back, frame;
+    int i;
+
+    if (!obj || !muiRenderInfo(obj)
+        || !(art = AllocVec(sizeof(*art), MEMF_CLEAR)))
+        return NULL;
+    art->obj = obj;
+    back = mui4_menu_string(obj, MUICFG_Background_Menu, NULL);
+    frame = mui4_menu_string(obj, MUICFG_Frame_Menu, NULL);
+    if (!frame || !zune_frame_spec_to_intern(frame, &art->frame)
+        || art->frame.type < FST_CUSTOM1)
+        art->frame.type = 0;
+    if (back || art->frame.type)
+        for (i = 0; i < 2; i++)
+        {
+            /* MUI 4's defaults where the theme sets only one of them */
+            art->spec[i] = zune_imspec_setup(i ? (IPTR)mui4_menu_string(obj,
+                MUICFG_Background_MenuActive, (CONST_STRPTR)"2:m6")
+                : back ? (IPTR)back : (IPTR)"0:130", muiRenderInfo(obj));
+            if (art->spec[i])
+                zune_imspec_show(art->spec[i], obj);
+        }
+    if (!art->spec[0])
+    {
+        mui4_menu_close(art);
+        return NULL;
+    }
+    return art;
+}
+
+static BOOL mui4_menu_draw(APTR a, struct RastPort *rp, LONG what, WORD x,
+    WORD y, WORD w, WORD h)
+{
+    struct Mui4MenuArt *art = a;
+    struct MUI_RenderInfo *mri = muiRenderInfo(art->obj);
+    struct RastPort *save = mri->mri_RastPort;
+    const struct ZuneFrameGfx *zf;
+    struct dt_frame_image tmp;
+    BOOL drawn = TRUE;
+
+    if (what == 2 && !(art->frame.type && w > 0 && h > 0
+        && (zf = zune_zframe_get_with_state(art->obj, &art->frame, 0))))
+        return FALSE;
+    mri->mri_RastPort = rp;
+    zune_imspec_draw_at(art->spec[what == 1 && art->spec[1]], mri, x, y, w,
+        h, x, y, 0, 0, 0);
+    if (what == 2)
+        ZFRAME_DRAW(zf, zune_frame_prepare_for_drawing(zf, &art->frame,
+            &tmp), mri, x, y, w, h);
+    mri->mri_RastPort = save;
+    return drawn;
+}
