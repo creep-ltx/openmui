@@ -380,7 +380,10 @@ struct MUI_RenderInfoTail
      * mri_Flags has MRIF_FONTPENS (a MUI 3 program's tail keeps its size).
      * FontPen[i], i 1 Normal .. 6 Big: the MUI 4 text colour of that font
      * preset (MUICFG_FontPen_*), a MUI_ObtainPen token, obtained when bit
-     * i of FontPen[0] is set */
+     * i of FontPen[0] is set. FontPen[7 + i], i 1 Button .. 12 Slider
+     * (MUIV_Frame_*): the tint of that frame (MUICFG_FrameTint_*),
+     * obtained when bit i of FontPen[7] is set; bit 16 + i of FontPen[7]:
+     * the frame is not drawn (opacity 0) */
     LONG FontPen[];
 };
 
@@ -455,6 +458,8 @@ struct MUI_RenderInfo
 #define MUIMRI_THINFRAMES (1<<2)
 #define MUIMRI_REFRESHMODE (1<<3)
 #define MRIF_FONTPENS (1UL<<31) /* PRIV: mri_Tail has FontPen[] (window.c) */
+#define MRIF_FRAMETINTS (1UL<<30) /* PRIV: a frame is tinted or hidden (mui4draw.c) */
+#define MRIF_BGCENTRE (1UL<<29) /* PRIV: a background picture is centred (mui4draw.c) */
 
 /**************************************************************************
  MUI_EventHandlerNode as used by

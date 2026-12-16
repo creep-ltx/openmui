@@ -32,6 +32,15 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   colour; without it text keeps the normal colour. Programs with MUI 3
   settings pay one flag test per text drawn and no stack; the library is
   256 bytes larger (spotUP, #24).
+- MUI 4 frame tints and background modifiers: a converted MUI 4 theme
+  draws each of the twelve frames that has a tint in that colour, at its
+  opacity over the window background (opacity 0 hides the frame), fills a
+  colour background that has a brightness that many percent brighter than
+  the window background, and centres a background picture marked centred
+  instead of tiling it. The code is in `Zmui4draw.mui`, next to the font
+  colours. Programs with MUI 3 settings pay one flag test per frame and
+  background drawn and no stack; the library is 248 bytes larger
+  (spotUP, #14).
 - PNG theme pictures (frames, backgrounds, MUI 4 skin pictures) are decoded
   by OpenMUI itself, with their real transparency, and remapped and dithered
   onto the pens of palette screens; soft edges are blended onto the colour
