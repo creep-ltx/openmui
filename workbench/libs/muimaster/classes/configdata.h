@@ -31,6 +31,9 @@
 #define MUICFG_Cycle_MenuCtrl_Level     0x11    /* ULONG, num of entries (def=2) */
 #define MUICFG_Cycle_MenuCtrl_Position  0x12    /* ULONG, below = 0 (def), on active */
 #define MUICFG_Frame_Drag               0x18
+#define MUICFG_Frame_Register           0xeb    /* MUI 4: the register page */
+#define MUICFG_Frame_ListCursor         0xf3    /* MUI 4: the list cursor */
+#define MUICFG_Frame_RegisterTab        0xfc    /* MUI 4: a register tab */
 #define MUICFG_Cycle_Menu_Recessed      0x19    /* ULONG, false = 0 (def), true */
 #define MUICFG_Cycle_MenuCtrl_Speed     0x1a    /* ULONG, num of ticks (0..50) (def=0) */
 #define MUICFG_Listview_Smoothed        0x1b    /* ULONG, false = 0 (def), true */

@@ -20,6 +20,7 @@
 #include "prefs.h"
 #include "font.h"
 #include "textengine.h"
+#include "modules.h"
 
 /*  #define MYDEBUG 1 */
 #include "debug.h"
@@ -285,6 +286,38 @@ static __attribute__((noinline)) APTR register_title_clip(Object *obj,
     return (APTR)-1;
 }
 
+
+/* The MUI 4 picture calls, out of line, their arguments in registers and
+ * the geometry worked out again here: the stock drawing's stack frames
+ * stay as they are. */
+#define REGPIC __attribute__((noinline, regparm(4)))
+
+/* a tab's picture (mui4draw.c), over the tab RenderRegisterTabItem
+ * cleared: the active tab is a pixel wider each side and taller */
+static REGPIC void RegisterTabPic(Object *obj, struct Register_DATA *data,
+    LONG item)
+{
+    const struct RegisterTabItem *ri = &data->items[item];
+    WORD active = data->active == item;
+    WORD top = _top(obj) + ri->y1 + (active ? 0 : 2);
+
+    zune_mui4_pic_frame(obj, MUIV_Frame_RegisterTab, active,
+        _left(obj) + ri->x1 - active, top, ri->x2 - ri->x1 + 1 + 2 * active,
+        _top(obj) + ri->y2 - (active ? 2 : 1) - top + 1);
+}
+
+/* the row under the tab that was active: the page's backfill, which has
+ * the page picture in it */
+static REGPIC void RegisterPicLine(Object *obj, struct Register_DATA *data)
+{
+    const struct RegisterTabItem *ri = &data->items[data->oldactive];
+    LONG left = _left(obj) + ri->x1 - 2;
+    LONG top = _top(obj) + ri->y1 + data->tab_height - 1;
+
+    DoMethod(obj, MUIM_DrawBackground, left, top, ri->x2 - ri->x1 + 5, 1,
+        left, top, 0);
+}
+
 /*
  * Render one tab and its parsed text using live RastPort, pens and item
  * geometry. Caller must provide an in-range index and valid setup text;
@@ -392,6 +425,11 @@ static void RenderRegisterTabItem(struct IClass *cl, Object *obj,
     SetAPen(_rp(obj), _pens(obj)[MPEN_BACKGROUND]);
     WritePixel(_rp(obj), right_item_bar_x - 3, top_item_bar_y + 1);
 
+    /* MUI 4 tab picture, the active tab's in its second state: the module
+     * (mui4draw.c) */
+    if (muiRenderInfo(obj)->mri_Flags & MRIF_PICFRAMES)
+        RegisterTabPic(obj, data, item);
+
     /* text */
     fitwidth = item_bar_width - TEXTSPACING;
     x = left_item_bar_x + TEXTSPACING / 2;
@@ -455,8 +493,12 @@ static void RenderRegisterTab(struct IClass *cl, Object *obj, ULONG flags)
          * more painted the frame's shadow corner when the last tab of a
          * row had been the active one (pagepix: MUI 3.8 gives the
          * opening's pixels back) */
-        RectFill(_rp(obj), old_left, old_top + old_height,
-            old_left + old_width - 1, old_top + old_height);
+        /* a MUI 4 page picture has that line in it: the backfill */
+        if (muiRenderInfo(obj)->mri_Flags & MRIF_REGISTERPIC)
+            RegisterPicLine(obj, data);
+        else
+            RectFill(_rp(obj), old_left, old_top + old_height,
+                old_left + old_width - 1, old_top + old_height);
     }
 
     SetDrMd(_rp(obj), JAM1);
@@ -479,6 +521,10 @@ static void RenderRegisterTab(struct IClass *cl, Object *obj, ULONG flags)
          * a group frame's (demopix: the Pages demo) */
         WORD side = !(muiRenderInfo(obj)->mri_Flags & MUIMRI_THINFRAMES)
             && ZUNE_APP_MUI38(obj) ? 1 : 0;
+
+        /* a MUI 4 page picture is the page's backfill instead */
+        if (muiRenderInfo(obj)->mri_Flags & MRIF_REGISTERPIC)
+            goto tabs;
 
         SetAPen(_rp(obj), _pens(obj)[MPEN_SHINE]);
 
@@ -523,6 +569,7 @@ static void RenderRegisterTab(struct IClass *cl, Object *obj, ULONG flags)
             data->top + data->tab_height + data->frameheight - 1,
             data->left + data->framewidth - 2,
             data->top + data->tab_height + data->frameheight - 1);
+    tabs:
         for (i = 0; i < data->numitems; i++)
         {
             RenderRegisterTabItem(cl, obj, i);
@@ -784,6 +831,13 @@ IPTR Register__MUIM_Setup(struct IClass *cl, Object *obj,
         (MADF_INNERLEFT | MADF_INNERTOP | MADF_INNERRIGHT |
         MADF_INNERBOTTOM);
 
+    /* MUI 4 page picture: drawn as the page's backfill, under the
+     * children, with the tab row on top of it */
+    if ((muiRenderInfo(obj)->mri_Flags & MRIF_REGISTERPIC)
+        && !(muiAreaData(obj)->mad_Flags2 & MADF2_CUSTOMBACKFILL))
+        muiAreaData(obj)->mad_Flags2 |=
+            MADF2_CUSTOMBACKFILL | MADF2_PICBACKFILL;
+
     DoMethod(_win(obj), MUIM_Window_AddEventHandler, (IPTR) & data->ehn);
 
     return TRUE;
@@ -806,6 +860,10 @@ IPTR Register__MUIM_Cleanup(struct IClass *cl, Object *obj,
         zune_text_destroy(data->items[i].ztext);
         data->items[i].ztext = NULL;
     }
+
+    if (muiAreaData(obj)->mad_Flags2 & MADF2_PICBACKFILL)
+        muiAreaData(obj)->mad_Flags2 &=
+            ~(MADF2_CUSTOMBACKFILL | MADF2_PICBACKFILL);
 
     DoMethod(_win(obj), MUIM_Window_RemEventHandler, (IPTR) & data->ehn);
 
@@ -988,6 +1046,22 @@ IPTR Register__MUIM_Draw(struct IClass *cl, Object *obj,
  * delegate events to Group. Requires valid hit boxes, page/title
  * correspondence and borrowed event message.
  */
+/*
+ * Backfill: the ordinary background, then a MUI 4 page picture
+ * (mui4draw.c). Out of line: the dispatcher's frame stays.
+ */
+static __attribute__((noinline)) IPTR Register__MUIM_CustomBackfill(
+    struct IClass *cl, Object *obj, struct MUIP_CustomBackfill *msg)
+{
+    struct Register_DATA *data = INST_DATA(cl, obj);
+    IPTR res = DoSuperMethodA(cl, obj, (Msg) msg);
+
+    if (muiRenderInfo(obj)->mri_Flags & MRIF_REGISTERPIC)
+        zune_mui4_register_backfill(obj, msg,
+            _top(obj) + data->tab_height - 1);
+    return res;
+}
+
 IPTR Register__MUIM_HandleEvent(struct IClass *cl, Object *obj,
     struct MUIP_HandleEvent *msg)
 {
@@ -1087,6 +1161,9 @@ BOOPSI_DISPATCHER(IPTR, Register_Dispatcher, cl, obj, msg)
     case MUIM_HandleEvent:
         return Register__MUIM_HandleEvent(cl, obj,
             (struct MUIP_HandleEvent *)msg);
+    case MUIM_CustomBackfill:
+        return Register__MUIM_CustomBackfill(cl, obj,
+            (struct MUIP_CustomBackfill *)msg);
     default:
         return DoSuperMethodA(cl, obj, msg);
     }

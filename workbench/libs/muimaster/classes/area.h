@@ -692,6 +692,7 @@ _Static_assert(sizeof(struct MUI_AreaData) == 108, "Area data size");
 #define MADF2_HOVERED          (1UL << 10) /* PRIV: under the pointer, its background swapped (window title module) */
 #define MADF2_FRAMEOFF         (1UL << 11) /* PRIV: MUIA_FrameVisible FALSE asked (FRAMEHIDDEN: drawn so) */
 #define MADF2_FONTPEN_SHIFT    12 /* PRIV: MADF2_FONTPEN's lowest bit */
+#define MADF2_PICBACKFILL      (1UL << 15) /* PRIV: Register set MADF2_CUSTOMBACKFILL for its MUI 4 page picture */
 #define MADF2_FONTPEN          (7UL << MADF2_FONTPEN_SHIFT) /* PRIV: MUI 4 font colour preset 1-6, 0 none (mui4draw.c) */
 /* mad_DisableCount's MUIA_Disabled bit (the field is a UWORD: (1 << 31)
  * fell off it, so no object was ever disabled by MUIA_Disabled) */
@@ -759,7 +760,9 @@ _Static_assert(sizeof(struct MUI_AreaData) == 108, "Area data size");
 #define MUIV_Frame_Knob        13UL
 #define MUIV_Frame_Drag        14UL
 /* Values reserved for existing MUI4/MUI5 types*/
-#define MUIV_Frame_Register    21UL
+#define MUIV_Frame_Register    21UL /* the register page (MUI 4 picture) */
+#define MUIV_Frame_RegisterTab 22UL /* PRIV: a register tab (MUI 4 picture) */
+#define MUIV_Frame_ListCursor  23UL /* PRIV: the list cursor (MUI 4 picture) */
 /* Values reserved for existing MUI4/MUI5 types*/
 #define MUIV_Frame_Count       24UL
 

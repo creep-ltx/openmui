@@ -460,6 +460,8 @@ struct MUI_RenderInfo
 #define MRIF_FONTPENS (1UL<<31) /* PRIV: mri_Tail has FontPen[] (window.c) */
 #define MRIF_FRAMETINTS (1UL<<30) /* PRIV: a frame is tinted or hidden (mui4draw.c) */
 #define MRIF_BGCENTRE (1UL<<29) /* PRIV: a background picture is centred (mui4draw.c) */
+#define MRIF_PICFRAMES (1UL<<28) /* PRIV: a register tab or the list cursor has a picture (mui4draw.c) */
+#define MRIF_REGISTERPIC (1UL<<27) /* PRIV: the register page has a picture (mui4draw.c) */
 
 /**************************************************************************
  MUI_EventHandlerNode as used by
