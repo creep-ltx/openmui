@@ -36,6 +36,7 @@
 #define MUIC_Zpropknob  "Zpropknob.zmod"    /* Zpropknob.mui: propknob.c */
 #define MUIC_Zmui4draw  "Zmui4draw.zmod"    /* Zmui4draw.mui: mui4draw.c */
 #define MUIC_Zpng       "Zpng.zmod"         /* Zpng.mui: pngdecode.c */
+#define MUIC_Zdarkpens  "Zdarkpens.zmod"    /* Zdarkpens.mui: classes/zdarkpens.c */
 
 /* Numbers, not an enum: modules.c's call stubs give them to the
  * assembler */
@@ -53,7 +54,8 @@
 #define ZMOD_STRING 11
 #define ZMOD_PROPKNOB 12
 #define ZMOD_MUI4DRAW 13
-#define ZMOD_COUNT 14
+#define ZMOD_DARKPENS 14
+#define ZMOD_COUNT 15
 
 /* The only method of a module class; answered with no object */
 #define MUIM_ZuneModule_Get 0xDA4D0001
@@ -509,6 +511,18 @@ extern const struct ZuneMui4drawModule *zune_mui4draw;
  * obtains the window's pens (MRIF_FONTPENS). Without it the flag stays
  * clear and text is drawn in the text pen. */
 void zune_mui4draw_open(Object *obj, struct MUI_RenderInfo *mri);
+/* A dark screen's default pens (classes/zdarkpens.c): the window asks for
+ * it only when the screen's Background is darker than SURFACE_FLOOR in
+ * every gun (window.h). lift takes the screen's shine, background and
+ * shadow guns (GetRGB32, three each), lifts those the settings borrow from
+ * the screen, fills the render info tail's WindowBackRGB and ButtonBackRGB
+ * and returns the lifted pens as bits 1 << MPEN_*. Without the module the
+ * pens stay the screen's (0). */
+struct ZuneDarkpensModule
+{
+    ULONG (*lift)(Object *, struct MUI_RenderInfo *, ULONG *);
+};
+ULONG zune_darkpens_lift(Object *obj, struct MUI_RenderInfo *mri, ULONG *rgb);
 
 /* In a module built as a file: take the library bases over again before
  * code that reads CyberGfxBase, which the library opens at the first
