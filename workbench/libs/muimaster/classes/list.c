@@ -2352,6 +2352,25 @@ static __attribute__((noinline)) void List_PlainBounds(Object *obj,
     text->height = chunk->cheight = font->tf_YSize;
 }
 
+/* Set the pen of an entry's text. A dark screen's cursor and selection
+ * fill (its FILLPEN) is as light as its TEXTPEN: text on them takes
+ * FILLTEXTPEN, the screen's pen for text on FILLPEN. Other screens keep
+ * MPEN_TEXT like MUI 3.9. Out of line, SetAPen included, so
+ * List_DrawEntry's frame stays as it was. */
+static __attribute__((noinline)) void List_SetTextPen(Object *obj,
+    struct MUI_ListData *data, LONG entry_pos)
+{
+    struct MUI_RenderInfo *mri = muiRenderInfo(obj);
+    LONG pen = mri->mri_Pens[MPEN_TEXT];
+
+    if (entry_pos != ENTRY_TITLE && mri->mri_Tail
+        && (mri->mri_Tail->WindowBackRGB & LIFT_RGB)
+        && ((data->entries[entry_pos].flags & ENTRY_SELECTED)
+            || (entry_pos == data->entries_active && !data->read_only)))
+        pen = mri->mri_DrawInfo->dri_Pens[FILLTEXTPEN];
+    SetAPen(_rp(obj), pen);
+}
+
 /**************************************************************************
  Draw an entry at entry_pos at the given row. To draw the title, set pos to
  ENTRY_TITLE. lc is the entry area's clip, NULL when one is installed.
@@ -2374,17 +2393,6 @@ static __attribute__((noinline)) VOID List_DrawEntry(struct IClass *cl, Object *
 
     DisplayEntry(cl, obj, entry_pos);
     x1 = _mleft(area) - data->horiz_first;
-    /* A dark screen's cursor and selection fill (its FILLPEN) is as light
-     * as its TEXTPEN: text on them takes FILLTEXTPEN, the screen's pen
-     * for text on FILLPEN. Other screens keep MPEN_TEXT like MUI 3.9. */
-    struct MUI_RenderInfo *mri = muiRenderInfo(obj);
-    LONG text_pen = mri->mri_Pens[MPEN_TEXT];
-
-    if (entry_pos != ENTRY_TITLE && mri->mri_Tail
-        && (mri->mri_Tail->WindowBackRGB & LIFT_RGB)
-        && ((data->entries[entry_pos].flags & ENTRY_SELECTED)
-            || (entry_pos == data->entries_active && !data->read_only)))
-        text_pen = mri->mri_DrawInfo->dri_Pens[FILLTEXTPEN];
 
     for (col = 0; col < data->columns; col++) {
         ZText *text, local_text;
@@ -2435,7 +2443,7 @@ static __attribute__((noinline)) VOID List_DrawEntry(struct IClass *cl, Object *
                 && !(_font(obj)->tf_Style & FSF_ITALIC)))
                 List_NeedClip(obj, data, lc);
             /* Note, this was MPEN_SHADOW before */
-            SetAPen(_rp(obj), text_pen);
+            List_SetTextPen(obj, data, entry_pos);
 
             /* an ELIDE column or a laid out format: cut at the column's
              * end; MUI 3.8 draws only the whole characters of a too long
