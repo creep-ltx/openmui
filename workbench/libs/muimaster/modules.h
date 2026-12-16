@@ -520,6 +520,17 @@ struct ZuneMui4drawModule
      * the last two are the pattern origin */
     void (*bg_draw)(Object *, struct MUI_ImageSpec_intern *,
         struct MUIP_DrawBackground *, LONG, LONG, LONG);
+    /* Zune-drawn menus (menu.c, which looks the table up itself).
+     * menu_open: the menu art of the settings of the menu's window, NULL
+     * when they have none; menu_close frees it. menu_draw: part what of
+     * it (0 the background, 1 a highlighted entry's, 2 the background
+     * with the picture frame on it) into the box x, y, w, h of a menu
+     * window's RastPort; FALSE, nothing drawn, for 2 without a picture
+     * frame. */
+    APTR (*menu_open)(struct Window *);
+    void (*menu_close)(APTR);
+    BOOL (*menu_draw)(APTR, struct RastPort *, LONG, WORD, WORD, WORD,
+        WORD);
 };
 /* The module once loaded, else NULL. Never NULL where a window has
  * MRIF_FONTPENS, MRIF_FRAMETINTS or MRIF_BGCENTRE or an object
