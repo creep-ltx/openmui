@@ -163,11 +163,9 @@ struct MUI_CycleData
     WORD popitemoffx;
     WORD popitemoffy;
     WORD activepopitem;
-    /* A MUI 4 theme's menu art on the popup (mui4draw.c), drawn by the
-     * module m4: art is NULL for the stock look */
+    /* A MUI 4 theme's menu art on the popup (mui4draw.c), drawn by
+     * zune_mui4draw: art is NULL for the stock look */
     APTR art;
-    const struct ZuneMui4drawModule *m4;
-    Class *m4cl;
 };
 
 #define POPITEM_EXTRAWIDTH 4
@@ -870,16 +868,13 @@ static BOOL MakePopupWin(Object *obj, struct MUI_CycleData *data)
  * items; without the module or the art the popup keeps the stock look */
 static CYCLEART void CycleArtOpen(Object *obj, struct MUI_CycleData *data)
 {
-    if (!(data->m4 = zune_module_get(ZMOD_MUI4DRAW, &data->m4cl)))
-        return;
-    if (!(data->art = data->m4->menu_open(_window(obj))))
-        zune_module_put(data->m4cl);
+    if (zune_mui4draw)
+        data->art = zune_mui4draw->menu_open(_window(obj));
 }
 
 static CYCLEART void CycleArtClose(struct MUI_CycleData *data)
 {
-    data->m4->menu_close(data->art);
-    zune_module_put(data->m4cl);
+    zune_mui4draw->menu_close(data->art);
     data->art = NULL;
 }
 
@@ -887,7 +882,7 @@ static CYCLEART void CycleArtClose(struct MUI_CycleData *data)
 static CYCLEART void CycleArtItem(struct MUI_CycleData *data, LONG active,
     WORD x1, WORD y1)
 {
-    data->m4->menu_draw(data->art, data->popwin->RPort, active, x1, y1,
+    zune_mui4draw->menu_draw(data->art, data->popwin->RPort, active, x1, y1,
         data->popitemwidth, data->popitemheight);
 }
 
@@ -905,9 +900,9 @@ static CYCLEART void CycleArtBG(struct MUI_CycleData *data,
 {
     struct Window *win = data->popwin;
 
-    if (!data->m4->menu_draw(data->art, win->RPort, 2, 0, 0, win->Width,
+    if (!zune_mui4draw->menu_draw(data->art, win->RPort, 2, 0, 0, win->Width,
         win->Height))
-        data->m4->menu_draw(data->art, win->RPort, 0, zframe->ileft,
+        zune_mui4draw->menu_draw(data->art, win->RPort, 0, zframe->ileft,
             zframe->itop, win->Width - zframe->ileft - zframe->iright,
             win->Height - zframe->itop - zframe->ibottom);
 }

@@ -71,8 +71,8 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   Zmui4draw.mui; the highlighted entry's text is drawn in the screen's
   FILLTEXTPEN, as a highlighted menu item is. Programs with MUI 3
   settings pay one flag test per popup opened, one pointer test per
-  popup and entry drawn, and no stack; the library is 464 bytes
-  larger (spotUP, #14).
+  popup and entry drawn, 4 bytes per Cycle object and no stack; the
+  library is 452 bytes larger (spotUP, #29).
 
 ### Changed
 
