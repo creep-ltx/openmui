@@ -41,12 +41,18 @@ static ULONG mui4_blend(ULONG a, ULONG b, ULONG pct)
     return out;
 }
 
+/* 0xRRGGBB of three 32-bit channels */
+static ULONG mui4_rgb(const ULONG *c)
+{
+    return ((c[0] >> 8) & 0xff0000) | ((c[1] >> 16) & 0xff00) | (c[2] >> 24);
+}
+
 static ULONG mui4_pen_rgb(struct MUI_RenderInfo *mri, ULONG pen)
 {
     ULONG c[3];
 
     GetRGB32(mri->mri_Colormap, pen, 1, c);
-    return ((c[0] >> 8) & 0xff0000) | ((c[1] >> 16) & 0xff00) | (c[2] >> 24);
+    return mui4_rgb(c);
 }
 
 /* "rRRRRRRRR,GGGGGGGG,BBBBBBBB", the penspec of 0xRRGGBB, at s */
@@ -92,19 +98,32 @@ static void mui4_open_frame_pens(Object *obj, struct MUI_RenderInfo *mri)
                 opacity = opacity * 10 + spec[n] - '0';
         if (opacity == 0)
             fontpen[7] |= 1 << (16 + i);
-        else if (ps.buf[0] && (pen = MUI_ObtainPen(mri, &ps, 0)) != -1)
+        else if (ps.buf[0])
         {
             if (opacity < 100)
             {
-                ULONG rgb = mui4_blend(mui4_pen_rgb(mri, MUIPEN(pen)),
-                    mui4_pen_rgb(mri, mri->mri_Pens[MPEN_BACKGROUND]),
-                    opacity);
+                struct MUI_PenSpec_intern in;
+                ULONG rgb;
 
-                MUI_ReleasePen(mri, pen);
-                mui4_rgb_spec((char *)ps.buf, rgb);
-                if ((pen = MUI_ObtainPen(mri, &ps, 0)) == -1)
+                /* An RGB tint is blended as given: read back from its
+                 * pen it is the screen's nearest colour, and the blend
+                 * of that lands on another pen than the tint's own */
+                if (zune_pen_spec_to_intern(&ps, &in)
+                    && in.p_type == PST_RGB)
+                    rgb = mui4_rgb((const ULONG *)&in.p_rgb);
+                else if ((pen = MUI_ObtainPen(mri, &ps, 0)) != -1)
+                {
+                    rgb = mui4_pen_rgb(mri, MUIPEN(pen));
+                    MUI_ReleasePen(mri, pen);
+                }
+                else
                     continue;
+                mui4_rgb_spec((char *)ps.buf, mui4_blend(rgb,
+                    mui4_pen_rgb(mri, mri->mri_Pens[MPEN_BACKGROUND]),
+                    opacity));
             }
+            if ((pen = MUI_ObtainPen(mri, &ps, 0)) == -1)
+                continue;
             fontpen[7 + i] = pen;
             fontpen[7] |= 1 << i;
         }

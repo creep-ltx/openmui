@@ -159,6 +159,7 @@ def check_font_pens(path):
             self.module, self.lookups = module, 0
             self.font_pens, self.drawn = [], []
             self.tints, self.tinted = {}, 0
+            self.tint_specs = []
             self.mem.w32(TAIL, self.alloc(TAIL_SIZE))
             self.mem.w16(MUI4_DRAW, 1)
             self.trap(self.symbols['_zune_module_get'], self.module_get)
@@ -191,6 +192,11 @@ def check_font_pens(path):
 
         def obtain_pen(self):
             spec = self.mem.r_cstr(self.mem.r32(self.cpu.r_sp() + 8))
+            if self.tints and spec.startswith('r') and spec[1:8] != '0000000':
+                self.tint_specs.append(spec)  # not one of the window's pens
+                self.font_pens.append(0xffff0018)
+                self.cpu.w_reg(0, self.font_pens[-1])
+                return
             if not spec.startswith('f'):
                 return super().obtain_pen()
             self.font_pens.append(COLOURS[int(spec[1:])])
@@ -246,6 +252,13 @@ def check_font_pens(path):
         h.cycle()
         assert h.font_pens == list(COLOURS.values()) + [COLOURS[1]]
         assert h.tinted
+        # A half-opaque RGB tint is blended from the colour given, not
+        # from the screen's nearest pen for it: one pen, the blend's
+        tint = 'rff000000,00000000,00000000'
+        h.tints = {FRAME_TINT_BUTTON: tint + '/50'}
+        h.cycle()
+        assert len(h.tint_specs) == 1 and h.tint_specs[0] != tint, h.tint_specs
+        assert 0x7f <= int(h.tint_specs[0][1:3], 16) < 0xff
         h.tints = {}
         h.cycle()
         assert not h.tinted
