@@ -32,26 +32,6 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   colour; without it text keeps the normal colour. Programs with MUI 3
   settings pay one flag test per text drawn and no stack; the library is
   256 bytes larger (spotUP, #24).
-- MUI 4 menu art: a program that carries MUI 4 settings draws its
-  menus with the theme's menu background, its highlighted-entry
-  picture and its picture frame. Zmui4draw.mui draws them, loaded only
-  for such a program; every other menu is drawn as before
-  (spotUP, #28).
-- MUI 4 frame tints and background modifiers: a converted MUI 4 theme
-  draws each of the twelve frames that has a tint in that colour, at its
-  opacity over the window background (opacity 0 hides the frame), fills a
-  colour background that has a brightness that many percent brighter than
-  the window background, and centres a background picture marked centred
-  instead of tiling it. The code is in `Zmui4draw.mui`, next to the font
-  colours. Programs with MUI 3 settings pay one flag test per frame and
-  background drawn and no stack; the library is 248 bytes larger
-  (spotUP, #14).
-- MUI 4 register and list cursor pictures: a converted MUI 4 theme draws
-  its picture for the register page, for each register tab (the active
-  tab in the picture's second state) and round the list's active row. The
-  code is in `Zmui4draw.mui`. Programs with MUI 3 settings pay one flag
-  test per tab, page and cursor drawn and no stack; the library is 200
-  bytes larger (spotUP, #14).
 - PNG theme pictures (frames, backgrounds, MUI 4 skin pictures) are decoded
   by OpenMUI itself, with their real transparency, and remapped and dithered
   onto the pens of palette screens; soft edges are blended onto the colour
@@ -59,6 +39,32 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   read when no datatype knows it). The code is in `Zpicture.mui` and the new
   `Zpng.mui`, loaded only for a PNG picture; programs without one pay one
   flag test per image shown. The library is 20 bytes larger (spotUP, #13).
+- Readable default pens on a dark screen palette: when the screen's
+  Background is darker than 0x3a in every gun, the default pens that borrow
+  the screen's colours are lifted (window background, button face, Shine,
+  Shadow, keeping the hue) and selected list text takes FILLTEXTPEN. The
+  code is in `Zdarkpens.mui`, loaded only on such a screen; other screens
+  are drawn exactly as before. The library is 512 bytes larger (spotUP, #25).
+- MUI 4 frame tints and background modifiers: a converted MUI 4 theme
+  draws each of the twelve frames that has a tint in that colour, at its
+  opacity over the window background (opacity 0 hides the frame), fills a
+  colour background that has a brightness that many percent brighter than
+  the window background, and centres a background picture marked centred
+  instead of tiling it. The code is in `Zmui4draw.mui`, next to the font
+  colours. Programs with MUI 3 settings pay one flag test per frame and
+  background drawn and no stack; the library is 288 bytes larger
+  (spotUP, #26).
+- MUI 4 register and list cursor pictures: a converted MUI 4 theme draws
+  its picture for the register page, for each register tab (the active
+  tab in the picture's second state) and round the list's active row. The
+  code is in `Zmui4draw.mui`. Programs with MUI 3 settings pay one flag
+  test per tab, page and cursor drawn and no stack; the library is 200
+  bytes larger (spotUP, #27).
+- MUI 4 menu art: a program that carries MUI 4 settings draws its
+  menus with the theme's menu background, its highlighted-entry
+  picture and its picture frame. Zmui4draw.mui draws them, loaded only
+  for such a program; every other menu is drawn as before; the
+  library is 40 bytes larger (spotUP, #28).
 
 ### Changed
 
