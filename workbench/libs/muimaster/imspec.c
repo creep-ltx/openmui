@@ -343,6 +343,28 @@ struct MUI_ImageSpec_intern *zune_imspec_setup(IPTR s,
     switch (spec->type)
     {
     case IST_COLOR:
+        /* a dark screen's lifted Background, and the button face above
+         * it for the default ButtonBack ("0:128") */
+        if (spec->u.penspec.p_type == PST_MUI
+            && spec->u.penspec.p_mui == MPEN_BACKGROUND && mri->mri_Tail)
+        {
+            ULONG rgb = img == MUII_ButtonBack
+                ? mri->mri_Tail->ButtonBackRGB : mri->mri_Tail->WindowBackRGB;
+
+            if (rgb & LIFT_RGB)
+            {
+                if (is_shared_spec(spec)
+                    && !(spec = spec_new(IST_COLOR, NULL)))
+                    return NULL;
+                spec->u.penspec.p_type = PST_RGB;
+                spec->u.penspec.p_rgb.red =
+                    ((rgb >> 16) & 0xff) * 0x01010101UL;
+                spec->u.penspec.p_rgb.green =
+                    ((rgb >> 8) & 0xff) * 0x01010101UL;
+                spec->u.penspec.p_rgb.blue =
+                    (rgb & 0xff) * 0x01010101UL;
+            }
+        }
         if (!is_shared_spec(spec))
             zune_penspec_setup(&spec->u.penspec, mri);
         break;
