@@ -65,6 +65,12 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   picture and its picture frame. Zmui4draw.mui draws them, loaded only
   for such a program; every other menu is drawn as before; the
   library is 40 bytes larger (spotUP, #28).
+- MUI 4 menu art on the cycle popup: a program that carries MUI 4
+  settings draws its cycle popup with the theme's menu background,
+  picture frame and highlighted-entry background, through
+  Zmui4draw.mui. Programs with MUI 3 settings pay one flag test per
+  popup opened and no stack; the library is 388 bytes larger
+  (spotUP, #14).
 
 ### Changed
 
