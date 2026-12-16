@@ -559,7 +559,7 @@ static void Configdata_StoreString(struct MUI_ConfigdataData *data,
 
     if (!cfg_own(data))
         return;
-    if (id >= MUICFG_FontPen_Normal && id <= MUICFG_FontPen_Big
+    if (id >= MUICFG_FontPen_Normal && id <= MUICFG_FrameTint_Slider
         && val && *val)
         data->prefs->mui4_draw = TRUE;
 
@@ -795,17 +795,19 @@ static __attribute__((noinline)) BOOL cfg_load(struct IClass *cl,
     return data->loaded = loaded;
 }
 
-/* A MUI 4 font colour (0x519-0x51e) other than its default "": the only
- * MUI 4 items the library draws yet (frame tints and background
- * modifiers: add their ids here when they are drawn) */
+/* A MUI 4 item other than its default: a font colour or frame tint
+ * (0x519-0x52b, strings, "" default) or a background modifier
+ * (0x530-0x533, ULONG, 0 default). One loop keeps the frame of the one
+ * before the tints; 0x51f and 0x52c-0x52f are unused and miss. */
 static __attribute__((noinline)) BOOL cfg_mui4(struct IClass *cl,
     Object *obj)
 {
     ULONG id;
     UBYTE *v;
 
-    for (id = MUICFG_FontPen_Normal; id <= MUICFG_FontPen_Big; id++)
-        if ((v = cfg_get(cl, obj, id)) && *v)
+    for (id = MUICFG_FontPen_Normal; id <= MUICFG_BackgroundMod_List; id++)
+        if ((v = cfg_get(cl, obj, id))
+            && (id < MUICFG_BackgroundMod_Window ? *v : *(ULONG *)v))
             return TRUE;
     return FALSE;
 }

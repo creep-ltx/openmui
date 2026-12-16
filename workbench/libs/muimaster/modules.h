@@ -494,8 +494,14 @@ void zune_propknob_draw(Object *obj, struct Prop_DATA *data, ULONG flags);
 IPTR zune_propknob_event(Object *obj, struct Prop_DATA *data,
     struct IntuiMessage *imsg);
 /* MUI 4 settings' drawing (mui4draw.c): the text colours of the font
- * presets */
+ * presets, frame tints and opacity, background brightness and centred
+ * background pictures */
 struct ZText;
+struct ZuneFrameGfx;
+struct dt_frame_image;
+struct MUI_FrameSpec_intern;
+struct MUI_ImageSpec_intern;
+struct MUIP_DrawBackground;
 struct ZuneMui4drawModule
 {
     void (*open_pens)(Object *, struct MUI_RenderInfo *);
@@ -503,9 +509,23 @@ struct ZuneMui4drawModule
     void (*area_setup)(Object *);
     ULONG (*font_pen)(Object *);
     void (*text_draw)(struct ZText *, Object *, WORD, WORD, WORD);
+    /* frame_draw: Area's frame where the window has MRIF_FRAMETINTS */
+    void (*frame_draw)(Object *, const struct ZuneFrameGfx *,
+        struct dt_frame_image *, const struct MUI_FrameSpec_intern *,
+        WORD, WORD, WORD, WORD);
+    /* bg_setup: the spec for configured background img (MUII_WindowBack
+     * .. MUII_ListBack, prefs description desc) with its
+     * MUICFG_BackgroundMod_*; NULL when it has none */
+    struct MUI_ImageSpec_intern *(*bg_setup)(ULONG, CONST_STRPTR,
+        struct MUI_RenderInfo *);
+    /* bg_draw: Area's background where the window has MRIF_BGCENTRE;
+     * the last two are the pattern origin */
+    void (*bg_draw)(Object *, struct MUI_ImageSpec_intern *,
+        struct MUIP_DrawBackground *, LONG, LONG, LONG);
 };
 /* The module once loaded, else NULL. Never NULL where a window has
- * MRIF_FONTPENS or an object MADF2_FONTPEN: only the module sets them. */
+ * MRIF_FONTPENS, MRIF_FRAMETINTS or MRIF_BGCENTRE or an object
+ * MADF2_FONTPEN: only the module sets them. */
 extern const struct ZuneMui4drawModule *zune_mui4draw;
 /* At the setup of a window with MUI 4 settings: loads the module, which
  * obtains the window's pens (MRIF_FONTPENS). Without it the flag stays

@@ -361,6 +361,11 @@ struct MUI_ImageSpec_intern *zune_imspec_setup(IPTR s,
         /* potential for deadloop if Zune prefs images contain a 6: */
         if (!desc || desc[0] == '6')
             return NULL;
+        /* MUI 4 brightness or centring of the first four: the module
+         * (mui4draw.c), loaded at the window's setup before any */
+        if (prefs->mui4_draw && img <= (LONG)MUII_ListBack && zune_mui4draw
+            && (spec = zune_mui4draw->bg_setup(img, desc, mri)))
+            return spec;
         s = (IPTR)desc;
     }
     /* a dark screen lifts both backs together, so WindowBackRGB tells */

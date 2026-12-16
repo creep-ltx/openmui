@@ -78,6 +78,7 @@ struct MUI_ImageSpec_intern /* _intern */
 	struct {
 	    CONST_STRPTR filename;
 	    struct dt_node *dt;
+	    BOOL centre;            /* MUI 4 centred picture (mui4draw.c) */
 	} bitmap;
 	/* IST_CONFIG */
 	struct {

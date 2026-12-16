@@ -232,7 +232,8 @@ def check_dark(path):
 def check_font_pens(path):
     """MUI 4 font colours (mui4draw.c): the module obtains the pens at each
     window setup and gives them back at each cleanup; without the module or
-    without memory the window opens and text keeps the text pen."""
+    without memory the window opens and text keeps the text pen. Frame
+    tints (MUICFG_FrameTint_*) are obtained and given back with them."""
     from check_window_lifecycle import WindowHarness
     FLAGS, TAIL, TAIL_SIZE, FONTPENS = DATA + 24, DATA + 88, 260, 1 << 31
     MUI4_DRAW, FONT_PEN_NORMAL, TEXT_PEN = PREFS + 1162, 1305, 5
@@ -240,12 +241,15 @@ def check_font_pens(path):
     AREA, FLAGS2, RENDERINFO = 0x7d800, 104, 28
     SPEC = 0x7a100
     COLOURS = {1: 0xffff0010, 6: 0xffff0015}  # Normal and Big have one
+    FRAME_TINT_BUTTON, FRAMETINTS = 0x520, 1 << 30
 
     class FontHarness(WindowHarness):
         def __init__(self, module):
             super().__init__(path)
             self.module, self.lookups = module, 0
             self.font_pens, self.drawn = [], []
+            self.tints, self.tinted = {}, 0
+            self.tint_specs = []
             self.mem.w32(TAIL, self.alloc(TAIL_SIZE))
             self.mem.w16(MUI4_DRAW, 1)
             self.trap(self.symbols['_zune_module_get'], self.module_get)
@@ -267,7 +271,10 @@ def check_font_pens(path):
             sp = self.cpu.r_sp()
             method, item = self.mem.r32(sp + 8), self.mem.r32(sp + 12)
             super().method()
-            if method == GET_STRING:
+            if method == GET_STRING and item in self.tints:
+                self.mem.w_block(SPEC, self.tints[item].encode() + b'\0')
+                self.cpu.w_reg(0, SPEC)
+            elif method == GET_STRING:
                 preset = item - FONT_PEN_NORMAL + 1
                 self.mem.w_block(SPEC, (f'f{preset}' if preset in COLOURS
                                         else '').encode() + b'\0')
@@ -275,6 +282,11 @@ def check_font_pens(path):
 
         def obtain_pen(self):
             spec = self.mem.r_cstr(self.mem.r32(self.cpu.r_sp() + 8))
+            if self.tints and spec.startswith('r') and spec[1:8] != '0000000':
+                self.tint_specs.append(spec)  # not one of the window's pens
+                self.font_pens.append(0xffff0018)
+                self.cpu.w_reg(0, self.font_pens[-1])
+                return
             if not spec.startswith('f'):
                 return super().obtain_pen()
             self.font_pens.append(COLOURS[int(spec[1:])])
@@ -287,6 +299,7 @@ def check_font_pens(path):
             self.font_pens.clear()
             self.drawn.clear()
             self.opened(1)
+            self.tinted = self.mem.r32(FLAGS) & FRAMETINTS
             self.mem.w32(AREA + RENDERINFO, DATA)
             self.mem.w32(AREA + FLAGS2, preset << 12
                          if self.mem.r32(FLAGS) & FONTPENS else 0)
@@ -299,6 +312,7 @@ def check_font_pens(path):
             owned = [0xffff0000 | i for i in range(8)] + self.font_pens
             assert Counter(self.released) == Counter(p & 0xffff for p in owned)
             assert len(self.allocations) == 1, 'only the tail stays'
+            assert not self.mem.r32(FLAGS) & FRAMETINTS
 
     def run(module, steps):
         h = FontHarness(module)
@@ -320,6 +334,25 @@ def check_font_pens(path):
         h.cycle()
         assert not h.font_pens and h.drawn == [TEXT_PEN, 3]
 
+    def tinted(h):
+        # Button in Normal's colour, Text hidden (opacity 0), String
+        # opacity only: one more pen, given back at cleanup
+        h.tints = {FRAME_TINT_BUTTON: 'f1', FRAME_TINT_BUTTON + 1: '/0',
+                   FRAME_TINT_BUTTON + 3: '/100'}
+        h.cycle()
+        assert h.font_pens == list(COLOURS.values()) + [COLOURS[1]]
+        assert h.tinted
+        # A half-opaque RGB tint is blended from the colour given, not
+        # from the screen's nearest pen for it: one pen, the blend's
+        tint = 'rff000000,00000000,00000000'
+        h.tints = {FRAME_TINT_BUTTON: tint + '/50'}
+        h.cycle()
+        assert len(h.tint_specs) == 1 and h.tint_specs[0] != tint, h.tint_specs
+        assert 0x7f <= int(h.tint_specs[0][1:3], 16) < 0xff
+        h.tints = {}
+        h.cycle()
+        assert not h.tinted
+
     def plain(h):
         h.cycle()
         assert not h.font_pens and h.drawn == [TEXT_PEN, 3]
@@ -339,6 +372,7 @@ def check_font_pens(path):
         assert not h.lookups, 'MUI 3 settings do not ask for the module'
 
     run(True, loaded)
+    run(True, tinted)
     run(False, plain)
     run(True, no_memory)
     run(True, mui3)

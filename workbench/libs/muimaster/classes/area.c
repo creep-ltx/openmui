@@ -2540,8 +2540,13 @@ static __attribute__((noinline)) void Area_Draw_handle_frame(Object *obj, struct
         if (frame_img == &temp_frame)
             temp_frame.corners_bg = corners
                 & (FRAME_CORNER_TR | FRAME_CORNER_BL);
-        ZFRAME_DRAW(zframe, frame_img, muiRenderInfo(obj), _left(obj),
-            _top(obj), _width(obj), _height(obj));
+        /* MUI 4 frame tints and opacity: the module (mui4draw.c) */
+        if (muiRenderInfo(obj)->mri_Flags & MRIF_FRAMETINTS)
+            zune_mui4draw->frame_draw(obj, zframe, frame_img, framespec,
+                _left(obj), _top(obj), _width(obj), _height(obj));
+        else
+            ZFRAME_DRAW(zframe, frame_img, muiRenderInfo(obj), _left(obj),
+                _top(obj), _width(obj), _height(obj));
         return;
     }
 
@@ -2604,8 +2609,12 @@ static __attribute__((noinline)) void Area_Draw_handle_frame(Object *obj, struct
         get_intframe(obj, data, &tempframe);
     struct dt_frame_image *frame_img =
         zune_frame_prepare_for_drawing(zframe, framespec, &temp_frame);
-    ZFRAME_DRAW(zframe, frame_img, muiRenderInfo(obj), _left(obj),
-        frame_top, _width(obj), frame_height);
+    if (muiRenderInfo(obj)->mri_Flags & MRIF_FRAMETINTS)
+        zune_mui4draw->frame_draw(obj, zframe, frame_img, framespec,
+            _left(obj), frame_top, _width(obj), frame_height);
+    else
+        ZFRAME_DRAW(zframe, frame_img, muiRenderInfo(obj), _left(obj),
+            frame_top, _width(obj), frame_height);
 
     if (region && textdrawclip != (APTR)-1) {
         ZuneRemoveClipRegion(muiRenderInfo(obj), textdrawclip);
@@ -3154,10 +3163,15 @@ static IPTR area_draw_background(Object *obj, struct MUI_AreaData *data,
             (struct MUIP_DrawParentBackground *)msg);
     }
     /* No built-in frame paints a picture over the background (lean
-     * looked the frame up for a custom frame image no table holds) */
-    zune_imspec_draw_at(bg, data->mad_RenderInfo, msg->left, msg->top,
-        msg->width, msg->height, msg->xoffset, msg->yoffset, state,
-        PATTERN_ORIGIN_X(obj), PATTERN_ORIGIN_Y(obj));
+     * looked the frame up for a custom frame image no table holds).
+     * A MUI 4 centred picture: the module (mui4draw.c) */
+    if (data->mad_RenderInfo->mri_Flags & MRIF_BGCENTRE)
+        zune_mui4draw->bg_draw(obj, bg, msg, state,
+            PATTERN_ORIGIN_X(obj), PATTERN_ORIGIN_Y(obj));
+    else
+        zune_imspec_draw_at(bg, data->mad_RenderInfo, msg->left, msg->top,
+            msg->width, msg->height, msg->xoffset, msg->yoffset, state,
+            PATTERN_ORIGIN_X(obj), PATTERN_ORIGIN_Y(obj));
     return TRUE;
 }
 
