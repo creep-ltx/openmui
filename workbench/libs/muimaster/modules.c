@@ -32,7 +32,8 @@ extern struct Library *MUIMasterBase;
 static CONST_STRPTR const module_names[ZMOD_COUNT] = {
     MUIC_Zmenu, MUIC_Zpicture, MUIC_Zdragdrop, MUIC_Zrequest, MUIC_Zgradient,
     MUIC_Zwintitle, MUIC_Zframes, MUIC_Zlist, MUIC_Zmui45,
-    MUIC_Zprefs, MUIC_Zapp, MUIC_Zstring, MUIC_Zpropknob, MUIC_Zmui4draw
+    MUIC_Zprefs, MUIC_Zapp, MUIC_Zstring, MUIC_Zpropknob, MUIC_Zmui4draw,
+    MUIC_Zdarkpens
 };
 
 /* Modules a process could not load: not tried again while the library
@@ -560,6 +561,9 @@ void zune_mui4draw_open(Object *obj, struct MUI_RenderInfo *mri)
     if (zune_mui4draw)
         zune_mui4draw->open_pens(obj, mri);
 }
+
+#define ZMC_OFS_ZuneDarkpensModule_lift 0
+ZMC(zune_darkpens_lift, ZMOD_DARKPENS, ZuneDarkpensModule, lift, 3, 0);
 
 /* List's in-place editing (MUI 5) and drag and drop (listx.c). Without
  * the module a list cannot be edited in place (MUIM_List_Edit fails, an

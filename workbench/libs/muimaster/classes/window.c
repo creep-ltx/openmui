@@ -1380,7 +1380,7 @@ static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI
         SHINEPEN, BACKGROUNDPEN, BACKGROUNDPEN, BACKGROUNDPEN,
         SHADOWPEN, TEXTPEN, FILLPEN, HIGHLIGHTTEXTPEN
     };
-    ULONG rgbtable[3 * 3];
+    ULONG rgbtable[3 * 3], lifted = 0;
     int i;
 
     /* Also supply valid borrowed pens if a requested allocation fails. */
@@ -1395,6 +1395,12 @@ static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI
         GetRGB32(mri->mri_Colormap,
             mri->mri_DrawInfo->dri_Pens[fallback[i == 6 ? 4 : i / 3]], 1,
             rgbtable + i);
+    /* a dark screen, Background darker than SURFACE_FLOOR in every gun:
+     * the module lifts the default pens that borrow it (modules.h) */
+    mri->mri_Tail->WindowBackRGB = mri->mri_Tail->ButtonBackRGB = 0;
+    if (rgbtable[3] < SURFACE_FLOOR << 24 && rgbtable[4] < SURFACE_FLOOR << 24
+        && rgbtable[5] < SURFACE_FLOOR << 24)
+        lifted = zune_darkpens_lift(obj, mri, rgbtable);
 
     for (i = 0; i < MPEN_COUNT; i++)
     {
@@ -1403,21 +1409,27 @@ static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI
         struct MUI_PenSpec *spec = pref[0] ? (struct MUI_PenSpec *)pref
             : &MUIMB(MUIMasterBase)->defaultPens[i];
         LONG pen;
+        ULONG gun[3], *c = NULL;
+        int k;
 
-        if (!spec->buf[0] &&
+        /* a lifted Shine, Background or Shadow (MPEN_* 0, 2, 4: rgbtable
+         * slots 0, 1, 2) */
+        if (lifted & (1UL << i))
+            c = rgbtable + 3 * (i >> 1);
+        else if (!spec->buf[0] &&
             (i == MPEN_HALFSHINE || i == MPEN_HALFSHADOW))
         {
-            ULONG gun[3];
-            int c;
-
-            for (c = 0; c < 3; c++)
-                gun[c] = i == MPEN_HALFSHINE
-                    ? DoHalfshineGun(rgbtable[c], rgbtable[3 + c])
-                    : DoHalfshadowGun(rgbtable[6 + c], rgbtable[3 + c]);
+            for (k = 0; k < 3; k++)
+                gun[k] = i == MPEN_HALFSHINE
+                    ? DoHalfshineGun(rgbtable[k], rgbtable[3 + k])
+                    : DoHalfshadowGun(rgbtable[6 + k], rgbtable[3 + k]);
+            c = gun;
+        }
+        if (c)
+        {
             /* ObtainPen parses the spec immediately; no heap copy is needed. */
             snprintf(derived.buf, sizeof(derived.buf), "r%08x,%08x,%08x",
-                (unsigned int)gun[0], (unsigned int)gun[1],
-                (unsigned int)gun[2]);
+                (unsigned int)c[0], (unsigned int)c[1], (unsigned int)c[2]);
             spec = &derived;
         }
         pen = MUI_ObtainPen(mri, spec, 0);

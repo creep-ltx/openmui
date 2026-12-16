@@ -376,6 +376,12 @@ struct MUI_RenderInfoTail
                          * (Navigation page), a MUI_ObtainPen token or -1 */
     LONG OutlinePen;    /* the settings' rounded frame outline colour, a
                          * MUI_ObtainPen token or -1 (Halfshadow) */
+    /* a dark screen's lifted Background and the button face above it, as
+     * LIFT_RGB | 0xRRGGBB, 0 when the Background is not lifted:
+     * zune_imspec_setup draws Background colour specs in these RGBs, as
+     * the nearest palette pen may be the dark colour that was lifted */
+    ULONG WindowBackRGB;
+    ULONG ButtonBackRGB;
     /* MUI 4 settings only (mui4draw.c): the tail has FontPen[0..6] when
      * mri_Flags has MRIF_FONTPENS (a MUI 3 program's tail keeps its size).
      * FontPen[i], i 1 Normal .. 6 Big: the MUI 4 text colour of that font
@@ -383,6 +389,11 @@ struct MUI_RenderInfoTail
      * i of FontPen[0] is set */
     LONG FontPen[];
 };
+
+#define LIFT_RGB 0x80000000UL
+/* a screen whose Background is darker than this in every gun is dark: its
+ * borrowed default pens are lifted (classes/zdarkpens.c) */
+#define SURFACE_FLOOR 0x3aUL
 
 struct MUI_RenderInfo
 {

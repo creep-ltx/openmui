@@ -137,6 +137,96 @@ def check(path):
                 h.machine.cleanup()
     print(f'{path.name}: window owned/borrowed/failed/shared pens balance '
           'across repeated setup and cleanup; public pen ABI stays UWORD')
+    check_dark(path)
+
+
+def grey(v):
+    return 'r' + ','.join([f'{v * 0x01010101:08x}'] * 3)
+
+
+def check_dark(path):
+    """Default pens that borrow the screen (Shine, Background, Shadow): a
+    dark screen (every background gun below SURFACE_FLOOR 0x3a) loads
+    Zdarkpens and lifts them; any other screen keeps them and never looks
+    the module up. DrawInfo SHINEPEN is 3, SHADOWPEN 4, BACKGROUNDPEN 7;
+    each case gives their screen colours as 0xRRGGBB."""
+    from check_window_lifecycle import WindowHarness
+
+    class SysHarness(WindowHarness):
+        # three more pen specs formatted per setup than the derived case
+        cycle_budget = 300000
+
+        def __init__(self, colours, module):
+            super().__init__(path, 'root setup failure', None, True)
+            self.colours, self.module, self.lookups = colours, module, 0
+            self.trap(self.symbols['_zune_module_get'], self.module_get)
+
+        def rgb(self):
+            colour = self.colours[self.cpu.r_reg(0)]
+            for i, shift in enumerate((16, 8, 0)):
+                self.mem.w32(self.cpu.r_reg(9) + 4 * i,
+                             ((colour >> shift) & 0xff) * 0x01010101)
+
+        def module_get(self):
+            self.lookups += 1
+            self.mem.w32(self.mem.r32(self.cpu.r_sp() + 8), 0)
+            self.cpu.w_reg(0, self.symbols['_darkpens_module']
+                           if self.module else 0)
+
+        def obtain_pen(self):
+            self.requests.append(self.mem.r_cstr(self.mem.r32(self.cpu.r_sp() + 8)))
+            self.cpu.w_reg(0, 0xffffffff)
+
+    lifted = [grey(0x82), grey(0x4c), grey(0x3a), grey(0x31), grey(0x0a)]
+    kept = ['s3', 's7', 's4']
+    for name, (shine, background, shadow), module, expected, backs in (
+            # black background, shine 40, shadow 20: lifted, Shine EDGE_STEP
+            # above the button face (background + 0x18)
+            ('dark', (0x404040, 0x000000, 0x202020), True, lifted,
+             {0x803a3a3a, 0x80525252}),
+            # a terminal's text colour as shine: lowered to the same step
+            ('dark, light shine', (0xe0e0e0, 0x000000, 0x202020), True,
+             lifted, {0x803a3a3a, 0x80525252}),
+            # a shadow already below the lifted background is not pushed
+            ('dark, black shadow', (0x404040, 0x101010, 0x000000), True,
+             [grey(0x82), grey(0x4c), grey(0x3a), grey(0x30), 's4'],
+             {0x803a3a3a, 0x80525252}),
+            # no Zdarkpens.mui: the pens stay as they are
+            ('dark, no module', (0x404040, 0x000000, 0x202020), False,
+             None, set()),
+            # light palettes keep every pen, even a Shine short of white
+            # and a Shadow near the background, and skip the module
+            ('light', (0xeeeeee, 0xd0d0d0, 0x000000), True, None, set()),
+            ('light, near shadow', (0xeeeeee, 0xd0d0d0, 0xc0c0c0), True,
+             None, set()),
+            ('OS3 grey', (0xffffff, 0xaaaaaa, 0x000000), True, None, set()),
+            ('MagicWB', (0xffffff, 0x959595, 0x000000), True, None, set()),
+            # a background with one gun at the floor is not dark
+            ('dark blue', (0x8080ff, 0x00003a, 0x000000), True, None, set())):
+        colours = dict(zip((1, 2, 3), (shine, background, shadow)))
+        h = SysHarness(colours, module)
+        try:
+            for i, spec in enumerate(('s3', '', 's7', '', 's4')):
+                h.mem.w_block(SPECS + 32 * i, spec.encode() + b'\0')
+            for dri, pen in zip((3, 7, 4), (1, 2, 3)):  # SHINE, BACKGROUND, SHADOW
+                h.mem.w16(DRAWPENS + 2 * dri, pen)
+            h.opened(1)
+            if expected is None:
+                assert h.requests[0:5:2] == kept, (name, h.requests[:5])
+            else:
+                assert h.requests[:5] == expected, (name, h.requests[:5])
+            assert h.lookups == (background >> 16 < 0x3a
+                                 and (background >> 8) & 0xff < 0x3a
+                                 and background & 0xff < 0x3a), (name, h.lookups)
+            # mri_Tail's WindowBackRGB, ButtonBackRGB (LIFT_RGB | 0xRRGGBB)
+            tail = {h.mem.r32(0x7d800 + o) for o in range(0, 0x400, 2)}
+            assert {v for v in tail if v >> 24 == 0x80} == backs, (name, tail)
+            h.opened(0)
+        finally:
+            h.machine.cleanup()
+    print(f'{path.name}: dark screen lifts borrowed default pens through '
+          'Zdarkpens; light, OS3 grey and MagicWB screens and a missing '
+          'module keep them')
 
 
 def check_font_pens(path):
@@ -144,7 +234,7 @@ def check_font_pens(path):
     window setup and gives them back at each cleanup; without the module or
     without memory the window opens and text keeps the text pen."""
     from check_window_lifecycle import WindowHarness
-    FLAGS, TAIL, TAIL_SIZE, FONTPENS = DATA + 24, DATA + 88, 252, 1 << 31
+    FLAGS, TAIL, TAIL_SIZE, FONTPENS = DATA + 24, DATA + 88, 260, 1 << 31
     MUI4_DRAW, FONT_PEN_NORMAL, TEXT_PEN = PREFS + 1162, 1305, 5
     GET_STRING = 0x90420900
     AREA, FLAGS2, RENDERINFO = 0x7d800, 104, 28

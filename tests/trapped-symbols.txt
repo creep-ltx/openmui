@@ -261,6 +261,7 @@ __MUI_Virtgroup_desc
 __MUI_Volumelist_desc
 __MUI_Window_desc
 __MUI_Zapp_desc
+__MUI_Zdarkpens_desc
 __MUI_Zdragdrop_desc
 __MUI_Zframes_desc
 __MUI_Zgradient_desc
@@ -281,6 +282,7 @@ ___area_finish_minmax
 ___divsi3
 __zune_window_message
 _aslfilerequest
+_darkpens_module
 _dispose_custom_frame
 _dt_dispose_picture
 _dt_load_picture

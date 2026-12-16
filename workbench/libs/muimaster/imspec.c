@@ -311,6 +311,31 @@ static struct dt_node *load_brush(CONST_STRPTR name, struct Screen *scr)
     return dt;
 }
 
+/* The spec of s on a dark screen: a default Background (MPEN_BACKGROUND)
+ * becomes the lifted window background as an RGB spec, and the button
+ * face above it for the default ButtonBack ("0:128"). A shared spec is
+ * copied first. Out of line, spec parsing included, so img is not kept
+ * across a call and zune_imspec_setup's frame stays as it was. */
+static __attribute__((noinline)) struct MUI_ImageSpec_intern *imspec_lifted(
+    IPTR s, struct MUI_RenderInfo *mri, LONG img)
+{
+    struct MUI_ImageSpec_intern *spec = zune_image_spec_to_structure(s);
+    ULONG rgb = img == MUII_ButtonBack
+        ? mri->mri_Tail->ButtonBackRGB : mri->mri_Tail->WindowBackRGB;
+
+    if (!spec || spec->type != IST_COLOR
+        || spec->u.penspec.p_type != PST_MUI
+        || spec->u.penspec.p_mui != MPEN_BACKGROUND)
+        return spec;
+    if (is_shared_spec(spec) && !(spec = spec_new(IST_COLOR, NULL)))
+        return NULL;
+    spec->u.penspec.p_type = PST_RGB;
+    spec->u.penspec.p_rgb.red = ((rgb >> 16) & 0xff) * 0x01010101UL;
+    spec->u.penspec.p_rgb.green = ((rgb >> 8) & 0xff) * 0x01010101UL;
+    spec->u.penspec.p_rgb.blue = (rgb & 0xff) * 0x01010101UL;
+    return spec;
+}
+
 struct MUI_ImageSpec_intern *zune_imspec_setup(IPTR s,
     struct MUI_RenderInfo *mri)
 {
@@ -338,7 +363,9 @@ struct MUI_ImageSpec_intern *zune_imspec_setup(IPTR s,
             return NULL;
         s = (IPTR)desc;
     }
-    if (!(spec = zune_image_spec_to_structure(s)))
+    /* a dark screen lifts both backs together, so WindowBackRGB tells */
+    if (!(spec = mri->mri_Tail && (mri->mri_Tail->WindowBackRGB & LIFT_RGB)
+        ? imspec_lifted(s, mri, img) : zune_image_spec_to_structure(s)))
         return NULL;
     switch (spec->type)
     {
