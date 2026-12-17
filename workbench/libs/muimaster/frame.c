@@ -11,6 +11,7 @@
 
 #include "datatypescache.h"
 #include "frame.h"
+#include "imspec.h"
 #include "mui.h"
 #include "muimaster_intern.h"
 #include "modules.h"
@@ -414,6 +415,21 @@ const struct ZuneFrameGfx *
 zune_zframe_get(Object *obj, const struct MUI_FrameSpec_intern *frameSpec)
 {
     return zune_zframe_get_with_state(obj, frameSpec, frameSpec->state);
+}
+
+/* A box of a background: bg from the box's corner, else pen (a popup's
+ * inside; the round frame module's fill under a rounded popup frame) */
+void zune_frame_bg_box(struct MUI_RenderInfo *mri,
+    struct MUI_ImageSpec_intern *bg, ULONG pen, WORD x, WORD y, WORD w,
+    WORD h)
+{
+    if (bg)
+        zune_imspec_draw(bg, mri, x, y, w, h, x, y, 0);
+    else
+    {
+        SetAPen(mri->mri_RastPort, pen);
+        RectFill(mri->mri_RastPort, x, y, x + w - 1, y + h - 1);
+    }
 }
 
 /*------------------------------------------------------------------------*/

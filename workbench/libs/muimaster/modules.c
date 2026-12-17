@@ -587,6 +587,9 @@ ZMC(zune_area_round_background, ZMOD_FRAMES, ZuneFramesModule,
 #define ZMC_OFS_ZuneFramesModule_active_outline 8
 ZMC_CHECK(ZuneFramesModule, active_outline, 8);
 ZMC(zune_round_outline, ZMOD_FRAMES, ZuneFramesModule, active_outline, 2, 0);
+#define ZMC_OFS_ZuneFramesModule_popup_frame 12
+ZMC_CHECK(ZuneFramesModule, popup_frame, 12);
+ZMC(zune_round_popup, ZMOD_FRAMES, ZuneFramesModule, popup_frame, 7, 0);
 
 ZMC(zune_list_edit, ZMOD_LIST, ZuneListModule, edit, 4, 0);
 ZMC(zune_list_end_edit, ZMOD_LIST, ZuneListModule, end_edit, 4, 1);
