@@ -103,6 +103,13 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   With no free pens left they came out in the nearest shared pen's colour
   (`#123456` as `#31354d`); MUI 3.8 draws them exact. Palette screens are
   unchanged. The library is 156 bytes larger (spotUP, #22).
+- A cycle popup or numericbutton popup with a rounded frame no longer
+  shows a 1 pixel ring of the screen below inside its border: the
+  background, or a MUI 4 theme's menu art, now goes under the whole frame
+  as Area draws it, and the corners outside the arc stay as before
+  (spotUP, issue #14). The fill is in the round frame module
+  (Zframes.mui); popups with other frames draw as before. The library is
+  76 bytes larger.
 
 ## 1.1b4 (2026-12-08)
 

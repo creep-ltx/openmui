@@ -634,16 +634,8 @@ static void RenderPopupItem(Object *obj, struct MUI_CycleData *data,
     }
     else
     {
-        if (data->popbg)
-        {
-            zune_imspec_draw(data->popbg, muiRenderInfo(obj),
-                x1, y1, x2 - x1 + 1, y2 - y1 + 1, x1, y1, 0);
-        }
-        else
-        {
-            SetAPen(data->popwin->RPort, 0);
-            RectFill(data->popwin->RPort, x1, y1, x2, y2);
-        }
+        zune_frame_bg_box(muiRenderInfo(obj), data->popbg, 0, x1, y1,
+            x2 - x1 + 1, y2 - y1 + 1);
     }
 
     SetAPen(data->popwin->RPort, _pens(obj)[MPEN_TEXT]);
@@ -680,22 +672,14 @@ static void DrawPopup(Object *obj, struct MUI_CycleData *data)
 
     saverp = _rp(obj);
     _rp(obj) = rp;
-    ZFRAME_DRAW(zframe, NULL, muiRenderInfo(obj), 0, 0, winw, winh);
-
-    if (data->popbg)
-    {
-        zune_imspec_draw(data->popbg, muiRenderInfo(obj),
-            zframe->ileft, zframe->itop,
-            winw - zframe->ileft - zframe->iright,
-            winh - zframe->itop - zframe->ibottom,
-            zframe->ileft, zframe->itop, 0);
-    }
-    else
-    {
-        SetAPen(rp, 0);
-        RectFill(rp, zframe->ileft, zframe->itop,
-            winw - 1 - zframe->iright, winh - 1 - zframe->ibottom);
-    }
+    /* a rounded frame draws 1 pixel of 2 in its band: the round frame
+     * module puts the background under it (the window has no backfill) */
+    if (!zframe->border_radius || !zune_round_popup(obj, zframe,
+        data->popbg, 0, data->art, winw, winh))
+        ZFRAME_DRAW(zframe, NULL, muiRenderInfo(obj), 0, 0, winw, winh);
+    zune_frame_bg_box(muiRenderInfo(obj), data->popbg, 0, zframe->ileft,
+        zframe->itop, winw - zframe->ileft - zframe->iright,
+        winh - zframe->itop - zframe->ibottom);
     if (data->art)
         CycleArtBG(data, zframe);
 

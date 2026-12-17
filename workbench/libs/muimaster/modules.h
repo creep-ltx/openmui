@@ -262,12 +262,15 @@ Object *ZuneWindowActiveObject(Object *win);
  * 5, 7, 8, A, B, or NULL. The module's code stays loaded until the
  * library's expunge, so the table is looked up once. */
 struct ZuneFrameGfx;
+struct MUI_ImageSpec_intern;
 struct ZuneFramesModule
 {
     const struct ZuneFrameGfx *frames;
     UBYTE (*area_round_background)(Object *, ULONG,
         const struct ZuneFrameGfx *, BOOL);
     BOOL (*active_outline)(Object *, ULONG);
+    BOOL (*popup_frame)(Object *, const struct ZuneFrameGfx *,
+        struct MUI_ImageSpec_intern *, ULONG, APTR, WORD, WORD);
 };
 /* active_outline: the active object's outline around a rounded (type B)
  * frame, following its corners (erase: the object redrawn, for the
@@ -275,6 +278,16 @@ struct ZuneFramesModule
  * while zune_frames is set: an application with no rounded frame never
  * loads the module for it. */
 BOOL zune_round_outline(Object *obj, ULONG erase);
+/* popup_frame: a rounded frame zf over a whole w x h popup window without
+ * backfill, at 0,0 of obj's render info, with the background under it
+ * where the frame does not draw (MUI 4 menu art when art is set, else bg,
+ * else pen; zune_frame_bg_box), not outside its arc. The caller fills the
+ * inner box after it. Called only for a frame with a radius (types 5, 7,
+ * 8, A and B), whose drawing the module is loaded for anyway; FALSE
+ * without the module: the caller draws the frame and inner box as for
+ * any other frame. */
+BOOL zune_round_popup(Object *obj, const struct ZuneFrameGfx *zf,
+    struct MUI_ImageSpec_intern *bg, ULONG pen, APTR art, WORD w, WORD h);
 /* the module once loaded (a rounded frame was drawn), else NULL */
 extern const struct ZuneFramesModule *zune_frames;
 /* area_round_background: Area's background under a rounded frame
