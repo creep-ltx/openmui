@@ -10,8 +10,7 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ### Smaller
 
-The library is 230,044 bytes stripped (1.1b5: 236,844; after the fixes
-below 237,068). Each part moved out is loaded the first
+The library is 230,336 bytes stripped (1.1b5: 236,844). Each part moved out is loaded the first
 time a program uses it; a program that never does pays nothing for it.
 
 - Radio and Aboutmui are class files (`Radio.mui`, `Aboutmui.mui`):
@@ -34,10 +33,11 @@ time a program uses it; a program that never does pays nothing for it.
   listview and scrollbar: a layout hook is kept in the group's extra block
   (made only for the few groups that have one), and the weight sum is
   counted in the layout's own walk over the children.
-- Memory on the emulated A1200 (MUI-Demo, `tests/lean/scripts/m.sh`): the
-  library loaded with no program 244,000 bytes (1.1b5: 250,504; MUI 3.8:
-  238,520), the first MUI-Demo 424,672 (428,672; MUI 3.8: 460,808), each
-  further copy 187,136 (187,584).
+- Memory on the emulated A1200 with everything in 1.1b6 so far (MUI-Demo,
+  `tests/lean/scripts/m.sh`): the library loaded with no program 243,088
+  bytes (1.1b5: 250,504; MUI 3.8: 238,520), the first MUI-Demo 424,048
+  (428,672; MUI 3.8: 460,808), each further copy 186,080 (187,584; MUI
+  3.8: 210-218 KB).
 
 Per object (the 1.1b5 audit's memory items 58-60, 62 and 64): an
 object's block is its data + 12 bytes rounded up to 8, and each cut below
