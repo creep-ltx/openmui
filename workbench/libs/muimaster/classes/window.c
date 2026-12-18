@@ -496,13 +496,12 @@ extern struct Library *MUIMasterBase;
 *       Application_ReturnID.
 *
 *   INPUTS
-*       ULONG notification value; no implemented Window storage or getter.
+*       ULONG notification value; get answers 0, as MUI 3.8 does.
 *
 *   NOTES
 *       Use notification trigger data. Window does not retain the last action. A
 *       setter tag can trigger Notify even though this attribute has no Window
-*       field. The native menu path handles one selected item, not a complete
-*       NextSelect chain.
+*       field. Every item of a multiple selection (NextSelect) is notified.
 *
 */
 /****** Window.mui/MUIA_Window_Menustrip ************
@@ -1517,7 +1516,7 @@ static __attribute__((noinline)) BOOL SetupRenderInfo(Object *obj, struct MUI_Wi
 
         if (data->wd_UserPublicScreen)
             scr = LockPubScreen(data->wd_UserPublicScreen);
-        else if (name[0])
+        else if (name[0] && !(scr = LockPubScreen((STRPTR)name)))
             /* the application module (appx.c): opened from its
              * description if it is not open, or «Frontmost» */
             scr = zune_app_pubscreen(name);
@@ -1702,7 +1701,7 @@ static ULONG GetDefaultEvents(void)
 {
     return IDCMP_NEWSIZE | IDCMP_CHANGEWINDOW | IDCMP_REFRESHWINDOW
         | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_MENUPICK | IDCMP_MENUVERIFY
-        | IDCMP_CLOSEWINDOW | IDCMP_RAWKEY | IDCMP_INTUITICKS
+        | IDCMP_MENUHELP | IDCMP_CLOSEWINDOW | IDCMP_RAWKEY | IDCMP_INTUITICKS
         | IDCMP_ACTIVEWINDOW | IDCMP_INACTIVEWINDOW | IDCMP_GADGETUP;
 }
 
@@ -2123,10 +2122,11 @@ static __attribute__((noinline)) BOOL DisplayWindow(Object *obj, struct MUI_Wind
             0) ? TRUE : FALSE, WA_ExtraGadget_Iconify,
         (IPTR) ((buttons & MUIV_Window_Button_Iconify) != 0) ? TRUE : FALSE,
 #endif
-        /* MUI 3.9 also traps the right button without a menu strip */
+        /* MUI 3.9 also traps the right button without a menu strip; with
+         * one, the Help key on an item is IDCMP_MENUHELP (MUI 3.8) */
         data->wd_NoMenus || !menu ?
         WA_RMBTrap :
-        TAG_IGNORE, (IPTR) TRUE,
+        WA_MenuHelp, (IPTR) TRUE,
         WA_Gadgets, (IPTR) gadgets,
         /* MUI 3.9 adds no zoom gadget to a window without a size gadget
          * (tests/native/titlegadgets.c) */
@@ -2876,31 +2876,52 @@ static BOOL HandleDragging(Object *oWin, struct MUI_WindowData *data,
  * its check state and MUIA_Menuitem_Trigger (a copy of the item: the
  * notifications may rebuild the menus), then the application and the
  * window MUIA_..._MenuAction and the application the item's ID. Not
- * inlined: the copy stays off HandleWindowEvent's frame. */
+ * inlined: the copy stays off HandleWindowEvent's frame.
+ * IDCMP_MENUHELP (code + 0x10000): the Help key on an item sets only
+ * MUIA_Application_MenuHelp to its user data, no ReturnID (MUI 3.8). */
 static __attribute__((noinline)) void MenuPick(Object *oWin,
-    struct MUI_WindowData *data, UWORD code)
+    struct MUI_WindowData *data, ULONG code)
 {
     struct MenuItem *item, selected;
     Object *item_obj, *app;
     IPTR udata;
 
-    if (!data->wd_Menu || MENUNUM(code) == NOMENU || ITEMNUM(code) == NOITEM
-        || !(item = ItemAddress(data->wd_Menu, code))
-        || !(item_obj = (Object *) GTMENUITEM_USERDATA(item)))
-        return;
-    selected = *item;
-    if (selected.Flags & CHECKIT)
-        set(item_obj, MUIA_Menuitem_Checked, !!(selected.Flags & CHECKED));
-    set(item_obj, MUIA_Menuitem_Trigger, (IPTR) &selected);
-    /* the fields, not two GetAttr: MUI 3.8 makes no GetAttr for a menu
-     * pick (tests/native/syscount.h, opbench "menu select"); the
-     * notifications above may have taken the window from its application */
-    if (muiGlobalInfo(oWin) && (app = _app(oWin)))
+    /* Every item picked (drag-select, shift): Intuition chains them
+     * through NextSelect (MUI 3.8 walks the chain for Help too). The
+     * menus are looked up again for each: a notification may have
+     * rebuilt them. */
+    while (data->wd_Menu && MENUNUM(code) != NOMENU
+        && ITEMNUM(code) != NOITEM
+        && (item = ItemAddress(data->wd_Menu, (UWORD)code)))
     {
-        udata = muiNotifyData(item_obj)->mnd_UserData;
-        set(app, MUIA_Application_MenuAction, udata);
-        set(oWin, MUIA_Window_MenuAction, udata);
-        DoMethod(app, MUIM_Application_ReturnID, udata);
+        item_obj = (Object *) GTMENUITEM_USERDATA(item);
+        selected = *item;
+        code = selected.NextSelect | (code & 0x10000);
+        if (!item_obj)
+            continue;
+        if (!(code & 0x10000))
+        {
+            if (selected.Flags & CHECKIT)
+                set(item_obj, MUIA_Menuitem_Checked,
+                    !!(selected.Flags & CHECKED));
+            set(item_obj, MUIA_Menuitem_Trigger, (IPTR) &selected);
+        }
+        /* the fields, not two GetAttr: MUI 3.8 makes no GetAttr for a
+         * menu pick (tests/native/syscount.h, opbench "menu select"); the
+         * notifications above may have taken the window from its
+         * application */
+        if (muiGlobalInfo(oWin) && (app = _app(oWin)))
+        {
+            udata = muiNotifyData(item_obj)->mnd_UserData;
+            if (code & 0x10000)
+            {
+                set(app, MUIA_Application_MenuHelp, udata);
+                continue;
+            }
+            set(app, MUIA_Application_MenuAction, udata);
+            set(oWin, MUIA_Window_MenuAction, udata);
+            DoMethod(app, MUIM_Application_ReturnID, udata);
+        }
     }
 }
 
@@ -3073,8 +3094,12 @@ BOOL HandleWindowEvent(Object *oWin, struct MUI_WindowData *data,
         return TRUE;
 
     case IDCMP_MENUPICK:
+    case IDCMP_MENUHELP:
     {
-        UWORD code = imsg->Code;
+        /* the code, and above it 1 for MENUHELP (one variable: the frame
+         * stays) */
+        ULONG code = imsg->Code
+            | (imsg->Class == IDCMP_MENUHELP ? 0x10000 : 0);
         ReplyMsg((struct Message *)imsg);
         replied = TRUE;
         MenuPick(oWin, data, code);
@@ -4710,6 +4735,7 @@ IPTR Window__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
             v = (IPTR)data->wd_ActiveObject;
         break;
     case MUIA_Window_CloseRequest:
+    case MUIA_Window_MenuAction: /* notified only; MUI 3.8 answers 0 */
         v = FALSE;
         break;
     case MUIA_Window_DefaultObject:

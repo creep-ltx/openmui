@@ -574,13 +574,24 @@ IPTR Numeric__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 /**************************************************************************
  OM_SET
 **************************************************************************/
+/* Value changed: when a Min or Max moved it (no Value tag in the list
+ * did, or the list's was dropped as unchanged), its notification, as on
+ * MUI 3.8, which sends it after an nnset too (out of line: OM_SET's frame
+ * stays) */
+static __attribute__((noinline)) void numeric_value_moved(struct IClass *cl,
+    Object *obj, struct opSet *msg, LONG value)
+{
+    if (!FindTagItem(MUIA_Numeric_Value, msg->ops_AttrList))
+        SetSuperAttrs(cl, obj, MUIA_Numeric_Value, value, TAG_DONE);
+}
+
 /*
  * Apply tags sequentially, clamping at each bound/Value change. Rewrite
  * Value data or suppress unchanged tag. Changed bounds/format pointer
  * request parent change cycle; superclass handles notifications, then
  * redraw if value or dimensions changed. Return superclass status. Writable
- * tags, valid parent and ordered bounds required; no synthetic Value tag
- * for bound-induced changes.
+ * tags, valid parent and ordered bounds required; a Value moved by a bound
+ * alone is notified after the superclass (numeric_value_moved).
  */
 IPTR Numeric__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 {
@@ -661,6 +672,9 @@ IPTR Numeric__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
     }
 
     ret = DoSuperMethodA(cl, obj, (Msg) msg);
+    /* (only a Min, Max or Format in the list makes it look) */
+    if (values_changed && data->value != oldval)
+        numeric_value_moved(cl, obj, msg, data->value);
 
     if (data->value != oldval || values_changed)
     {

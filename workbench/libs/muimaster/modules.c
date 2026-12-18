@@ -564,6 +564,7 @@ void zune_mui4draw_open(Object *obj, struct MUI_RenderInfo *mri)
 }
 
 #define ZMC_OFS_ZuneDarkpensModule_lift 0
+ZMC_CHECK(ZuneDarkpensModule, lift, 0);
 ZMC(zune_darkpens_lift, ZMOD_DARKPENS, ZuneDarkpensModule, lift, 3, 0);
 #define ZMC_OFS_ZuneCycleModule_open 0
 #define ZMC_OFS_ZuneCycleModule_event 4
@@ -673,6 +674,13 @@ ZMC(zune_configdata_set, ZMOD_PREFS, ZunePrefsModule, configdata_set, 3, 0);
 #define ZMC_OFS_ZuneAppModule_appmsg 16
 #define ZMC_OFS_ZuneAppModule_version 20
 #define ZMC_OFS_ZuneAppModule_pubscreen 24
+ZMC_CHECK(ZuneAppModule, method, 0);
+ZMC_CHECK(ZuneAppModule, rexx, 4);
+ZMC_CHECK(ZuneAppModule, iconify, 8);
+ZMC_CHECK(ZuneAppModule, cxmsg, 12);
+ZMC_CHECK(ZuneAppModule, appmsg, 16);
+ZMC_CHECK(ZuneAppModule, version, 20);
+ZMC_CHECK(ZuneAppModule, pubscreen, 24);
 ZMC(zune_app_method, ZMOD_APP, ZuneAppModule, method, 3, 0);
 ZMC(zune_app_rexx, ZMOD_APP, ZuneAppModule, rexx, 3, 0);
 ZMC(zune_app_iconify, ZMOD_APP, ZuneAppModule, iconify, 3, 0);
@@ -685,6 +693,9 @@ ZMC(zune_app_pubscreen, ZMOD_APP, ZuneAppModule, pubscreen, 1, 0);
 #define ZMC_OFS_ZuneStringModule_clip 0
 #define ZMC_OFS_ZuneStringModule_method 4
 #define ZMC_OFS_ZuneStringModule_clip_write 8
+ZMC_CHECK(ZuneStringModule, clip, 0);
+ZMC_CHECK(ZuneStringModule, method, 4);
+ZMC_CHECK(ZuneStringModule, clip_write, 8);
 ZMC(zune_string_clip, ZMOD_STRING, ZuneStringModule, clip, 5, 0);
 ZMC(zune_string_method, ZMOD_STRING, ZuneStringModule, method, 4, 0);
 ZMC(clipboard_write_text, ZMOD_STRING, ZuneStringModule, clip_write, 2, 0);
@@ -695,6 +706,10 @@ ZMC(clipboard_write_text, ZMOD_STRING, ZuneStringModule, clip_write, 2, 0);
 #define ZMC_OFS_ZunePropKnobModule_cleanup 4
 #define ZMC_OFS_ZunePropKnobModule_draw 8
 #define ZMC_OFS_ZunePropKnobModule_event 12
+ZMC_CHECK(ZunePropKnobModule, setup, 0);
+ZMC_CHECK(ZunePropKnobModule, cleanup, 4);
+ZMC_CHECK(ZunePropKnobModule, draw, 8);
+ZMC_CHECK(ZunePropKnobModule, event, 12);
 ZMC(zune_propknob_setup, ZMOD_PROPKNOB, ZunePropKnobModule, setup, 2, 0);
 ZMC(zune_propknob_cleanup, ZMOD_PROPKNOB, ZunePropKnobModule, cleanup, 2, 0);
 ZMC(zune_propknob_draw, ZMOD_PROPKNOB, ZunePropKnobModule, draw, 3, 0);
