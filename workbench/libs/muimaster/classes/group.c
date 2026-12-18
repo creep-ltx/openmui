@@ -1682,6 +1682,9 @@ IPTR Group__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
         case MUIA_Group_ActivePage:
             change_active_page(cl, obj, (LONG) v);
+            /* TriggerValue: the page, not MUIV_Group_ActivePage_Next */
+            if (data->flags & GROUP_PAGEMODE)
+                tag->ti_Data = data->active_page;
             break;
         case MUIA_Group_Forward:
             forward = v;

@@ -1663,6 +1663,9 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 }
                 else
                     new_entries_active = -1;
+                /* Notify passes ti_Data as MUIV_TriggerValue: the row,
+                 * not MUIV_List_Active_Down (as Numeric does) */
+                tag->ti_Data = new_entries_active;
 
                 if (data->entries_active != new_entries_active)
                 {

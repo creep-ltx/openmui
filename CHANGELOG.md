@@ -8,6 +8,47 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## 1.1b6 (not released yet)
 
+### Fixed
+
+The freezes and crashes the 1.1b5 audit found (`docs/lean/audit-2026-12-18.md`,
+items 1-9). Together the library is 224 bytes larger (237,068 stripped) and
+Zpng.mui 64 bytes. `tests/native/auditfix.c` checks items 1, 2 and 6-8 on
+a live window: on Amiberry all 13 checks fail with 1.1b5 and pass here.
+
+- An empty object (an empty `Label("")`, a weight-0 Rectangle, a Text
+  holding "") under a pen or colour background, or one that is disabled,
+  no longer asks OS 3.1 to fill a rectangle of width 0, which can freeze
+  the machine.
+- Notifications with `MUIV_TriggerValue` get the resulting value when the
+  keyboard or a program moves by a step: the row for List_Active after
+  Down or Page Down (was -5 or -7), the entry for Cycle_Active Next/Prev,
+  the page for Group_ActivePage Next/Prev/First/Last, the object for
+  Window_ActiveObject Next/Prev. A notify on a fixed row now fires from
+  the keyboard too.
+- The hover look of one program's buttons can no longer be taken over and
+  redrawn by another program's task (a shared list was searched by window
+  and matched any record without an object).
+- muiscreen.library: a public screen name over 31 characters no longer
+  overruns the caller's stack in MUIS_OpenPubScreen/MUIS_ClosePubScreen,
+  and a damaged PublicScreens file's names end inside their fields.
+- A help bubble is deleted when its object leaves the window (a GUI
+  rebuilt while a bubble shows); the next mouse move used freed memory.
+- `MUI_Request()`: a button in another window whose ReturnID was 1, 2, ...
+  answered the requester without it being shown. The requester now uses
+  ReturnIDs of its own, and other ReturnIDs arriving while it is open
+  (Quit among them) are queued again for the program instead of lost.
+  The application is still not put to sleep meanwhile; whether MUI 3.8
+  does is untested.
+- Popstring answers `get()` for Button, Toggle, OpenHook and CloseHook,
+  Popasl for Type, StartHook and StopHook. The caller's storage was left
+  unwritten (Popobject already answered).
+- A window reopened after the program disposed its last active object no
+  longer reads the freed object.
+- Zpng.mui: a PNG theme picture shared by several programs is remapped by
+  one program at a time, and its copies for other background pens are no
+  longer freed while another program may draw from them; a picture on
+  more than four different background pens draws the last copy made.
+
 ## 1.1b5 (2026-12-18)
 
 The first public release since 1.0: 1.1b4 was tagged but never published,

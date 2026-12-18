@@ -256,7 +256,7 @@ Object *zune_window_scrollwrap(Object *obj, ULONG op);
 void zune_window_save_snapshot(Object *obj, ULONG id, BOOL remember);
 /* in classes/window.c: is the window object asleep (MUIA_Window_Sleep) */
 BOOL zune_window_sleeping(Object *win);
-Object *ZuneWindowActiveObject(Object *win);
+Object *ZuneWindowForget(Object *win, Object *obj);
 
 /* The rounded frame types (frame_round.c): their table, up and down for
  * 5, 7, 8, A, B, or NULL. The module's code stays loaded until the

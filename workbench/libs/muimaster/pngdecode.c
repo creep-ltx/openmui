@@ -445,8 +445,13 @@ static struct BitMap *png_bitmap_for(struct png_pic *pic, struct RastPort *rp,
 
 /* a planar picture's copy blended onto pen, the background it is drawn
  * on, inside a ring of opaque pixels too (a brush lies on one fill); made
- * at window setup so drawing never remaps (PNG_VARIANTS kept, oldest
- * dropped) */
+ * at window setup so drawing never remaps. The picture is shared by every
+ * program: one makes copies at a time (the pens it records), and a copy is
+ * never freed while the picture lives (another program may be blitting
+ * from it), so a pen past PNG_VARIANTS draws the last copy made. */
+static struct SignalSemaphore png_lock;
+static BOOL png_lock_ready;
+
 static void png_prepare(struct png_pic *pic, LONG pen)
 {
     struct BitMap *bm;
@@ -455,23 +460,21 @@ static void png_prepare(struct png_pic *pic, LONG pen)
     if (!pic || !pic->cm || pic->bgx < 0 || !pic->nvar || !pic->src
         || pen < 0)
         return;
+    Forbid();
+    if (!png_lock_ready)
+        InitSemaphore(&png_lock), png_lock_ready = TRUE;
+    Permit();
+    ObtainSemaphore(&png_lock);
     for (i = 0; i < pic->nvar; i++)
         if (pic->var[i].pen == (pen | pen << 8))
-            return;
-    if (!(bm = png_planar_copy(pic, pen, pen)))
-        return;
-    if (pic->nvar < PNG_VARIANTS)
-        i = pic->nvar++;
-    else
+            break;
+    if (i == pic->nvar && i < PNG_VARIANTS
+        && (bm = png_planar_copy(pic, pen, pen)))
     {
-        i = pic->nextvar;
-        pic->nextvar = (i + 1) % PNG_VARIANTS;
-        WaitBlit();
-        FreeBitMap(pic->var[i].bm);
-        if (pic->bm == pic->var[i].bm)
-            pic->bm = bm;
+        pic->var[i].pen = pen | pen << 8, pic->var[i].bm = bm;
+        pic->nvar = i + 1;
     }
-    pic->var[i].pen = pen | pen << 8, pic->var[i].bm = bm;
+    ReleaseSemaphore(&png_lock);
 }
 
 /* GetImageFromFile's PNG: TRUE when name is a PNG this reader decodes,

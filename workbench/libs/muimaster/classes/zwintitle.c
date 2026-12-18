@@ -307,8 +307,11 @@ static struct hover *hover_take(Object *win, Object *obj)
     struct hover *h, **link;
 
     Forbid();
-    for (link = &hovers; (h = *link) && h->win != win && h->obj != obj
-        && h->fobj != obj; link = &h->next)
+    /* by object, or by window: a record with no obj or fobj (every hover
+     * background, FrameDynamic) must not match a NULL obj, or another
+     * program's record is taken (the list is shared) */
+    for (link = &hovers; (h = *link) && (obj ? h->obj != obj
+        && h->fobj != obj : h->win != win); link = &h->next)
         ;
     if (h)
         *link = h->next;

@@ -37,6 +37,10 @@ void ZuneDrawDisabled(Object *obj)
      * buttons; MUI 3.8 does not ghost them) */
     if (muiAreaData(obj)->mad_Flags2 & MADF2_KNOWSDISABLED)
         return;
+    /* An empty object: RectFill with a crossed rectangle freezes OS 3.1 */
+    if (muiAreaData(obj)->mad_Box.Width <= 0
+            || muiAreaData(obj)->mad_Box.Height <= 0)
+        return;
 
     if (get(obj, MUIA_Disabled, &disabled))
     {

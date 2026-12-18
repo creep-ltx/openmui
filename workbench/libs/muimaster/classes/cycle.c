@@ -363,6 +363,7 @@ IPTR Cycle__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 
             if (l >= 0 && l < data->entries_num && l != data->entries_active)
             {
+                tag->ti_Data = l;   /* the notification's TriggerValue */
                 data->entries_active = l;
                 set(data->pageobj, MUIA_Group_ActivePage,
                     data->entries_active);

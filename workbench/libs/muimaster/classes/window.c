@@ -1860,12 +1860,6 @@ BOOL zune_window_sleeping(Object *win)
     return muiWindowData(win)->wd_SleepCount != 0;
 }
 
-/* The active object as stored, unchecked (area.c's cleanup) */
-Object *ZuneWindowActiveObject(Object *win)
-{
-    return win ? muiWindowData(win)->wd_ActiveObject : NULL;
-}
-
 static void CreateNativeTitleGadgets(Object *obj, struct MUI_WindowData *data,
     struct Window *win)
 {
@@ -2685,6 +2679,21 @@ static void KillHelpBubble(struct MUI_WindowData *data, Object *obj,
     if (kill_bubblemode)
         data->wd_Flags &= ~MUIWF_BUBBLEMODE;
     HELP_TICKER(data);
+}
+
+/* area.c's cleanup: the active object as stored, unchecked. A help bubble
+ * the object shows goes now: the object may be disposed next, and the
+ * next mouse move sent MUIM_DeleteBubble to freed memory */
+Object *ZuneWindowForget(Object *win, Object *obj)
+{
+    struct MUI_WindowData *data;
+
+    if (!win)
+        return NULL;
+    data = muiWindowData(win);
+    if (data->wd_HelpObject == obj)
+        KillHelpBubble(data, win, FALSE);
+    return data->wd_ActiveObject;
 }
 
 /**************/
@@ -3999,8 +4008,11 @@ static void SetActiveObject(struct MUI_WindowData *data, Object *obj,
     }
 
     default:
-        /* MUI 3.8 leaves none active for a hidden or disabled object */
-        if (ChainEligible((Object *)newval))
+        /* MUI 3.8 leaves none active for a hidden or disabled object.
+         * In the tree first: wd_OldActive may name an object the program
+         * removed or disposed while the window was closed */
+        if (DoMethod(data->wd_RootObject, MUIM_FindAreaObject, newval)
+                && ChainEligible((Object *)newval))
             data->wd_ActiveObject = (Object *) newval;
         break;
     }
@@ -4501,6 +4513,9 @@ IPTR Window__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 /*              D(bug("MUIA_Window_ActiveObject %ld (%p)\n", */
 /*                  tag->ti_Data, tag->ti_Data)); */
             SetActiveObject(data, obj, tag->ti_Data);
+            /* TriggerValue: the object, not MUIV_Window_ActiveObject_Next */
+            if ((LONG) tag->ti_Data < 0 && (data->wd_Flags & MUIWF_OPENED))
+                tag->ti_Data = (IPTR) data->wd_ActiveObject;
             break;
 
         case MUIA_Window_DefaultObject:
