@@ -387,7 +387,7 @@ static __attribute__((noinline)) BOOL redraw_outside_clip(Object *obj)
         && ((struct __dummyAreaData__ *)(obj))->mad.mad_Box.Height >= 1)
     {
         /* ClipBlit autodoc: XSize and YSize must be at least 1. */
-        ClipBlit(&((struct __dummyAreaData__ *)(obj))->mad.mad_RenderInfo->mri_Tail->BufferRP, ((struct __dummyAreaData__ *)(obj))->mad.mad_Box.Left, ((struct __dummyAreaData__ *)(obj))->mad.mad_Box.Top,
+        ClipBlit(((struct __dummyAreaData__ *)(obj))->mad.mad_RenderInfo->mri_Tail->BufferRP, ((struct __dummyAreaData__ *)(obj))->mad.mad_Box.Left, ((struct __dummyAreaData__ *)(obj))->mad.mad_Box.Top,
                  ((struct __dummyAreaData__ *)(obj))->mad.mad_RenderInfo->mri_Window->RPort, ((struct __dummyAreaData__ *)(obj))->mad.mad_Box.Left, ((struct __dummyAreaData__ *)(obj))->mad.mad_Box.Top,
                  ((struct __dummyAreaData__ *)(obj))->mad.mad_Box.Width, ((struct __dummyAreaData__ *)(obj))->mad.mad_Box.Height, 0xc0);
     }
@@ -420,10 +420,10 @@ BOOL ZuneBufferSync(Object *obj __asm("a0"), ULONG how __asm("d0"))
         h += t, t = 0;
     if (w < 1 || h < 1)
         return TRUE;
-    src = &mri->mri_Tail->BufferRP;
+    src = mri->mri_Tail->BufferRP;
     dst = mri->mri_Window->RPort;
     if (!(how & ZBS_TO_WINDOW))
-        src = dst, dst = &mri->mri_Tail->BufferRP;
+        src = dst, dst = mri->mri_Tail->BufferRP;
     ClipBlit(src, l, t, dst, l, t, w, h, 0xc0);
     return TRUE;
 }

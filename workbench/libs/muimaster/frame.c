@@ -379,6 +379,7 @@ const struct ZuneFrameGfx *zune_zframe_get_with_state(
         struct dt_frame_image *fi;
 
         if (type < FST_COUNT && mri
+            && mri->mri_Tail->FrameImage
             && (fi = mri->mri_Tail->FrameImage[type - FST_CUSTOM1]))
             return &((struct dt_custom_frame *)fi)->gfx[state & 1];
         return &builtin_gfx[2 * FST_RECT];

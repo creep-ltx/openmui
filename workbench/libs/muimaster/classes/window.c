@@ -1346,11 +1346,23 @@ static __attribute__((noinline)) void InitCustomFrames(Object *obj,
 {
     CONST_STRPTR *spec =
         &muiGlobalInfo(obj)->mgi_Prefs->customframe_config_1;
+    struct dt_frame_image *fi, **slots = NULL;
     int i;
 
     for (i = 0; i < 16; i++)
-        mri->mri_Tail->FrameImage[i] =
-            load_custom_frame(spec[i], mri->mri_Screen);
+        if ((fi = load_custom_frame(spec[i], mri->mri_Screen)))
+        {
+            /* the slots at the first that loads (no memory: as not
+             * loaded) */
+            if (!slots && !(slots = AllocVec(16 * sizeof(fi),
+                MEMF_ANY | MEMF_CLEAR)))
+            {
+                dispose_custom_frame(fi);
+                break;
+            }
+            slots[i] = fi;
+        }
+    mri->mri_Tail->FrameImage = slots;
 }
 
 /* Release each non-NULL custom-frame cache reference and clear its slot.
@@ -1361,16 +1373,15 @@ static __attribute__((noinline)) void InitCustomFrames(Object *obj,
  * tail's NULL test */
 static void __attribute__((noinline)) DisposeCustomFrames(struct MUI_RenderInfo *mri)
 {
+    struct dt_frame_image **slots;
     int i;
 
-    if (!mri->mri_Tail) /* never set up */
-        return;
+    if (!mri->mri_Tail || !(slots = mri->mri_Tail->FrameImage))
+        return;     /* never set up, or none loaded */
+    mri->mri_Tail->FrameImage = NULL;
     for (i = 0; i < 16; i++)
-    {
-        dispose_custom_frame(mri->mri_Tail->FrameImage[i]);
-
-        mri->mri_Tail->FrameImage[i] = NULL;
-    }
+        dispose_custom_frame(slots[i]);
+    FreeVec(slots);
 }
 
 static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI_RenderInfo *mri,
@@ -1678,7 +1689,7 @@ static void ShowRenderInfo(struct MUI_RenderInfo *mri)
 {
     if (mri->mri_BufferBM)
     {
-        mri->mri_RastPort = &mri->mri_Tail->BufferRP;
+        mri->mri_RastPort = mri->mri_Tail->BufferRP;
     }
     else
     {
