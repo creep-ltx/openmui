@@ -961,6 +961,8 @@ IPTR Prop__MUIM_Prop_Increase(struct IClass *cl, Object *obj,
 
     if (newfirst + data->visible > data->entries)
         newfirst = data->entries - data->visible;
+    if (newfirst < 0) /* Visible > Entries */
+        newfirst = 0;
     if (newfirst != data->first)
         set(obj, MUIA_Prop_First, newfirst);
     return 1;

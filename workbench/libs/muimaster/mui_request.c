@@ -311,6 +311,8 @@ static void muiDataStreamFromFormat(CONST_STRPTR format, APTR dataStream,  ULONG
 
                 if (!(req_but[num_gads] = SimpleButton(current)))
                     break;
+                /* Tab goes from button to button (MUI 3.8) */
+                set(req_but[num_gads], MUIA_CycleChain, 1);
                 num_gads++;
                 current = next;
             }

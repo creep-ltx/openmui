@@ -1272,9 +1272,6 @@ IPTR Imageadjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             data->bitmap_image = bitmap_image;
             data->bitmap_hook.h_Entry = HookEntry;
             data->bitmap_hook.h_SubEntry = (HOOKFUNC) Bitmap_Function;
-            DoMethod(bitmap_popasl, MUIM_Notify, MUIA_Popasl_Active, FALSE,
-                (IPTR) obj, 3, MUIM_CallHook, (IPTR) & data->bitmap_hook,
-                (IPTR) data);
             DoMethod(bitmap_string, MUIM_Notify, MUIA_String_Acknowledge,
                 MUIV_EveryTime, (IPTR) obj, 3, MUIM_CallHook,
                 (IPTR) & data->bitmap_hook, (IPTR) data);
@@ -1317,6 +1314,7 @@ IPTR Imageadjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         DoMethod(gradient_angle_slider, MUIM_Notify, MUIA_Numeric_Value,
             MUIV_EveryTime, (IPTR) obj, 3, MUIM_CallHook,
             (IPTR) & data->gradient_hook, (IPTR) data);
+        set(gradient_type_cycle, MUIA_CycleChain, 1);
         DoMethod(gradient_type_cycle, MUIM_Notify, MUIA_Cycle_Active,
             MUIV_EveryTime, (IPTR) obj, 3, MUIM_CallHook,
             (IPTR) & data->gradient_hook, (IPTR) data);

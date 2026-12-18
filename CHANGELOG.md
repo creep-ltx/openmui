@@ -49,6 +49,63 @@ a live window: on Amiberry all 13 checks fail with 1.1b5 and pass here.
   longer freed while another program may draw from them; a picture on
   more than four different background pens draws the last copy made.
 
+The same audit's lower-severity items (10-33), each settled against MUI 3.8
+on a1200-31-mui38 where it is a question of behaviour. The library grows
+276 bytes (237,344 stripped); Zpropknob.mui and Zdragdrop.mui 36 bytes
+each, Zapp.mui, Popasl.mui and Imageadjust.mui are smaller.
+`tests/native/auditfix2.c` checks 10, 12, 13, 28, 29, 31, 32 and 33: 1.1b5
+fails 18 of its 22 checks, this version none, MUI 3.8 only the two that
+read #13's menu item back (it keeps the raw label and splits it when it
+builds the menu). No frame on a common path grows (`-fstack-usage`); a
+menu pick's own grows 16 bytes.
+
+- Menus: when several items are picked at once (shift or a second mouse
+  button while dragging), every one of them is handled, as MUI 3.8 does;
+  only the first was.
+- The Help key on a menu item sets `MUIA_Application_MenuHelp` to its
+  user data, as on MUI 3.8 (the windows open with menu help); it was
+  never set and `get()` failed. `get()` on `MUIA_Window_MenuAction`
+  answers 0, as MUI 3.8 does, instead of leaving the storage unwritten.
+- `MUIO_MenustripNM` with `MUIO_MenustripNM_CommandKeyCheck`: an item
+  "O\0Open" gets the shortcut O and the title "Open" (it got "Open" as its
+  shortcut). As on MUI 3.8, only an item without its own `nm_CommKey`.
+- A Min or Max that moves a Numeric's value (Slider, Knob, ...) now
+  notifies the new value, as MUI 3.8 does, even after an nnset; the
+  program's notification never heard of it.
+- `MUIM_Prop_Increase` on a scroller showing more than it holds no longer
+  notifies a negative First (the value kept was 0).
+- `MUIM_Dataspace_Merge` adds the other dataspace's items and returns
+  their number; it did nothing.
+- `MUI_MakeObject()`'s buttons and cycle gadgets are no longer in the Tab
+  cycle chain by themselves: on MUI 3.8 (and 5) no `MUIO_` object is, and
+  a program adds the ones it wants with `MUIA_CycleChain`. `MUI_Request()`'s
+  buttons stay in it, as on MUI 3.8, and so do the buttons of OpenMUI's
+  own settings, PSI and image editor.
+- `MUIM_Application_InputBuffered` calls every signal input handler, its
+  signal there or not, as MUI 3.8 does; since 1.1b5 it called only those
+  whose signal had arrived, unless no signal at all was pending.
+- `MUIA_Popasl_Active` is no longer notified when the requester closes:
+  MUI 3.8 notifies it neither way (a lone FALSE could wake a sleep someone
+  else started).
+- The settings' public screen is used when it is open even without the
+  application module (Zapp.mui); the module only opens it from its
+  description. The "Frontmost" screen is read before the public screen
+  list is locked, not inside that lock.
+- A theme's custom scrollbar knob ignores clicks while it is hidden (a
+  Listview on another Register page) or disabled, and its background
+  pattern lines up with the area around it instead of being shifted and
+  drawn twice.
+- A ghosted drag image on a screen with wider bitmap rows (an AGA screen
+  that is not interleaved, RTG up to 8 bits) is masked with rows of its own
+  width: it was striped and the mask read past its end.
+- Zpng.mui: a PNG claiming a bit depth of 0 is refused instead of read one
+  byte past its buffer.
+- Prefs: the theme list in saved settings is read no further than its
+  record, so a damaged settings file cannot make the editor read past it.
+- PSI: an edit window's OK and Cancel act on the screen it shows after a
+  screen above it in the list was deleted (they acted on another entry or
+  none, and the window could not be closed).
+
 ## 1.1b5 (2026-12-18)
 
 The first public release since 1.0: 1.1b4 was tagged but never published,

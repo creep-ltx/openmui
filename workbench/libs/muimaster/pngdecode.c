@@ -117,7 +117,7 @@ static ULONG *png_decode(CONST_STRPTR name, UWORD *pw, UWORD *ph)
     ch = ct == 0 || ct == 3 ? 1 : ct == 2 ? 3 : ct == 4 ? 2 : ct == 6 ? 4 : 0;
     /* shortcut: up to 8192 x 8192, enough for theme pictures and backdrops */
     if (!ch || !w || !h || w > 8192 || h > 8192 || !idat
-        || (d != 8 && d != 16 && ((ct != 0 && ct != 3) || d > 8 || (d & (d - 1))))
+        || (d != 8 && d != 16 && ((ct != 0 && ct != 3) || !d || d > 8 || (d & (d - 1))))
         || (ct == 3 && (d == 16 || !pal)))
         goto done;
     rb = (w * ch * d + 7) >> 3;

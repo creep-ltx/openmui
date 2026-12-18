@@ -91,11 +91,10 @@
 *       until the deferred close hook clears the pointer.
 *
 *   NOTES
-*       No TRUE notification is explicitly emitted when starting. Close
-*       processing emits Active FALSE using nfset, which disables Group
-*       forwarding, not notifications. The getter can remain TRUE after the
-*       worker has finished while close work is pending. It is not a process
-*       join or proof that no instructions remain in the worker.
+*       No notification either way, as on MUI 3.8 (get only). The getter can
+*       remain TRUE after the worker has finished while close work is
+*       pending. It is not a process join or proof that no instructions
+*       remain in the worker.
 *
 */
 /****** Popasl.mui/MUIA_Popasl_Type ************
@@ -452,8 +451,8 @@ static ULONG Popasl_Close_Function(struct Hook *hook, Object *obj,
         }
     }
 
+    /* no notification: MUI 3.8 notifies Active neither way (get only) */
     data->asl_proc = NULL;
-    nfset(obj, MUIA_Popasl_Active, FALSE);
 
     return 0;
 }
