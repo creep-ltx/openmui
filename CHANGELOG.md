@@ -74,6 +74,31 @@ a live window: on Amiberry all 13 checks fail with 1.1b5 and pass here.
   longer freed while another program may draw from them; a picture on
   more than four different background pens draws the last copy made.
 
+### Faster
+
+The speed items of the 1.1b5 audit (34-37 and 39-41; 38 is Group's, 42
+and 43 were left, see the audit). The library is 132 bytes smaller
+(236,936 stripped); no stack frame grew; the 27 demo windows are pixel for
+pixel as before.
+
+- Scrolling a list with the cursor row in view no longer draws that row
+  again when its highlight is a plain pen (the default cursor): the scroll
+  has already moved it. A line step with the cursor in view takes 14.6 ms
+  instead of 16.5 on the A1200, 40.8 instead of 48.1 on the A600, as fast
+  as without a cursor. A patterned highlight (the default for selected
+  rows), a MUI 4 cursor picture or a drop mark still draw the row again.
+- A list's scroll step makes no 32-bit multiplications or divisions
+  (library calls on the 68000) and fills its background without the
+  method dispatch through three classes when no subclass could take it.
+- A Text that changes its contents sets the draw mode once less, a thick
+  frame sets the pen three times less (6 SetAPen less per full redraw of
+  opbench's window), and ending Quiet on a list reads its scroller values
+  without two OM_GETs. Each is within the noise of opbench alone.
+- A menu pick reads the application and the item's UserData from the
+  objects instead of two GetAttr; MUI 3.8 makes no GetAttr there either
+  (`tests/native/syscount.h`), so a subclass that answers UserData itself
+  is read the same way as there.
+
 ## 1.1b5 (2026-12-18)
 
 The first public release since 1.0: 1.1b4 was tagged but never published,

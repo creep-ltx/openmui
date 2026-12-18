@@ -2881,8 +2881,8 @@ static __attribute__((noinline)) void MenuPick(Object *oWin,
     struct MUI_WindowData *data, UWORD code)
 {
     struct MenuItem *item, selected;
-    Object *item_obj, *app = NULL;
-    IPTR udata = 0;
+    Object *item_obj, *app;
+    IPTR udata;
 
     if (!data->wd_Menu || MENUNUM(code) == NOMENU || ITEMNUM(code) == NOITEM
         || !(item = ItemAddress(data->wd_Menu, code))
@@ -2892,9 +2892,12 @@ static __attribute__((noinline)) void MenuPick(Object *oWin,
     if (selected.Flags & CHECKIT)
         set(item_obj, MUIA_Menuitem_Checked, !!(selected.Flags & CHECKED));
     set(item_obj, MUIA_Menuitem_Trigger, (IPTR) &selected);
-    if (get(oWin, MUIA_ApplicationObject, &app) && app
-        && get(item_obj, MUIA_UserData, &udata))
+    /* the fields, not two GetAttr: MUI 3.8 makes no GetAttr for a menu
+     * pick (tests/native/syscount.h, opbench "menu select"); the
+     * notifications above may have taken the window from its application */
+    if (muiGlobalInfo(oWin) && (app = _app(oWin)))
     {
+        udata = muiNotifyData(item_obj)->mnd_UserData;
         set(app, MUIA_Application_MenuAction, udata);
         set(oWin, MUIA_Window_MenuAction, udata);
         DoMethod(app, MUIM_Application_ReturnID, udata);
