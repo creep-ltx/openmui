@@ -267,7 +267,7 @@ static void Gradient_Function(struct Hook *hook, Object *obj, APTR msg)
         MUIA_Pendisplay_RGBcolor);
 
     snprintf(data->gradient_imagespec, sizeof(data->gradient_imagespec),
-        "%s:%d,%08x,%08x,%08x-%08x,%08x,%08x",
+        "%s:%ld,%08lx,%08lx,%08lx-%08lx,%08lx,%08lx",
         is_tiled ? "8" : "7",
         (int)angle,
         (unsigned int)start_rgb->red,
@@ -1246,7 +1246,7 @@ IPTR Imageadjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             {
                 char spec[10];
 
-                snprintf(spec, sizeof(spec), "1:%d", (int)i);
+                snprintf(spec, sizeof(spec), "1:%ld", (int)i);
                 data->vector_image[i] = (Object *) ImageObject,
                     ButtonFrame,
                     InnerSpacing(4, 4),
@@ -1490,7 +1490,7 @@ IPTR Imageadjust__OM_GET(struct IClass *cl, Object *obj,
                     if ((data->imagespec = AllocVec(40, 0)))
                     {
                         if (data->last_pattern_selected != -1)
-                            snprintf(data->imagespec, 40, "0:%d",
+                            snprintf(data->imagespec, 40, "0:%ld",
                                 (int)data->last_pattern_selected + 128);
                         else
                             strcpy(data->imagespec, "0:128");
@@ -1501,7 +1501,7 @@ IPTR Imageadjust__OM_GET(struct IClass *cl, Object *obj,
                     if ((data->imagespec = AllocVec(20, 0)))
                     {
                         if (data->last_vector_selected != -1)
-                            snprintf(data->imagespec, 20, "1:%d",
+                            snprintf(data->imagespec, 20, "1:%ld",
                                 (int)data->last_vector_selected);
                         else
                             strcpy(data->imagespec, "0:128");

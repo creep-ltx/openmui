@@ -8,6 +8,31 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## 1.1b6 (not released yet)
 
+### Smaller
+
+The library is 229,988 bytes stripped (1.1b5: 236,844; after the fixes
+below 237,068). Each part moved out is loaded the first
+time a program uses it; a program that never does pays nothing for it.
+
+- Radio and Aboutmui are class files (`Radio.mui`, `Aboutmui.mui`):
+  -2,880 bytes. A program with radio buttons loads Radio.mui (4.5 KB) at
+  its first one.
+- Cycle's popup is a module (`Zcycle.mui`), loaded the first time a popup
+  opens: -3,068 bytes. A Cycle object is 224 bytes instead of 272: the
+  popup's state is a block made while it is open, and the click is a
+  plain notify instead of a hook in every object. Popups are drawn
+  exactly as before (stock, rounded, rounded with MUI 4 art).
+- Bubble help is a module (`Zbubble.mui`), loaded with the first bubble:
+  -1,048 bytes.
+- The settings' number defaults take 72 bytes less.
+
+Looked at and left in the library, with the reason: the drive and tape
+images (YAM, SimpleMail, AmIRC, MUI-Demo and others show them: in a
+module nearly every program loaded it, measured 2026-11-17), virtual
+groups (every Scrollgroup), the settings writer (every program writes its
+window positions when it quits), the key binding and image caches
+(allocated at first use they save nothing while any program runs).
+
 ### Fixed
 
 The freezes and crashes the 1.1b5 audit found (`docs/lean/audit-2026-12-18.md`,

@@ -37,6 +37,8 @@
 #define MUIC_Zmui4draw  "Zmui4draw.zmod"    /* Zmui4draw.mui: mui4draw.c */
 #define MUIC_Zpng       "Zpng.zmod"         /* Zpng.mui: pngdecode.c */
 #define MUIC_Zdarkpens  "Zdarkpens.zmod"    /* Zdarkpens.mui: classes/zdarkpens.c */
+#define MUIC_Zcycle     "Zcycle.zmod"       /* Zcycle.mui: cyclepop.c */
+#define MUIC_Zbubble    "Zbubble.zmod"      /* Zbubble.mui: bubbleengine.c */
 
 /* Numbers, not an enum: modules.c's call stubs give them to the
  * assembler */
@@ -55,7 +57,9 @@
 #define ZMOD_PROPKNOB 12
 #define ZMOD_MUI4DRAW 13
 #define ZMOD_DARKPENS 14
-#define ZMOD_COUNT 15
+#define ZMOD_CYCLE 15
+#define ZMOD_BUBBLE 16
+#define ZMOD_COUNT 17
 
 /* The only method of a module class; answered with no object */
 #define MUIM_ZuneModule_Get 0xDA4D0001
@@ -575,6 +579,34 @@ struct ZuneDarkpensModule
     ULONG (*lift)(Object *, struct MUI_RenderInfo *, ULONG *);
 };
 ULONG zune_darkpens_lift(Object *obj, struct MUI_RenderInfo *mri, ULONG *rgb);
+/* Cycle's popup (cyclepop.c): open TRUE when it opened (imsg: opened by
+ * a click, the entry under the pointer is highlighted; m4: zune_mui4draw);
+ * event takes Cycle's events while it is open; close frees it. Without
+ * the module no popup opens: a key steps to the next entry. */
+struct MUI_CycleData;
+struct MUIP_HandleEvent;
+struct ZuneCycleModule
+{
+    BOOL (*open)(Object *, struct MUI_CycleData *, struct IntuiMessage *,
+        const struct ZuneMui4drawModule *);
+    IPTR (*event)(Object *, struct MUI_CycleData *,
+        struct MUIP_HandleEvent *);
+    void (*close)(Object *, struct MUI_CycleData *);
+};
+BOOL zune_cycle_popup_open(Object *obj, struct MUI_CycleData *data,
+    struct IntuiMessage *imsg, const struct ZuneMui4drawModule *m4);
+IPTR zune_cycle_popup_event(Object *obj, struct MUI_CycleData *data,
+    struct MUIP_HandleEvent *msg);
+void zune_cycle_popup_close(Object *obj, struct MUI_CycleData *data);
+
+/* Bubble help (bubbleengine.c; bubbleengine.h has the library's names):
+ * without the module no bubble is shown (create gives NULL). */
+struct ZuneBubbleModule
+{
+    APTR (*create)(Object *, LONG, LONG, char *, ULONG);
+    void (*remove)(Object *, APTR);
+};
+
 /* pic_frame and register_backfill for the classes, also those built as
  * files: call only where the window has the flag */
 void zune_mui4_pic_frame(Object *obj, ULONG frame, ULONG state, WORD l,

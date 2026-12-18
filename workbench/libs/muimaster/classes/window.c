@@ -1428,7 +1428,7 @@ static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI
         if (c)
         {
             /* ObtainPen parses the spec immediately; no heap copy is needed. */
-            snprintf(derived.buf, sizeof(derived.buf), "r%08x,%08x,%08x",
+            snprintf(derived.buf, sizeof(derived.buf), "r%08lx,%08lx,%08lx",
                 (unsigned int)c[0], (unsigned int)c[1], (unsigned int)c[2]);
             spec = &derived;
         }

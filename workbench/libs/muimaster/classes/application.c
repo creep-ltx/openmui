@@ -1113,7 +1113,7 @@ static __attribute__((noinline)) STRPTR AppBaseName(struct IClass *cl,
         if (single)
             snprintf(portname, 255, "%s", base);
         else
-            snprintf(portname, 255, "%s.%d", base, (int)i);
+            snprintf(portname, 255, "%s.%ld", base, (int)i);
         for (c = portname; *c; c++)
             *c = toupper(*c);
         if (single || !find_application_by_base(cl, obj, portname))

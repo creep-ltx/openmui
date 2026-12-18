@@ -24,6 +24,7 @@
 #include "menu.h"
 #include "requesters.h"
 #include "modules.h"
+#include "bubbleengine.h"
 #include "classes/list_private.h"
 #include <stddef.h>
 
@@ -33,7 +34,7 @@ static CONST_STRPTR const module_names[ZMOD_COUNT] = {
     MUIC_Zmenu, MUIC_Zpicture, MUIC_Zdragdrop, MUIC_Zrequest, MUIC_Zgradient,
     MUIC_Zwintitle, MUIC_Zframes, MUIC_Zlist, MUIC_Zmui45,
     MUIC_Zprefs, MUIC_Zapp, MUIC_Zstring, MUIC_Zpropknob, MUIC_Zmui4draw,
-    MUIC_Zdarkpens
+    MUIC_Zdarkpens, MUIC_Zcycle, MUIC_Zbubble
 };
 
 /* Modules a process could not load: not tried again while the library
@@ -564,6 +565,21 @@ void zune_mui4draw_open(Object *obj, struct MUI_RenderInfo *mri)
 
 #define ZMC_OFS_ZuneDarkpensModule_lift 0
 ZMC(zune_darkpens_lift, ZMOD_DARKPENS, ZuneDarkpensModule, lift, 3, 0);
+#define ZMC_OFS_ZuneCycleModule_open 0
+#define ZMC_OFS_ZuneCycleModule_event 4
+#define ZMC_OFS_ZuneCycleModule_close 8
+ZMC_CHECK(ZuneCycleModule, open, 0);
+ZMC_CHECK(ZuneCycleModule, event, 4);
+ZMC_CHECK(ZuneCycleModule, close, 8);
+ZMC(zune_cycle_popup_open, ZMOD_CYCLE, ZuneCycleModule, open, 4, 0);
+ZMC(zune_cycle_popup_event, ZMOD_CYCLE, ZuneCycleModule, event, 3, 0);
+ZMC(zune_cycle_popup_close, ZMOD_CYCLE, ZuneCycleModule, close, 2, 0);
+#define ZMC_OFS_ZuneBubbleModule_create 0
+#define ZMC_OFS_ZuneBubbleModule_remove 4
+ZMC_CHECK(ZuneBubbleModule, create, 0);
+ZMC_CHECK(ZuneBubbleModule, remove, 4);
+ZMC(zune_bubble_create, ZMOD_BUBBLE, ZuneBubbleModule, create, 5, 0);
+ZMC(zune_bubble_delete, ZMOD_BUBBLE, ZuneBubbleModule, remove, 2, 0);
 
 /* The MUI 4 pictures of the register and the list cursor (mui4draw.c):
  * called only where the window has MRIF_PICFRAMES or MRIF_REGISTERPIC */
