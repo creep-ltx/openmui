@@ -27,7 +27,9 @@ struct MUI_NumericData
     LONG value;
     ULONG flags;
     struct MUI_EventHandlerNode ehn;
-    char buf[50];
+    /* MUI 3.8's Stringify buffer is 32 bytes too (measured: a 33rd character
+     * overwrites the field after it); there it overflows, here it is cut */
+    char buf[32];
 };
 
 enum numeric_flags
@@ -339,11 +341,11 @@ enum numeric_flags
 *       Borrowed string pointer, returned as IPTR.
 *
 *   NOTES
-*       snprintf receives size 49, so at most 48 output characters plus
-*       terminator are produced; byte 49 is also cleared. Formatting status is
-*       ignored. Copy before another Stringify on the same object, and before
-*       disposal. Do not free the returned pointer. Subclasses may override this
-*       conversion.
+*       At most 31 output characters plus terminator are produced (MUI 3.8's
+*       buffer holds 31 too, and overflows into the object beyond that).
+*       Formatting status is ignored. Copy before another Stringify on the
+*       same object, and before disposal. Do not free the returned pointer.
+*       Subclasses may override this conversion.
 *
 */
 /****** Numeric.mui/MUIM_Numeric_ScaleToValue ************
@@ -1067,8 +1069,7 @@ IPTR Numeric__MUIM_Stringify(struct IClass *cl, Object *obj,
 {
     struct MUI_NumericData *data = INST_DATA(cl, obj);
 
-    snprintf(data->buf, 49, data->format, (long)msg->value);
-    data->buf[49] = 0;
+    snprintf(data->buf, sizeof(data->buf), data->format, (long)msg->value);
 
     return (IPTR) data->buf;
 }
