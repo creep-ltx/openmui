@@ -159,33 +159,39 @@ static Object *zmod_window_scrollwrap(Object *obj, ULONG op)
 static void zmod_window_buffer(struct MUI_RenderInfo *mri)
 {
     struct Window *win = mri->mri_Window;
-    struct RastPort *rp = &mri->mri_Tail->BufferRP;
+    struct RastPort *rp;
     struct Layer_Info *li;
     struct BitMap *bm;
     struct Layer *l;
 
-    if (!(bm = AllocBitMap(win->WScreen->Width, win->WScreen->Height,
-        GetBitMapAttr(win->RPort->BitMap, BMA_DEPTH), 0, win->RPort->BitMap)))
+    /* the RastPort is the module's too: the render info has a pointer */
+    if (!(rp = AllocVec(sizeof(*rp), MEMF_ANY)))
         return;
-    if ((li = NewLayerInfo()))
+    if ((bm = AllocBitMap(win->WScreen->Width, win->WScreen->Height,
+        GetBitMapAttr(win->RPort->BitMap, BMA_DEPTH), 0, win->RPort->BitMap)))
     {
-        if ((l = CreateUpfrontLayer(li, bm, 0, 0, win->WScreen->Width - 1,
-            win->WScreen->Height - 1, LAYERSIMPLE, NULL)))
+        if ((li = NewLayerInfo()))
         {
-            InitRastPort(rp);
-            rp->BitMap = bm;
-            rp->Layer = l;
-            mri->mri_BufferBM = bm;
-            return;
+            if ((l = CreateUpfrontLayer(li, bm, 0, 0, win->WScreen->Width - 1,
+                win->WScreen->Height - 1, LAYERSIMPLE, NULL)))
+            {
+                InitRastPort(rp);
+                rp->BitMap = bm;
+                rp->Layer = l;
+                mri->mri_Tail->BufferRP = rp;
+                mri->mri_BufferBM = bm;
+                return;
+            }
+            DisposeLayerInfo(li);
         }
-        DisposeLayerInfo(li);
+        FreeBitMap(bm);
     }
-    FreeBitMap(bm);
+    FreeVec(rp);
 }
 
 static void zmod_window_unbuffer(struct MUI_RenderInfo *mri)
 {
-    struct Layer *l = mri->mri_Tail->BufferRP.Layer;
+    struct Layer *l = mri->mri_Tail->BufferRP->Layer;
     struct Layer_Info *li = l->LayerInfo;
 
     DeleteLayer(0, l);
@@ -196,6 +202,8 @@ static void zmod_window_unbuffer(struct MUI_RenderInfo *mri)
     WaitBlit();
     FreeBitMap(mri->mri_BufferBM);
     mri->mri_BufferBM = NULL;
+    FreeVec(mri->mri_Tail->BufferRP);
+    mri->mri_Tail->BufferRP = NULL;
 }
 
 /* The hover background (spotUP's PR #6, for buttons): a button under the

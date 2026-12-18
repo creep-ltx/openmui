@@ -227,9 +227,10 @@ void zune_window_hover(Object *win, LONG x, LONG y);
 void zune_hover_gone(Object *obj);
 /* The window back buffer (MUICFG_Window_Buffered): zune_window_buffer
  * gives an open window's render info a screen-size friend bitmap with a
- * layer of its own (mri_BufferBM, BufferRP), or leaves it without one (no
- * module, no memory: the window draws straight to the screen);
- * zune_window_unbuffer frees them, before the window closes. In the title
+ * layer and a RastPort of its own (mri_BufferBM, mri_Tail->BufferRP), or
+ * leaves it without one (no module, no memory: the window draws straight
+ * to the screen); zune_window_unbuffer frees them, before the window
+ * closes. In the title
  * gadget module, loaded only when the setting is on. */
 void zune_window_buffer(struct MUI_RenderInfo *mri);
 void zune_window_unbuffer(struct MUI_RenderInfo *mri);

@@ -39,6 +39,35 @@ time a program uses it; a program that never does pays nothing for it.
   238,520), the first MUI-Demo 424,672 (428,672; MUI 3.8: 460,808), each
   further copy 187,136 (187,584).
 
+Per object (the 1.1b5 audit's memory items 58-60, 62 and 64): an
+object's block is its data + 12 bytes rounded up to 8, and each cut below
+crosses a step. MUI-Demo takes 1,056 bytes less per copy (186,528, was
+187,584; the first 427,856, was 428,896). The library is 20 bytes larger
+(237,088 stripped), Zwintitle.mui 76 bytes. No stack frame on a hot path
+grows (`-fstack-usage`); MUI's demos give the same pixels.
+
+- Numeric's Stringify buffer is 32 bytes, the size MUI 3.8's has (measured:
+  there a 33rd character overwrites the field after it). A result is cut
+  at 31 characters (was 48) and is still the object's own until the next
+  Stringify on it. Numeric 98 -> 80 bytes, -16 per Numeric, Knob,
+  Levelmeter and Numericbutton.
+- Slider's knob geometry is kept in WORDs (screen coordinates): 76 -> 60,
+  with Numeric's -40 per Slider (328 -> 288 bytes).
+- Prop works its minimum, default and maximum sizes out from its direction
+  (and the bitmap background's thickness) instead of keeping six of them;
+  its gadget ID is a UWORD. 72 -> 60 bytes, -16 per Prop, so per List,
+  Listview and Scrollbar. Its AskMinMax frame 24 -> 20 bytes.
+- String keeps its double and triple click count in its flags and the
+  number of visible characters in a UWORD: 96 -> 92, -8 per String.
+- Text keeps MUIA_Text_Copy, its redraw request and whether its text is
+  plain in flag bits instead of two bytes and a pointer: 34 -> 28, -8 per
+  Text. Its setters share one redraw call (OM_SET's frame 76 -> 68).
+- A window's render info no longer carries a RastPort for the back buffer
+  (`MUICFG_Window_Buffered`; Zwintitle.mui allocates it with the buffer)
+  nor the 16 custom frame slots (allocated when a custom frame loads):
+  the part made at a window's first opening is 104 bytes, was 260, -152
+  per window ever opened.
+
 Looked at and left in the library, with the reason: the drive and tape
 images (YAM, SimpleMail, AmIRC, MUI-Demo and others show them: in a
 module nearly every program loaded it, measured 2026-11-17), virtual
