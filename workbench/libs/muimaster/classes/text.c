@@ -917,7 +917,9 @@ static __attribute__((noinline)) void text_update_background(
     {
         struct RastPort *rp = _rp(obj);
 
-        SetABPenDrMd(rp, pen, pen, JAM1);
+        /* JAM2 at once: zune_text_draw draws the text in it and sets
+         * JAM1 again (one SetDrMd less per update) */
+        SetABPenDrMd(rp, pen, pen, JAM2);
         if (l + zt->width <= r)
             RectFill(rp, l + zt->width, top, r, bottom);
         if (top > t)
