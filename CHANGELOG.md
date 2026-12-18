@@ -10,7 +10,7 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ### Smaller
 
-The library is 229,880 bytes stripped (1.1b5: 236,844; after the fixes
+The library is 230,044 bytes stripped (1.1b5: 236,844; after the fixes
 below 237,068). Each part moved out is loaded the first
 time a program uses it; a program that never does pays nothing for it.
 
@@ -25,6 +25,11 @@ time a program uses it; a program that never does pays nothing for it.
 - Bubble help is a module (`Zbubble.mui`), loaded with the first bubble:
   -1,048 bytes.
 - The settings' number defaults take 72 bytes less.
+- The key binding cache (960 bytes) and the image template table (384)
+  are made by the first program that needs them, not carried in the
+  library: the library in memory with no program running is 1.2 KB
+  smaller (it stays in memory after the last program quits until memory
+  is short).
 - Group's own data is 28 bytes instead of 36, in every group, list,
   listview and scrollbar: a layout hook is kept in the group's extra block
   (made only for the few groups that have one), and the weight sum is
@@ -38,8 +43,7 @@ Looked at and left in the library, with the reason: the drive and tape
 images (YAM, SimpleMail, AmIRC, MUI-Demo and others show them: in a
 module nearly every program loaded it, measured 2026-11-17), virtual
 groups (every Scrollgroup), the settings writer (every program writes its
-window positions when it quits), the key binding and image caches
-(allocated at first use they save nothing while any program runs).
+window positions when it quits).
 
 ### Fixed
 
