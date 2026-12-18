@@ -6,7 +6,16 @@ real Amiga. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz, OS 3.1, 4 MB fast RAM.
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.1b5 (not released yet)
+## 1.1b5 (2026-12-18)
+
+The first public release since 1.0: 1.1b4 was tagged but never published,
+so its changes (below) reach users with this one. New here: most of a
+MorphOS MUI 4 theme's look (font colours, frame tints, background
+modifiers, register, list cursor, menu and cycle popup art), PNG theme
+pictures without png.datatype, readable pens on a dark screen and the Up
+Rough Lowres themes. Each of these lives in a module that a program with
+MUI 3 settings never loads. The library file is 236,844 bytes stripped
+(1.1b4: 234,348).
 
 ### Added
 
@@ -111,7 +120,7 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   popups with other frames draw as before. The library is 84 bytes
   larger.
 
-## 1.1b4 (2026-12-08)
+## 1.1b4 (2026-12-08, tagged, not published)
 
 Public screens (muiscreen.library and PSI), themes, MUI 5's Title tabs and
 `MUIA_FrameDynamic`, the middle-button drag, OpenMUI Extras in an archive of
