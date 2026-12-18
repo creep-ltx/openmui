@@ -264,6 +264,8 @@ ZMC_CHECK(ZuneWintitleModule, unbuffer, 20);
 #define ZMC_OFS_ZuneWintitleModule_hover_gone 28
 ZMC_CHECK(ZuneWintitleModule, hover, 24);
 ZMC_CHECK(ZuneWintitleModule, hover_gone, 28);
+#define ZMC_OFS_ZuneWintitleModule_scrollers 32
+ZMC_CHECK(ZuneWintitleModule, scrollers, 32);
 
 #define ZMC_OFS_ZuneListModule_edit 0
 #define ZMC_OFS_ZuneListModule_end_edit 4
@@ -521,6 +523,8 @@ ZMC(zune_window_buffer, ZMOD_WINTITLE, ZuneWintitleModule, buffer, 1, 0);
 ZMC(zune_window_unbuffer, ZMOD_WINTITLE, ZuneWintitleModule, unbuffer, 1, 0);
 ZMC(zune_window_hover, ZMOD_WINTITLE, ZuneWintitleModule, hover, 3, 0);
 ZMC(zune_hover_gone, ZMOD_WINTITLE, ZuneWintitleModule, hover_gone, 1, 0);
+ZMC(zune_window_scrollers, ZMOD_WINTITLE, ZuneWintitleModule, scrollers,
+    4, 0);
 
 /* The rounded frames (frame_round.c): asked for on every draw and layout
  * of such a frame, so the table is kept. Class files and modules are

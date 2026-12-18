@@ -1486,19 +1486,10 @@ static __attribute__((noinline)) void ReleaseRenderScreen(
 static __attribute__((noinline)) BOOL SetupRenderInfo(Object *obj, struct MUI_WindowData *data,
     struct MUI_RenderInfo *mri)
 {
-    /* the system images by the border scrollers that need them,
-     * mri_LeftImage ... mri_SizeImage in this order (window.h); MUI 5's
-     * scroll wrap makes those it adds (ZUNE_SW_IMAGES) */
-    static const UBYTE which[5] = {
-        LEFTIMAGE, RIGHTIMAGE, UPIMAGE, DOWNIMAGE, SIZEIMAGE };
-    static const UBYTE need[5] = {
-        MUIWF_USEBOTTOMSCROLLER >> 8, MUIWF_USEBOTTOMSCROLLER >> 8,
-        MUIWF_USERIGHTSCROLLER >> 8, MUIWF_USERIGHTSCROLLER >> 8,
-        (MUIWF_USEBOTTOMSCROLLER | MUIWF_USERIGHTSCROLLER) >> 8 };
     struct MUI_GlobalInfo *mgi = muiGlobalInfo(obj);
     struct ZunePrefsNew *prefs = mgi->mgi_Prefs;
     struct Screen *scr;
-    Object **img, *temp_obj;
+    Object *temp_obj;
     ULONG deep;
     int i;
 
@@ -1574,10 +1565,13 @@ static __attribute__((noinline)) BOOL SetupRenderInfo(Object *obj, struct MUI_Wi
     for (i = 0; i < -MUIV_Font_NegCount; i++)
         mri->mri_Fonts[i] = NULL;
 
-    img = &mri->mri_LeftImage;
-    for (i = 0; i < 5; i++)
-        img[i] = ((data->wd_Flags >> 8) & need[i])
-            ? CreateSysimage(mri->mri_DrawInfo, which[i]) : NULL;
+    /* the system images of the border scrollers, mri_LeftImage ...
+     * mri_SizeImage (window.h), made by the module that makes the
+     * scrollers; MUI 5's scroll wrap makes those it adds (ZUNE_SW_IMAGES) */
+    mri->mri_LeftImage = mri->mri_RightImage = mri->mri_UpImage =
+        mri->mri_DownImage = mri->mri_SizeImage = NULL;
+    if (data->wd_Flags & (MUIWF_USERIGHTSCROLLER | MUIWF_USEBOTTOMSCROLLER))
+        zune_window_scrollers(obj, mri, NULL, (data->wd_Flags >> 8) & 3);
 
     /* In fact borderless windows could also have borders (e.g. if they
      * have a window title) but since they look ugly anyway we ignore it
@@ -1760,8 +1754,6 @@ static void ChangeEvents(struct MUI_WindowData *data, ULONG new_events)
 
 static __attribute__((noinline)) void CalcWindowPosition(Object *obj, struct MUI_WindowData *data,
     ULONG flags);
-static void CreateWindowScrollbars(Object *obj,
-    struct MUI_WindowData *data);
 /* Modify the supplied writable alternate IBox for the next opening using
  * screen size and content limits. NoChange and Moused coordinates both
  * become unchanged; Centered uses normal inner size. Both MinMax
@@ -2044,7 +2036,9 @@ static __attribute__((noinline)) BOOL DisplayWindow(Object *obj, struct MUI_Wind
         FreeVisualInfo(visinfo);
     }
 
-    CreateWindowScrollbars(obj, data);
+    if (data->wd_Flags & (MUIWF_USERIGHTSCROLLER | MUIWF_USEBOTTOMSCROLLER))
+        zune_window_scrollers(obj, &data->wd_RenderInfo, &data->wd_VertProp,
+            (data->wd_Flags >> 8) & 3);
     altdims = data->wd_AltDim;
     CalcAltDimensions(obj, data, &altdims);
 
@@ -2509,103 +2503,6 @@ static void CalcAltDimensions(Object *obj, struct MUI_WindowData *data,
         data->wd_MinMax.MaxHeight, scr->Height);
 }
 
-
-/* Create horiz/vert window scrollbars for DisplayWindow */
-/* Create requested right/bottom native prop and button gadgets using setup-
- * owned system images and allocated gadget IDs; store owned gadget pointers
- * for display/undisplay. Requires live non-NULL images. Allocation failures
- * are not propagated or fully unwound here; there is no result. Failed
- * gadget creation can leave an ID allocated until pool disposal.
- */
-/* One border arrow button; its gadget ID is allocated before it is made,
- * as before (the IDs come out in the same order) */
-static __attribute__((noinline)) Object *BorderButton(Object *obj,
-    Object *prev, struct Image *img, LONG relright, LONG relbottom,
-    ULONG border)
-{
-    return NewObject(NULL, "buttongclass",
-        GA_Image, (IPTR) img,
-        GA_RelRight, relright,
-        GA_RelBottom, relbottom,
-        border, TRUE,
-        GA_Previous, (IPTR) prev,
-        GA_ID, DoMethod(obj, MUIM_Window_AllocGadgetID),
-        ICA_TARGET, ICTARGET_IDCMP, TAG_DONE);
-}
-
-/* One border prop gadget: the four position and size tags are those of
- * the scroller's direction */
-static __attribute__((noinline)) Object *BorderProp(Object *obj,
-    Object *prev, ULONG relpostag, LONG relpos, ULONG postag, LONG pos,
-    ULONG sizetag, LONG size, ULONG relsizetag, LONG relsize,
-    ULONG border, ULONG freedom)
-{
-    return NewObject(NULL, "propgclass",
-        relpostag, relpos,
-        postag, pos,
-        sizetag, size,
-        relsizetag, relsize,
-        border, TRUE,
-        GA_ID, DoMethod(obj, MUIM_Window_AllocGadgetID),
-        prev ? GA_Previous : TAG_IGNORE, (IPTR) prev,
-        PGA_Borderless, TRUE,
-        PGA_NewLook, TRUE,
-        PGA_Freedom, freedom,
-        PGA_Top, 0,
-        PGA_Total, 2,
-        PGA_Visible, 1, ICA_TARGET, ICTARGET_IDCMP, TAG_DONE);
-}
-
-static void CreateWindowScrollbars(Object *obj,
-    struct MUI_WindowData *data)
-{
-    struct MUI_RenderInfo *mri = &data->wd_RenderInfo;
-    Object *prevgad = NULL;
-    struct Image *up = IM(mri->mri_UpImage), *down = IM(mri->mri_DownImage);
-    struct Image *left = IM(mri->mri_LeftImage);
-    struct Image *right = IM(mri->mri_RightImage);
-    struct Image *size = IM(mri->mri_SizeImage);
-
-    /* Create the right border scrollers now if requested */
-    if (data->wd_Flags & MUIWF_USERIGHTSCROLLER)
-    {
-        int voffset = down->Width / 4;
-
-        prevgad = data->wd_VertProp = BorderProp(obj, NULL,
-            GA_RelRight, 1 - (up->Width - voffset),
-            GA_Top, mri->mri_BorderTop + 2,
-            GA_Width, up->Width - voffset * 2,
-            GA_RelHeight, -(mri->mri_BorderTop + 2)
-            - up->Height - down->Height - size->Height - 2,
-            GA_RightBorder, FREEVERT);
-        prevgad = data->wd_UpButton = BorderButton(obj, prevgad, up,
-            1 - up->Width, 1 - up->Height - down->Height - size->Height,
-            GA_RightBorder);
-        prevgad = data->wd_DownButton = BorderButton(obj, prevgad, down,
-            1 - down->Width, 1 - down->Height - size->Height,
-            GA_RightBorder);
-    }
-
-    /* Create the bottom border scrollers now if requested */
-    if (data->wd_Flags & MUIWF_USEBOTTOMSCROLLER)
-    {
-        int hoffset = right->Height / 4;
-
-        prevgad = data->wd_HorizProp = BorderProp(obj, prevgad,
-            GA_RelBottom, 1 - (left->Height - hoffset),
-            GA_Left, mri->mri_BorderLeft,
-            GA_Height, left->Height - hoffset * 2,
-            GA_RelWidth, -(mri->mri_BorderLeft)
-            - left->Width - right->Width - size->Width - 2,
-            GA_BottomBorder, FREEHORIZ);
-        prevgad = data->wd_LeftButton = BorderButton(obj, prevgad, left,
-            1 - left->Width - right->Width - size->Width, 1 - left->Height,
-            GA_BottomBorder);
-        data->wd_RightButton = BorderButton(obj, prevgad, right,
-            1 - right->Width - size->Width, 1 - right->Height,
-            GA_BottomBorder);
-    }
-}
 
 /* return FALSE only if no resize (dx=dy=0) occured */
 /* For a live native window, temporarily relax limits, request the

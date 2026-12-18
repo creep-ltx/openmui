@@ -10,7 +10,7 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ### Smaller
 
-The library is 230,336 bytes stripped (1.1b5: 236,844). Each part moved out is loaded the first
+The library is 229,540 bytes stripped (1.1b5: 236,844). Each part moved out is loaded the first
 time a program uses it; a program that never does pays nothing for it.
 
 - Radio and Aboutmui are class files (`Radio.mui`, `Aboutmui.mui`):
@@ -23,6 +23,10 @@ time a program uses it; a program that never does pays nothing for it.
   exactly as before (stock, rounded, rounded with MUI 4 art).
 - Bubble help is a module (`Zbubble.mui`), loaded with the first bubble:
   -1,048 bytes.
+- The window border scrollers (`MUIA_Window_UseRightBorderScroller`,
+  `MUIA_Window_UseBottomBorderScroller`, MUI 5's scrollable too-large
+  window) are made by the title gadget module (`Zwintitle.mui`): -796
+  bytes. They look and scroll exactly as before.
 - The settings' number defaults take 72 bytes less.
 - The key binding cache (960 bytes) and the image template table (384)
   are made by the first program that needs them, not carried in the
@@ -34,8 +38,8 @@ time a program uses it; a program that never does pays nothing for it.
   (made only for the few groups that have one), and the weight sum is
   counted in the layout's own walk over the children.
 - Memory on the emulated A1200 with everything in 1.1b6 so far (MUI-Demo,
-  `tests/lean/scripts/m.sh`): the library loaded with no program 243,088
-  bytes (1.1b5: 250,504; MUI 3.8: 238,520), the first MUI-Demo 424,048
+  `tests/lean/scripts/m.sh`): the library loaded with no program 242,296
+  bytes (1.1b5: 250,504; MUI 3.8: 238,520), the first MUI-Demo 423,256
   (428,672; MUI 3.8: 460,808), each further copy 186,080 (187,584; MUI
   3.8: 210-218 KB).
 

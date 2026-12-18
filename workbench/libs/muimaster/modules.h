@@ -216,7 +216,19 @@ struct ZuneWintitleModule
     void (*unbuffer)(struct MUI_RenderInfo *);
     void (*hover)(Object *, LONG, LONG);
     void (*hover_gone)(Object *);
+    void (*scrollers)(Object *, struct MUI_RenderInfo *, Object **, ULONG);
 };
+/* The window border scrollers (MUIA_Window_Use{Right,Bottom}BorderScroller,
+ * MUI 5's scroll wrap): with gads NULL, the system images of render info
+ * mri that the scrollers in which need and that are not made yet; else
+ * the scrollers' gadgets for window obj into gads[6] (the vertical prop,
+ * its up and down button, the horizontal prop, its left and right
+ * button), only where their images were made. In the title gadget
+ * module; without it a window has no border scrollers. */
+#define ZUNE_BS_RIGHT 1
+#define ZUNE_BS_BOTTOM 2
+void zune_window_scrollers(Object *obj, struct MUI_RenderInfo *mri,
+    Object **gads, ULONG which);
 /* The hover background (MUICFG_Background_Hover, "" by default: nothing
  * of this runs): zune_window_hover with the pointer at x,y in window
  * win, a button under it shows the hover background instead of its own
