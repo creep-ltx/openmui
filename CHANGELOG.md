@@ -203,6 +203,13 @@ pixel as before.
   (`tests/native/syscount.h`), so a subclass that answers UserData itself
   is read the same way as there.
 
+### Changed
+
+- Extras: the eleven UP-MCC classes, UP-MCC.mcp and up-mcc.library are
+  from the UP-MCC 5.1.1 release. UP-Field hides the password in secret
+  mode; 1.0 showed it. UP-Text without MUIA_Text_SetMax is no longer 0
+  pixels wide when its text is set before the window opens (spotUP).
+
 ## 1.1b5 (2026-12-18)
 
 The first public release since 1.0: 1.1b4 was tagged but never published,
