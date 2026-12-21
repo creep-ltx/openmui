@@ -11,7 +11,7 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 ### Changed
 
 - Extras: the eleven UP-MCC classes, UP-MCC.mcp and up-mcc.library are
-  from the UP-MCC 5.1.4 release. UP-Field hides the password in secret
+  from the UP-MCC 5.1.5 release. UP-Field hides the password in secret
   mode; 1.0 showed it. UP-Text without MUIA_Text_SetMax is no longer 0
   pixels wide when its text is set before the window opens (spotUP).
   UP-MCC.mcp is version 11 now, so its "UP-MCC" page shows in OpenMUI's
@@ -19,8 +19,13 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   Cancel undoes the changes, and a theme change recolours open windows
   fully. Headings are no longer drawn stretched or narrow. The wheel
   scrolls an UP-List away from its active row. On MUI 5 a window with an
-  UP-Field that is not active gets Esc and Tab again (tested on OpenMUI
-  and on MUI 5.0-20210831, emulated).
+  UP-Field that is not active gets Esc and Tab again. Icons follow the
+  size of the font, text on blue buttons is white, centred TrueType text
+  is in the middle, and a disabled UP-Text is dimmed. A checked UP-Button
+  with the Toggle role shows its checkmark or its caption. An active
+  UP-List or UP-Field has no white line around it, and UP-Balance no
+  frame. On MUI 5, disabled classes show only their own grey look (tested
+  on OpenMUI and on MUI 5.0-20210831, emulated).
 
 ## 1.1b6 (2026-12-18, test build)
 
