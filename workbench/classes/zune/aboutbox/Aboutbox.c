@@ -494,6 +494,7 @@ IPTR Aboutbox__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         data->appInfoText = appInfoText;
         data->creditsText = creditsText;
         data->fallbackMode = MUIV_Aboutbox_LogoFallbackMode_Auto;
+        set(okButton, MUIA_CycleChain, 1);   /* SimpleButton sets none */
 
         while ((tag = NextTagItem(&tstate)) != NULL)
         {

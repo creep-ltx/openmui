@@ -338,8 +338,11 @@ def release(build_dir, output_dir, lha, full=True, strip='m68k-amigaos-strip'):
             (package / 'Tests/compatcheck').chmod(0o755)
         shutil.copyfile(ROOT / 'LICENSE', package / 'LICENSE')
         (package / 'OpenMUI.readme').write_text(readme, encoding='ascii')
-        for name in ('ReadMe.info', 'Install.info'):
-            shutil.copyfile(ROOT / 'dist' / name, package / name)
+        shutil.copyfile(ROOT / 'dist/ReadMe.info', package / 'ReadMe.info')
+        (package / 'Install.info').write_bytes(make_icon(
+            ROOT / 'dist/Install.info', WBPROJECT, default_tool='installer',
+            tool_types=('MINUSER=Average', 'LANGUAGE=english', 'APPNAME=OpenMUI',
+                        'LOGFILE=RAM:Install-OpenMUI.log'), stack=10000))
         for name in ('ReadMe', 'Compatibility'):
             (package / name).write_text(substitute(
                 (ROOT / 'dist' / name).read_text(encoding='ascii'),
@@ -374,7 +377,11 @@ def release(build_dir, output_dir, lha, full=True, strip='m68k-amigaos-strip'):
             shutil.copytree(ROOT / 'tests', source / 'tests', ignore=ignore)
             shutil.copytree(ROOT / 'dist', source / 'dist', ignore=ignore)
             shutil.copytree(ROOT / '.github', source / '.github')
-            for name in ['GNUmakefile', 'LICENSE', 'LICENSE.Author', 'LICENSE.GPL',
+            # docs: the build reads docs/*.md (components.docs()); the charts stay out
+            shutil.copytree(ROOT / 'docs', source / 'docs',
+                            ignore=shutil.ignore_patterns('*.png', '__pycache__'))
+            for name in ['GNUmakefile', 'VERSION', 'README.md', 'CHANGELOG.md',
+                         'LICENSE', 'LICENSE.Author', 'LICENSE.GPL',
                          'LICENSE.LGPL', 'LEGAL', 'ACKNOWLEDGEMENTS',
                          '.gitmodules', 'OpenMUI.readme', 'OpenMUI-Extras.readme']:
                 shutil.copyfile(ROOT / name, source / name)

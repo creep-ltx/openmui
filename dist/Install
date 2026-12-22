@@ -603,7 +603,7 @@
 (complete 10)
 
 (set #catalogs (askbool
-    (prompt "Install the translations (catalogs for 28 languages) to "
+    (prompt "Install the translations (catalogs for 22 languages) to "
         (tackon #localedir "Catalogs") "?")
     (help "Without them OpenMUI and its classes speak English. They can be "
         "removed again with Uninstall like every other file.")

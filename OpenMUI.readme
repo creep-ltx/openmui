@@ -22,13 +22,13 @@ Contents
 --------
 - muimaster.library [VERSION]. The file keeps MUI's name and version
   numbers because programs depend on them.
-- About 45 rarely used classes and library parts as separate files in
+- About 60 rarely used classes and library parts as separate files in
   LIBS:OpenMUI, loaded the first time a program needs one.
 - OpenMUI preferences (SYS:Prefs/OpenMUI), with an import of MUI 3.8
   settings.
 - [PLUGINS] bundled MUI classes with their preference pages: NList,
   NListtree, TextEditor, BetterString, TheBar, Busy, Listtree and others.
-- Swedish catalogs, an SDK with examples, the user guide, developer guide,
+- Catalogs for 22 languages, an SDK with examples, the user guide, developer guide,
   programmer reference and changelog (Docs/OpenMUI), and the full source.
 
 Which MUI a program gets
@@ -128,6 +128,6 @@ OpenMUI Extras
 Spot's UP-MCC 5.1.6 (flat-look classes, up-mcc.library, the Inter font and
 its themes) and the Up Rough Dark and Light themes (and their Lowres
 variants: topaz 8, tighter spacing, for 640x256 screens) for the preferences
-program are in their own archive with their own installer, OpenMUI-Extras
-(util/libs). Release 1.0 installed UP-MCC itself; updating from it
+program are in their own archive with their own installer, OpenMUI-Extras,
+released beside this one. Release 1.0 installed UP-MCC itself; updating from it
 removes UP-MCC, and OpenMUI Extras brings it back.

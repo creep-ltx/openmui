@@ -6,7 +6,30 @@ real Amiga. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz, OS 3.1, 4 MB fast RAM.
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.1b7 (not released yet)
+## 1.1 (2026-12-22)
+
+1.1b6 with the fixes of a last review and UP-MCC 5.1.6 in OpenMUI Extras.
+For everything new since 1.0, read 1.1b1 to 1.1b6 below.
+
+### Fixed
+
+- Numeric, Slider: a set that gives a Value and then a Min or Max that
+  moves it again (`MUIA_Numeric_Value, 50, MUIA_Numeric_Max, 40`) now
+  notifies the moved value too: 50, then 40; it notified only 50, while
+  `get` said 40. MUI 3.8 sends both, 40 first (emulated, OS 3.1).
+- muiscreen.library: `MUIS_ClosePubScreen` with a name longer than its
+  screens' names can be (31 characters) returns FALSE. It closed the
+  screen whose name was the same in its first 31 characters.
+- The Test, Revert, Save, Use and Cancel buttons of the PrefsWindow class
+  and the Ok button of Aboutbox are in the Tab chain again (they lost it
+  when the buttons of `MUI_MakeObject` stopped being in it, as on MUI 3.8).
+- The archive's `Source.tar.gz` builds: it has `VERSION`, `README.md`,
+  `CHANGELOG.md` and `docs/` now, which the build reads.
+- The installer's icon says OpenMUI (it named its log `Install-Zune68.log`),
+  and the installer says 22 languages, the number of catalogs it has.
+- The readmes: the Up Rough themes are installed over older copies (kept
+  in the backup), not only where there is none, and removing OpenMUI's
+  settings removes them too; OpenMUISwitch goes to SYS:OpenMUI/Data.
 
 ### Changed
 

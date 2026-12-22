@@ -825,9 +825,14 @@ static BOOL L_ClosePubScreen(REG(a0, STRPTR name))
 {
     char pname[sizeof(PROC_PREFIX) + PSD_MAXLEN_NAME];
     struct Task *t;
+    int n = 0;
 
     if (!name)
         return FALSE;
+    /* a longer name is cut by proc_name and would find another screen */
+    while (name[n])
+        if (++n >= PSD_MAXLEN_NAME)
+            return FALSE;
     proc_name(pname, name);
     ObtainSemaphore(&Base->screens);
     Forbid();

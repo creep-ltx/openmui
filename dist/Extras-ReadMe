@@ -17,7 +17,8 @@ Where the files go
   Libs/up-mcc.library       -> LIBS: (unless yours is the same or newer)
   Fonts/Inter-Regular.ttf   -> FONTS: (unless you have one)
   Themes/UP-MCC/#?.theme    -> ENVARC:UP-MCC and ENV:UP-MCC (unless there)
-  Themes/OpenMUI/#?.prefs   -> ENVARC:OpenMUI/Themes (unless there)
+  Themes/OpenMUI/#?.prefs   -> ENVARC:OpenMUI/Themes (over older copies,
+                               which go to the backup)
   Docs, SDK                 -> not installed: UP-MCC's documents,
                                licences and headers, to read or copy
 
@@ -25,7 +26,8 @@ Every file the installer replaces is kept in SYS:OpenMUI/Extras/Data/
 Backup; every file it installs is recorded in SYS:OpenMUI/Extras/Data/
 Manifest. Running Install again offers "Install this version over it"
 and "Remove OpenMUI Extras". OpenMUI's own updates, "Use real MUI" and
-Uninstall leave these files alone.
+Uninstall leave these files alone, except the Up Rough themes when you
+let Uninstall remove OpenMUI's settings (they are in ENVARC:OpenMUI).
 
 Release 1.0 of OpenMUI installed UP-MCC itself, in its own record:
 with it installed, the installer asks you to install the new OpenMUI first.

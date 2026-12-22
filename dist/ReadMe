@@ -53,7 +53,8 @@ S:User-Startup are not changed.
                             into a real MUI's own MUI:Libs/mui
   Prefs/OpenMUI          -> SYS:Prefs/OpenMUI
   Locale/Catalogs/*      -> LOCALE:Catalogs/<language>/ (optional)
-  Tools/OpenMUISwitch and the icons -> SYS:OpenMUI
+  Tools/OpenMUISwitch    -> SYS:OpenMUI/Data
+  the icons              -> SYS:OpenMUI
 
 Every file the installer replaces is kept in SYS:OpenMUI/Data/Backup;
 every file it installs is recorded in SYS:OpenMUI/Data/Manifest.

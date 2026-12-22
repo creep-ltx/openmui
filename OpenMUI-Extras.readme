@@ -25,11 +25,12 @@ Released with [STAGE] ([RELEASE]).
 Installing
 ----------
 Double-click Install. Classes are installed only when no same or newer
-version is in a LIBS:MUI drawer, the font and themes only where you have
-no file of that name. Every file it installs or replaces is written down
+version is in a LIBS:MUI drawer, the font and UP-MCC's themes only where
+you have no file of that name, the Up Rough themes over older copies. Every file it installs or replaces is written down
 in SYS:OpenMUI/Extras/Data (replaced files kept in its Backup); running
 Install again offers to update or to remove OpenMUI Extras. Updating or
-removing OpenMUI leaves OpenMUI Extras alone.
+removing OpenMUI leaves OpenMUI Extras alone (removing OpenMUI's
+settings too removes the Up Rough themes, which are kept with them).
 
 The 1.0 release of OpenMUI installed UP-MCC itself: install the new
 OpenMUI first (its update takes UP-MCC away and says so), then OpenMUI
