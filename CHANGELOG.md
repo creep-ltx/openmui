@@ -34,6 +34,9 @@ For everything new since 1.0, read 1.1b1 to 1.1b6 below.
   symbols `_OpenMUILibrary` and `_OpenMUICatalog` have the name in them):
   on a system with MUI 5, "Use real MUI" said there was no real MUI. It now
   looks for "OpenMUI" as a word of its own.
+- Uninstall from a Shell said "Kept SYS:OpenMUI: other files are in it."
+  just before it removed that drawer (its record says SYS:, the drawer it
+  runs from Workbench:); drawers are now compared by their full names.
 
 - Numeric, Slider: a set that gives a Value and then a Min or Max that
   moves it again (`MUIA_Numeric_Value, 50, MUIA_Numeric_Max, 40`) now

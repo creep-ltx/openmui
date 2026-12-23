@@ -885,6 +885,25 @@ static BOOL changed_since(struct Ent *e, const char *path)
 
 static int do_uninstall(BOOL settings, BOOL askfirst, BOOL nested);
 
+/* Is path the home drawer or in it? The record says SYS:OpenMUI, home
+ * may be Workbench:OpenMUI (the drawer we were started from): compared by
+ * the full names of their locks. The home drawer itself is removed at the
+ * end (or by the script afterwards), so it is not reported as kept. */
+static BOOL in_home(const char *path)
+{
+    char full[PATHLEN];
+    BPTR lock = Lock((STRPTR)path, ACCESS_READ);
+    const char *p = path;
+
+    if (lock)
+    {
+        if (NameFromLock(lock, (STRPTR)full, PATHLEN))
+            p = full;
+        UnLock(lock);
+    }
+    return !Strnicmp(p, home, strlen(home));
+}
+
 /* OpenMUI's optional parts (UP-MCC and the Up Rough themes, chosen in the
  * installer) keep a record of their own in <home>/Extras, so that "Use
  * real MUI" leaves them (UP-MCC works with a real MUI too); Uninstall
@@ -978,7 +997,7 @@ static int do_uninstall(BOOL settings, BOOL askfirst, BOOL nested)
     for (i = nents - 1; i >= 0; i--)
         if (ents[i].kind == E_DIR && !DeleteFile((STRPTR)ents[i].path)
             && IoErr() == ERROR_DIRECTORY_NOT_EMPTY
-            && Strnicmp(ents[i].path, home, strlen(home)))
+            && !in_home(ents[i].path))
             say1(MSG_KEPT_DRAWER, ents[i].path);
     if (nested)
     {
