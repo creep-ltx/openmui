@@ -721,15 +721,16 @@ static LONG List_PlainLen(CONST_STRPTR pre, CONST_STRPTR s)
     return n;
 }
 
-/* A plain cell's width as zune_text_get_bounds() measures it, when the
- * list's RastPort already has the list's font in the plain style (no
- * copy of it needed): -1 otherwise */
-static LONG List_PlainWidth(Object *obj, CONST_STRPTR pre, CONST_STRPTR s)
+/* A plain cell's width as zune_text_get_bounds() measures it, on RP
+ * (CalcWidths') or else the list's RastPort when that already has the
+ * list's font in the plain style (no copy of it needed): -1 otherwise */
+static LONG List_PlainWidth(Object *obj, struct RastPort *rp,
+    CONST_STRPTR pre, CONST_STRPTR s)
 {
-    struct RastPort *rp;
     LONG len = List_PlainLen(pre, s);
 
-    if (len < 0 || !muiRenderInfo(obj) || !(rp = muiRenderInfo(obj)->mri_RastPort)
+    if (len < 0 || !muiRenderInfo(obj)
+        || (!rp && !(rp = muiRenderInfo(obj)->mri_RastPort))
         || rp->Font != _font(obj) || rp->AlgoStyle)
         return -1;
     return TextLength(rp, s, len);
@@ -764,7 +765,8 @@ static __attribute__((noinline)) LONG List_TextSize(Object *obj,
  to it. pos might be ENTRY_TITLE. Returns 0 if pos entry needs to
  be redrawn after this operation, 1 if all entries need to be redrawn.
 **************************************************************************/
-static int CalcDimsOfEntry(struct IClass *cl, Object *obj, int pos)
+static int CalcDimsOfEntry(struct IClass *cl, Object *obj, int pos,
+    struct RastPort *rp)
 {
     struct MUI_ListData *data = INST_DATA(cl, obj);
     struct ListEntry *entry;
@@ -792,7 +794,7 @@ static int CalcDimsOfEntry(struct IClass *cl, Object *obj, int pos)
         /* this runs for every column of every inserted entry: a plain
          * string is measured at once */
         LONG width, th;
-        if ((width = List_PlainWidth(obj, data->preparses[j],
+        if ((width = List_PlainWidth(obj, rp, data->preparses[j],
             data->strings[j])) >= 0)
             th = _font(obj)->tf_YSize;
         else if ((th = List_TextSize(obj, data->preparses[j],
@@ -839,9 +841,20 @@ static void CalcWidths(struct IClass *cl, Object *obj)
 {
     int i, j;
     struct MUI_ListData *data = INST_DATA(cl, obj);
+    struct RastPort *rp = NULL;
 
     if (!(_flags(obj) & MADF_SETUP))
         return;
+
+    /* Before the window opens there is no RastPort, and each cell was
+     * measured on one made for it alone: one for the whole loop, not on
+     * the stack (the program's display hook runs below) */
+    if (data->entries_num > 4 && !_rp(obj)
+        && (rp = AllocVec(sizeof(*rp), MEMF_ANY)))
+    {
+        zune_init_rastport(rp);
+        SetFont(rp, _font(obj));
+    }
 
     for (j = 0; j < data->columns; j++)
         data->ci[j].entries_width = 0;
@@ -852,9 +865,10 @@ static void CalcWidths(struct IClass *cl, Object *obj)
 
     for (i = (data->title ? ENTRY_TITLE : 0); i < data->entries_num; i++)
     {
-        CalcDimsOfEntry(cl, obj, i);
+        CalcDimsOfEntry(cl, obj, i, rp);
         data->entries_totalheight += data->entries[i].height;
     }
+    FreeVec(rp);
 
     for (j = 0; j < data->columns; j++)
         if (!data->ci[j].hidden)
@@ -3082,7 +3096,7 @@ IPTR List__MUIM_Redraw(struct IClass *cl, Object *obj,
             data->entries[pos].flags |= ENTRY_RENDER;
             if (!(data->flags & LIST_QUIET))
             {
-                if (CalcDimsOfEntry(cl, obj, pos))
+                if (CalcDimsOfEntry(cl, obj, pos, NULL))
                     data->update = UPDATEMODE_ALL;
                 else
                 {
@@ -3094,7 +3108,7 @@ IPTR List__MUIM_Redraw(struct IClass *cl, Object *obj,
             }
             else
             {
-                if (CalcDimsOfEntry(cl, obj, pos))
+                if (CalcDimsOfEntry(cl, obj, pos, NULL))
                     data->update = UPDATEMODE_ALL;
                 else if (!(data->update & UPDATEMODE_ALL))
                     data->update = UPDATEMODE_NEEDED;
@@ -3582,7 +3596,7 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
             /* We have to calculate the width and height of the newly
              * inserted entry. This has to be done after inserting the
              * element into the list */
-            if (CalcDimsOfEntry(cl, obj, pos))
+            if (CalcDimsOfEntry(cl, obj, pos, NULL))
                 adjusted = TRUE;
         }
 

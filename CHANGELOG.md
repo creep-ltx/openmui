@@ -6,6 +6,15 @@ real Amiga. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz, OS 3.1, 4 MB fast RAM.
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2 (in development)
+
+### Faster
+
+- A window with a filled list opens faster the first time: the rows' widths
+  were measured on a drawing area made anew for each row, now on one for all.
+  With 200 rows on an A1200: 520 -> 464 ms (MUI 3.8: 542). Later opens are as
+  before.
+
 ## 1.1 (2026-12-23)
 
 1.1b6 with the fixes of a last review, UP-MCC 5.1.6, and one archive again.
