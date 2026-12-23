@@ -16,7 +16,7 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   before.
 - Big list inserts: a row that cannot be the widest is no longer measured
   (fixed-width fonts), and each text is read with one compare per character.
-  1,000 rows on an A1200: 250 -> 219 ms (MUI 3.8: 6,647).
+  1,000 rows on an A1200: 250 -> 210 ms (MUI 3.8: 6,647).
 
 ## 1.1 (2026-12-23)
 

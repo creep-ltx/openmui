@@ -741,9 +741,15 @@ static LONG List_PlainWidth(Object *obj, struct RastPort *rp,
         || (font = rp->Font) != _font(obj) || rp->AlgoStyle)
         return -1;
     if (!(font->tf_Flags & FPF_PROPORTIONAL) && !font->tf_CharSpace
-        && !font->tf_CharKern && !rp->TxSpacing
-        && (LONG)(WORD)len * (WORD)font->tf_XSize <= have)
-        return 0;
+        && !font->tf_CharKern && !rp->TxSpacing)
+    {
+        LONG width = len;   /* at most 32767 */
+
+        /* GCC calls __mulsi3 here, whatever the casts */
+        __asm__("muls.w %1,%0" : "+d" (width) : "dm" (font->tf_XSize) : "cc");
+        if (width <= have)
+            return 0;
+    }
     return TextLength(rp, s, len);
 }
 
