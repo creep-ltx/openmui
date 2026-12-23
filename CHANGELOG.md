@@ -12,8 +12,11 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 - A window with a filled list opens faster the first time: the rows' widths
   were measured on a drawing area made anew for each row, now on one for all.
-  With 200 rows on an A1200: 520 -> 464 ms (MUI 3.8: 542). Later opens are as
+  With 200 rows on an A1200: 520 -> 460 ms (MUI 3.8: 542). Later opens are as
   before.
+- Big list inserts: a row that cannot be the widest is no longer measured
+  (fixed-width fonts), and each text is read with one compare per character.
+  1,000 rows on an A1200: 250 -> 219 ms (MUI 3.8: 6,647).
 
 ## 1.1 (2026-12-23)
 

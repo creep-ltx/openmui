@@ -711,28 +711,39 @@ static void DisplayEntry(struct IClass *cl, Object *obj, int entry_pos)
  * (zune_text_init_plain): its length, -1 for any other */
 static LONG List_PlainLen(CONST_STRPTR pre, CONST_STRPTR s)
 {
+    const UBYTE *p = (const UBYTE *)s;
+    UBYTE c;
     LONG n;
 
     if ((pre && *pre) || !s || !*s)
         return -1;
-    for (n = 0; s[n]; n++)
-        if (s[n] == '\33' || s[n] == '\n' || s[n] == '\t' || n == 32767)
+    /* one compare for an ordinary character: every inserted row is read */
+    while ((c = *p++))
+        if (c <= '\33' && (c == '\33' || c == '\n' || c == '\t'))
             return -1;
-    return n;
+    n = p - 1 - (const UBYTE *)s;
+    return n > 32767 ? -1 : n;
 }
 
 /* A plain cell's width as zune_text_get_bounds() measures it, on RP
  * (CalcWidths') or else the list's RastPort when that already has the
- * list's font in the plain style (no copy of it needed): -1 otherwise */
+ * list's font in the plain style (no copy of it needed): -1 otherwise.
+ * 0 for a cell that is not wider than HAVE, which a fixed-width font
+ * tells without TextLength (a quarter of a big insert's time) */
 static LONG List_PlainWidth(Object *obj, struct RastPort *rp,
-    CONST_STRPTR pre, CONST_STRPTR s)
+    CONST_STRPTR pre, CONST_STRPTR s, LONG have)
 {
+    struct TextFont *font;
     LONG len = List_PlainLen(pre, s);
 
     if (len < 0 || !muiRenderInfo(obj)
         || (!rp && !(rp = muiRenderInfo(obj)->mri_RastPort))
-        || rp->Font != _font(obj) || rp->AlgoStyle)
+        || (font = rp->Font) != _font(obj) || rp->AlgoStyle)
         return -1;
+    if (!(font->tf_Flags & FPF_PROPORTIONAL) && !font->tf_CharSpace
+        && !font->tf_CharKern && !rp->TxSpacing
+        && (LONG)(WORD)len * (WORD)font->tf_XSize <= have)
+        return 0;
     return TextLength(rp, s, len);
 }
 
@@ -795,7 +806,8 @@ static int CalcDimsOfEntry(struct IClass *cl, Object *obj, int pos,
          * string is measured at once */
         LONG width, th;
         if ((width = List_PlainWidth(obj, rp, data->preparses[j],
-            data->strings[j])) >= 0)
+            data->strings[j], pos == ENTRY_TITLE ? 0
+            : data->ci[j].entries_width)) >= 0)
             th = _font(obj)->tf_YSize;
         else if ((th = List_TextSize(obj, data->preparses[j],
             data->strings[j], &width)) < 0)
