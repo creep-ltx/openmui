@@ -376,6 +376,27 @@
     )
 )
 
+; The rows #t takes on a message page: each line, and one more for every
+; 50 characters of it (the page wraps at about 52)
+(procedure P_Rows #t
+    (set #rows 0)
+    (set #rp 0)
+    (set #rlen (strlen #t))
+    (while (< #rp #rlen)
+        (
+            (set #rs #rp)
+            (while (and (< #rp #rlen) (<> (substr #t #rp 1) "\n"))
+                (set #rp (+ #rp 1))
+            )
+            (set #rows (+ #rows 1))
+            (if (> (- #rp #rs) 50)
+                (set #rows (+ #rows (/ (- (- #rp #rs) 1) 50))))
+            (set #rp (+ #rp 1))
+        )
+    )
+    #rows
+)
+
 ; The details on pages of 8 lines at most, one message each
 (procedure P_Pages
     (set #np (/ (+ #nlines 7) 8))
@@ -454,9 +475,8 @@
                 (if (= #major 19) (set #muiname "MUI 3"))
                 (if (= #major 20) (set #muiname "MUI 4"))
                 (if (>= #major 21) (set #muiname "MUI 5"))
-                (set #found (cat #found #muiname " (muimaster.library "
-                    (P_Version #muiver) ") in " #muidir
-                    (if (<> #muiassign "") " (MUI:)" "") ".\n"))
+                (set #found (cat #found #muiname " " (P_Version #muiver)
+                    " in " #muidir (if (<> #muiassign "") " (MUI:)" "") ".\n"))
             )
             (set #found (cat #found "A MUI drawer " #muidir
                 " without Libs/muimaster.library.\n"))
@@ -537,14 +557,22 @@
 )
 (if (= #found "") (set #found "No MUI was found.\n"))
 
-(message "On this Amiga:\n\n" #found "\n"
+(set #tail
     (if #realmui
-        (cat "Your MUI stays as it is (its files and S:User-Startup "
-             "lines too). OpenMUI goes to " #libsdir ", searched first; "
-             "\"Use real MUI\" in " #home " switches back.")
+        (cat "Your MUI and its startup lines stay as they are. OpenMUI "
+             "goes to " #libsdir ", searched first; \"Use real MUI\" "
+             "switches back.")
         (cat "OpenMUI goes to " #libsdir ". Nothing is added to S:Startup-"
-             "Sequence or S:User-Startup."))
-    (all)
+             "Sequence or S:User-Startup.")))
+; A page holds 13 rows above the buttons: the heading and a blank row, the
+; list, a blank row and the 3 rows of #tail. A longer list gets a page of
+; its own, so that no text is hidden behind the buttons.
+(if (> (P_Rows #found) 7)
+    (
+        (message "On this Amiga:\n\n" #found (all))
+        (message #tail (all))
+    )
+    (message "On this Amiga:\n\n" #found "\n" #tail (all))
 )
 
 ; ---- installed already: update or remove ----
