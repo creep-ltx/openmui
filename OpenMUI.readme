@@ -4,6 +4,7 @@ Type:         util/libs
 Version:      [RELEASE] - [STAGE]
 Architecture: m68k-amigaos >= 3.1
 Requires:     AmigaOS 3.1+, 68000+, Installer 43+
+Homepage:     https://github.com/creep-ltx/openmui
 
 OpenMUI is a free, open-source replacement for MUI on AmigaOS 3.x. It
 provides muimaster.library, the built-in classes and a preferences
@@ -17,6 +18,8 @@ studied black-box only: its behaviour was measured and its public
 documentation read; its code was never read or copied.
 
 Version [STAGE] ([RELEASE]).
+Home page, source, releases and problem reports:
+https://github.com/creep-ltx/openmui
 
 Contents
 --------
@@ -28,14 +31,14 @@ Contents
   settings.
 - [PLUGINS] bundled MUI classes with their preference pages: NList,
   NListtree, TextEditor, BetterString, TheBar, Busy, Listtree and others.
-- Catalogs for 22 languages, an SDK with examples, the user guide, developer guide,
-  programmer reference and changelog (Docs/OpenMUI), and the full source.
-- Options of the same installer (all chosen unless you untick them):
-  the bundled MUI classes; the translations; Spot's UP-MCC 5.1.6 (eleven flat-look MUI classes,
-  UP-MCC.mcp, up-mcc.library, the Inter font and UP-MCC's Dark and Light
-  themes; it also works with a real MUI); the Up Rough Dark and Light
-  themes (and Lowres variants for 640x256 screens) for the preferences
-  program's Theme cycle. Their files are in the Extras drawer.
+- Catalogs for 22 languages, an SDK with examples, the user guide,
+  developer guide, programmer reference and changelog (Docs/OpenMUI), and
+  the full source.
+- Spot's UP-MCC 5.1.6: eleven flat-look MUI classes, UP-MCC.mcp,
+  up-mcc.library, the Inter font and UP-MCC's Dark and Light themes. It
+  also works with a real MUI.
+- The Up Rough Dark and Light themes (and Lowres variants for 640x256
+  screens) for the Theme cycle of OpenMUI's preferences.
 
 Which MUI a program gets
 ------------------------
@@ -59,7 +62,11 @@ from Aminet). The installer:
   SYS:OpenMUI/Data;
 - installs a bundled class only if you have no same or newer version;
 - keeps OpenMUI's settings (ENVARC:OpenMUI) on an update and does not
-  touch MUI's (ENVARC:MUI).
+  touch MUI's (ENVARC:MUI);
+- asks one question with four options, all ticked: the bundled MUI
+  classes, the translations, UP-MCC and the Up Rough themes. Untick what
+  you do not want (without the bundled classes only Rawimage.mcc, which
+  the preferences use, goes in). Novice level installs all four.
 Novice, Intermediate and Expert levels and pretend mode work.
 
 Drawers: LIBS:OpenMUI (classes), ENVARC:OpenMUI and ENV:OpenMUI
@@ -69,9 +76,12 @@ Switching and removing
 ----------------------
 SYS:OpenMUI has "Use real MUI" and "Use OpenMUI" (when a real MUI was
 found) and "Uninstall". "Use real MUI" puts OpenMUI's files aside and your
-own back; after a reboot programs get your MUI. "Uninstall" deletes
-OpenMUI's files and restores every file of yours it replaced. From a
-Shell: SYS:OpenMUI/Data/OpenMUISwitch MUI|OPENMUI|UNINSTALL|STATUS.
+own back; after a reboot programs get your MUI. UP-MCC and the themes
+stay, since they work with a real MUI too. "Uninstall" deletes everything
+the installer put on the system (UP-MCC and the themes too) and restores
+every file of yours it replaced. Running Install again offers to update
+or to remove OpenMUI. From a Shell:
+SYS:OpenMUI/Data/OpenMUISwitch MUI|OPENMUI|UNINSTALL|STATUS.
 
 Performance
 -----------
