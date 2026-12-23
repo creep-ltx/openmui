@@ -30,6 +30,12 @@ Contents
   NListtree, TextEditor, BetterString, TheBar, Busy, Listtree and others.
 - Catalogs for 22 languages, an SDK with examples, the user guide, developer guide,
   programmer reference and changelog (Docs/OpenMUI), and the full source.
+- Options of the same installer (all chosen unless you untick them):
+  the translations; Spot's UP-MCC 5.1.6 (eleven flat-look MUI classes,
+  UP-MCC.mcp, up-mcc.library, the Inter font and UP-MCC's Dark and Light
+  themes; it also works with a real MUI); the Up Rough Dark and Light
+  themes (and Lowres variants for 640x256 screens) for the preferences
+  program's Theme cycle. Their files are in the Extras drawer.
 
 Which MUI a program gets
 ------------------------
@@ -123,11 +129,10 @@ AROS:    https://github.com/aros-development-team/AROS
 The core is under the AROS Public License (LICENSE). The bundled classes
 keep their own licences and copyright notices, included with the source.
 
-OpenMUI Extras
---------------
-Spot's UP-MCC 5.1.6 (flat-look classes, up-mcc.library, the Inter font and
-its themes) and the Up Rough Dark and Light themes (and their Lowres
-variants: topaz 8, tighter spacing, for 640x256 screens) for the preferences
-program are in their own archive with their own installer, OpenMUI-Extras,
-released beside this one. Release 1.0 installed UP-MCC itself; updating from it
-removes UP-MCC, and OpenMUI Extras brings it back.
+UP-MCC: MIT (Extras/Docs/UP-MCC/LICENSE), https://github.com/spotUP/up-mcc;
+its Lucide icons ISC, the Inter font SIL Open Font License 1.1. The Up
+Rough themes: MIT, by Spot.
+
+Earlier test builds came as two archives, OpenMUI and OpenMUI Extras.
+This one installer replaces both: an installed OpenMUI Extras is removed
+first, like an earlier OpenMUI.

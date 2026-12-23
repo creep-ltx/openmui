@@ -6,12 +6,33 @@ real Amiga. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz, OS 3.1, 4 MB fast RAM.
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.1 (2026-12-22)
+## 1.1 (2026-12-23)
 
-1.1b6 with the fixes of a last review and UP-MCC 5.1.6 in OpenMUI Extras.
+1.1b6 with the fixes of a last review, UP-MCC 5.1.6, and one archive again.
 For everything new since 1.0, read 1.1b1 to 1.1b6 below.
 
+### One archive, with options
+
+- OpenMUI comes as one archive again: OpenMUI Extras (UP-MCC and the Up
+  Rough themes, its own archive since 03.12.2026) is in its Extras drawer,
+  and the one installer offers it. One question after the look at the
+  system: translations, UP-MCC classes, Up Rough themes; all chosen unless
+  ticked off (Novice takes them all). UP-MCC and the themes keep their own
+  record, SYS:OpenMUI/Extras/Data, as OpenMUI Extras did: "Use real MUI"
+  leaves them in place (UP-MCC works with a real MUI), and Uninstall
+  (OpenMUISwitch 1.5) now removes them with OpenMUI. An installed OpenMUI
+  Extras is removed first, like an earlier OpenMUI. Tested on FS-UAE: OS
+  3.2 + MUI 5 with Installer 47.19 (all options; without UP-MCC; an update
+  over 1.1 and OpenMUI Extras of 2026-12-22) and OS 3.1 + MUI 3.8 with
+  Installer 43.3; "Use real MUI", a reboot and UP-MCC's classes made on
+  MUI 3.8; Uninstall leaves the system as before, file for file.
+
 ### Fixed
+
+- OpenMUISwitch took MUI 5's own muimaster.library for OpenMUI's (its
+  symbols `_OpenMUILibrary` and `_OpenMUICatalog` have the name in them):
+  on a system with MUI 5, "Use real MUI" said there was no real MUI. It now
+  looks for "OpenMUI" as a word of its own.
 
 - Numeric, Slider: a set that gives a Value and then a Min or Max that
   moves it again (`MUIA_Numeric_Value, 50, MUIA_Numeric_Max, 40`) now

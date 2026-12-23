@@ -52,12 +52,29 @@ S:User-Startup are not changed.
   Libs/MUI/*             -> LIBS:MUI/ of the first LIBS: drawer, never
                             into a real MUI's own MUI:Libs/mui
   Prefs/OpenMUI          -> SYS:Prefs/OpenMUI
-  Locale/Catalogs/*      -> LOCALE:Catalogs/<language>/ (optional)
+  Locale/Catalogs/*      -> LOCALE:Catalogs/<language>/ (option)
   Tools/OpenMUISwitch    -> SYS:OpenMUI/Data
   the icons              -> SYS:OpenMUI
 
+Options (one question; all are chosen unless you untick them):
+  Translations           the catalogs above
+  UP-MCC classes         Extras/Libs/MUI/UP-#?.mc? -> LIBS:MUI (unless
+                         yours is the same or newer), up-mcc.library ->
+                         LIBS: (the same), Inter-Regular.ttf -> FONTS: and
+                         UP-MCC's Dark and Light themes -> ENVARC:UP-MCC
+                         (only where you have no file of that name)
+  Up Rough themes        Extras/Themes/OpenMUI/#?.prefs ->
+                         ENVARC:OpenMUI/Themes (over older copies, which
+                         go to the backup), for the Theme cycle on the
+                         System page of OpenMUI's settings; none is chosen
+Extras/Docs and Extras/SDK are UP-MCC's documents, licences and headers,
+to read or copy; they are not installed.
+
 Every file the installer replaces is kept in SYS:OpenMUI/Data/Backup;
-every file it installs is recorded in SYS:OpenMUI/Data/Manifest.
+every file it installs is recorded in SYS:OpenMUI/Data/Manifest. UP-MCC
+and the Up Rough themes have their own record, SYS:OpenMUI/Extras/Data:
+"Use real MUI" leaves them in place (UP-MCC works with a real MUI too),
+and Uninstall removes them with OpenMUI.
 
 Bundled MUI classes (NList, TextEditor, TheBar and others) are
 installed only when no same or newer version is in a LIBS:MUI drawer; an
@@ -128,5 +145,6 @@ Zune68: https://github.com/reinauer/zune68
 AROS:   https://github.com/aros-development-team/AROS
 LICENSE has the AROS Public License; the bundled classes keep their own
 licences and copyright notices, with their sources and under Docs.
-UP-MCC and the Up Rough themes are in OpenMUI Extras, an archive of its
-own with its own installer.
+UP-MCC (https://github.com/spotUP/up-mcc) is MIT (Extras/Docs/UP-MCC/
+LICENSE), its Lucide icons ISC, the Inter font SIL Open Font License 1.1;
+the Up Rough themes are MIT, by Spot.

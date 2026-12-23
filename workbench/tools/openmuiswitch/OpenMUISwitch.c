@@ -21,7 +21,9 @@
  *          put back: after a reboot programs get the real MUI.
  * OPENMUI (or ZUNE): the other way round.
  * UNINSTALL: OpenMUI's files are deleted, the user's own put back, the
- *          drawers the installer made removed when empty; with SETTINGS
+ *          drawers the installer made removed when empty (first the
+ *          optional parts' own record in <home>/Extras, when there is one:
+ *          UP-MCC and the themes, which MUI leaves in place); with SETTINGS
  *          also ENV:OpenMUI and ENVARC:OpenMUI (and an earlier edition's
  *          ENV:Zune and ENVARC:Zune).
  * MIGRATE [FILE]: for the installer, updating an earlier edition. The
@@ -94,7 +96,7 @@ static int Strnicmp(const char *a, const char *b, int n)
 
 #define Stricmp(a, b) Strnicmp((const char *)(a), (const char *)(b), 0x7fff)
 
-static const char version[] __attribute__((used)) ="$VER: OpenMUISwitch 1.4 (27.11.2026) OpenMUI " ZUNE68_EDITION_NUMBER;
+static const char version[] __attribute__((used)) ="$VER: OpenMUISwitch 1.5 (23.12.2026) OpenMUI " ZUNE68_EDITION_NUMBER;
 
 struct IntuitionBase *IntuitionBase;
 struct Library *IconBase;
@@ -317,6 +319,12 @@ static BOOL move(const char *from, const char *to)
  * editions, Zune68k lean) or "AROS native AmigaOS port" (the version
  * string of the classes built from AROS sources)? 1 yes, 0 no,
  * -1 unreadable */
+static int word_char(UBYTE c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+        || (c >= '0' && c <= '9') || c == '_';
+}
+
 static int file_is_zune(const char *path)
 {
     static const char key[] = "Zune68";
@@ -337,7 +345,10 @@ static int file_is_zune(const char *path)
         n += keep;
         for (i = 0; i + 6 <= n; i++)
             if ((buf[i] == 'Z' && !memcmp(buf + i, key, 6))
-                || (buf[i] == 'O' && i + 7 <= n && !memcmp(buf + i, "OpenMUI", 7))
+                /* a word of its own: MUI 5's library has the symbols
+                 * _OpenMUILibrary and _OpenMUICatalog */
+                || (buf[i] == 'O' && i + 8 <= n && !memcmp(buf + i, "OpenMUI", 7)
+                    && !word_char(buf[i + 7]) && (i == 0 || !word_char(buf[i - 1])))
                 || (buf[i] == 'A' && i + 24 <= n
                     && !memcmp(buf + i, "AROS native AmigaOS port", 24)))
             {
@@ -872,7 +883,33 @@ static BOOL changed_since(struct Ent *e, const char *path)
     return changed;
 }
 
-static int do_uninstall(BOOL settings, BOOL askfirst)
+static int do_uninstall(BOOL settings, BOOL askfirst, BOOL nested);
+
+/* OpenMUI's optional parts (UP-MCC and the Up Rough themes, chosen in the
+ * installer) keep a record of their own in <home>/Extras, so that "Use
+ * real MUI" leaves them (UP-MCC works with a real MUI too); Uninstall
+ * removes them with OpenMUI. Their record is read in place of ours, then
+ * ours again. */
+static int uninstall_extras(void)
+{
+    char saved[PATHLEN], p[PATHLEN];
+    int rc = 0;
+
+    join(p, home, "Extras/Data/Manifest");
+    if (!exists(p, NULL))
+        return 0;
+    strcpy(saved, home);
+    free_all();
+    join(home, saved, "Extras");
+    if (read_manifest())
+        rc = do_uninstall(FALSE, FALSE, TRUE);
+    free_all();
+    strcpy(home, saved);
+    read_manifest();
+    return rc;
+}
+
+static int do_uninstall(BOOL settings, BOOL askfirst, BOOL nested)
 {
     char p[PATHLEN], b[PATHLEN];
     int i, kept = 0, restored = 0, removed = 0;
@@ -887,6 +924,8 @@ static int do_uninstall(BOOL settings, BOOL askfirst)
         if (r == 2)
             settings = TRUE;
     }
+    if (!nested)
+        uninstall_extras();
     for (i = nents - 1; i >= 0; i--)
     {
         struct Ent *e = &ents[i];
@@ -941,6 +980,13 @@ static int do_uninstall(BOOL settings, BOOL askfirst)
             && IoErr() == ERROR_DIRECTORY_NOT_EMPTY
             && Strnicmp(ents[i].path, home, strlen(home)))
             say1(MSG_KEPT_DRAWER, ents[i].path);
+    if (nested)
+    {
+        /* its drawers went with its DIR lines; the messages are OpenMUI's */
+        if (kept)
+            say(MSG_RECORD_KEPT);
+        return kept ? 10 : 0;
+    }
     if (settings)
     {
         delete_tree("ENVARC:OpenMUI");
@@ -1310,7 +1356,7 @@ int main(void)
              || !Stricmp((STRPTR)action, (STRPTR)"OPENMUI"))
         rc = do_unpark();
     else if (!Stricmp((STRPTR)action, (STRPTR)"UNINSTALL"))
-        rc = do_uninstall(args[3] != 0, fromwb);
+        rc = do_uninstall(args[3] != 0, fromwb, FALSE);
     else
     {
         say1(MSG_UNKNOWN_ACTION, action);

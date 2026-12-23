@@ -102,32 +102,33 @@ old one then stays where it is), and takes the test build's own files out
 of `LIBS:Zune`. Anything else in `LIBS:Zune` is yours: it goes to the backup
 and comes back with *Uninstall* or *Use real MUI*.
 
-Release 1.0 also installed Spot's UP-MCC (its classes, `up-mcc.library`,
-the Inter font and its themes). These are now in OpenMUI Extras (below): an
-update from 1.0 removes them with the earlier installation and says so at
-the end. Install OpenMUI Extras afterwards to get them back.
-
 Novice level installs everything without questions. Intermediate and Expert
-ask whether to install the translations. Pretend mode changes nothing.
+ask which options to install (below). Pretend mode changes nothing.
 
-### OpenMUI Extras
+### Options
 
-What OpenMUI itself does not need comes in an archive of its own,
-`OpenMUI-Extras-<version>-<date>-amigaos3-m68k.lha`, with its own *Install*:
+One question, all options chosen unless you untick them:
 
-- Spot's [UP-MCC](https://github.com/spotUP/selecta) 1.0: eleven flat-look
-  classes and their preference page (`LIBS:MUI`), `up-mcc.library` (`LIBS:`),
-  the Inter font (`FONTS:`) and UP-MCC's Dark and Light themes
-  (`ENVARC:UP-MCC`). UP-MCC also works with a real MUI.
-- The themes *Up Rough Dark* and *Up Rough Light* (and *Lowres* variants of both for AGA/ECS screens) for the Theme cycle on the
-  System page (`ENVARC:OpenMUI/Themes`). No theme is chosen for you.
+- **Translations**: the catalogs for 22 languages (`LOCALE:Catalogs`).
+- **UP-MCC classes**: Spot's [UP-MCC](https://github.com/spotUP/up-mcc) 5.1.6,
+  eleven flat-look classes and their preference page (`LIBS:MUI`),
+  `up-mcc.library` (`LIBS:`), the Inter font (`FONTS:`) and UP-MCC's Dark and
+  Light themes (`ENVARC:UP-MCC`). Programs written for UP-MCC need them.
+- **Up Rough themes**: *Up Rough Dark* and *Up Rough Light* (and *Lowres*
+  variants of both for AGA/ECS screens) for the Theme cycle on the System page
+  (`ENVARC:OpenMUI/Themes`). No theme is chosen for you.
 
-Classes are installed with the same care as OpenMUI's bundled ones; the font
-and themes only where you have no file of that name. OpenMUI Extras keeps
-its own record in `SYS:OpenMUI/Extras/Data`, so updating or removing OpenMUI
-leaves it alone. To remove it, run its *Install* again and choose *Remove
-OpenMUI Extras*. With release 1.0 still installed, it asks you to install
-the new OpenMUI first.
+The UP-MCC classes are installed with the same care as OpenMUI's bundled
+ones; its font and themes only where you have no file of that name. UP-MCC
+and the Up Rough themes are written down in a record of their own,
+`SYS:OpenMUI/Extras/Data`: *Use real MUI* leaves them in place (UP-MCC works
+with a real MUI too), and *Uninstall* removes them with OpenMUI. Their files
+are in the archive's `Extras` drawer, with UP-MCC's documents and headers.
+
+Earlier test builds came as two archives, OpenMUI and OpenMUI Extras. An
+installed OpenMUI Extras is removed first, like an earlier OpenMUI, and the
+options you choose now take its place. Release 1.0 had UP-MCC in OpenMUI's
+own record; an update from it works the same way.
 
 ## Switching between OpenMUI and a real MUI
 

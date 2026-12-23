@@ -139,10 +139,11 @@ behaviour):
   settings.
 - **Bundled MUI classes** with their preference pages: NList, NListtree,
   TextEditor, BetterString, TheBar, Busy, Listtree and others.
-- **OpenMUI Extras**, a separate archive with its own installer: Spot's
+- **Options in the same installer**: Spot's
   [UP-MCC](https://github.com/spotUP/up-mcc) 5.1.6 (eleven flat-look classes,
   `up-mcc.library`, the Inter font, Dark and Light themes; MIT) and the Up
-  Rough Dark and Light themes for the preferences program.
+  Rough Dark and Light themes for the preferences program, beside the
+  translations; all chosen unless you untick them.
 - **Installer** that leaves a real MUI alone, keeps every file it replaces and
   provides *Use real MUI*, *Use OpenMUI* and *Uninstall* in `SYS:OpenMUI`.
 - Swedish catalogs, an SDK with examples, the programmer reference and the
@@ -207,8 +208,8 @@ plain text in `Docs/OpenMUI`.
 | **OpenMUI** | The lean edition of Zune68: rewritten classes for 68000-class machines, with MUI 3.8's look, memory use and speed as the target and MUI 3, 4 and 5 programs as the workload. |
 
 The AROS Public License applies to the core (`LICENSE`). The bundled classes
-keep their own licences and notices (`LEGAL`, `ACKNOWLEDGEMENTS`). UP-MCC, in
-OpenMUI Extras, is by spotUP (MIT; Lucide icons ISC; Inter font SIL OFL 1.1).
+keep their own licences and notices (`LEGAL`, `ACKNOWLEDGEMENTS`). UP-MCC (an
+installer option) is by spotUP (MIT; Lucide icons ISC; Inter font SIL OFL 1.1).
 
 ## Repository branches
 
