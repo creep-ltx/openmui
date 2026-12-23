@@ -16,8 +16,9 @@ For everything new since 1.0, read 1.1b1 to 1.1b6 below.
 - OpenMUI comes as one archive again: OpenMUI Extras (UP-MCC and the Up
   Rough themes, its own archive since 03.12.2026) is in its Extras drawer,
   and the one installer offers it. One question after the look at the
-  system: translations, UP-MCC classes, Up Rough themes; all chosen unless
-  ticked off (Novice takes them all). UP-MCC and the themes keep their own
+  system: bundled MUI classes (without them only Rawimage.mcc, which the
+  preferences program uses), translations, UP-MCC classes, Up Rough themes;
+  all chosen unless ticked off (Novice takes them all). UP-MCC and the themes keep their own
   record, SYS:OpenMUI/Extras/Data, as OpenMUI Extras did: "Use real MUI"
   leaves them in place (UP-MCC works with a real MUI), and Uninstall
   (OpenMUISwitch 1.5) now removes them with OpenMUI. An installed OpenMUI

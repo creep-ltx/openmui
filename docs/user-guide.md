@@ -109,6 +109,10 @@ ask which options to install (below). Pretend mode changes nothing.
 
 One question, all options chosen unless you untick them:
 
+- **Bundled MUI classes**: NList, NListtree, TextEditor, BetterString, TheBar,
+  Busy, Listtree and others, with their preference pages (`LIBS:MUI`). Many
+  MUI programs need them. Without this option only `Rawimage.mcc`, which
+  OpenMUI's preferences program uses, is installed.
 - **Translations**: the catalogs for 22 languages (`LOCALE:Catalogs`).
 - **UP-MCC classes**: Spot's [UP-MCC](https://github.com/spotUP/up-mcc) 5.1.6,
   eleven flat-look classes and their preference page (`LIBS:MUI`),

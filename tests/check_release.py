@@ -257,7 +257,7 @@ class ReleaseTests(unittest.TestCase):
         # record (SYS:OpenMUI/Extras)
         self.assertFalse(hasattr(release, 'extras_archive_name'))
         script = release.install_script([], extras=['Libs/up-mcc.library'])
-        for text in ('(askoptions', '(set #upmcc (bitand #opts 2))',
+        for text in ('(askoptions', '(set #upmcc (bitand #opts 4))',
                      '(set #xhome (tackon #home "Extras"))',
                      '(tackon #extras "Libs/up-mcc.library")',
                      '"Extras/Libs/up-mcc.library"'):

@@ -143,7 +143,7 @@ behaviour):
   [UP-MCC](https://github.com/spotUP/up-mcc) 5.1.6 (eleven flat-look classes,
   `up-mcc.library`, the Inter font, Dark and Light themes; MIT) and the Up
   Rough Dark and Light themes for the preferences program, beside the
-  translations; all chosen unless you untick them.
+  bundled classes and the translations; all chosen unless you untick them.
 - **Installer** that leaves a real MUI alone, keeps every file it replaces and
   provides *Use real MUI*, *Use OpenMUI* and *Uninstall* in `SYS:OpenMUI`.
 - Swedish catalogs, an SDK with examples, the programmer reference and the

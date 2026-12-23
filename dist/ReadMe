@@ -57,6 +57,8 @@ S:User-Startup are not changed.
   the icons              -> SYS:OpenMUI
 
 Options (one question; all are chosen unless you untick them):
+  Bundled MUI classes    Libs/MUI/* above (without it only Rawimage.mcc,
+                         which OpenMUI's settings program uses)
   Translations           the catalogs above
   UP-MCC classes         Extras/Libs/MUI/UP-#?.mc? -> LIBS:MUI (unless
                          yours is the same or newer), up-mcc.library ->
