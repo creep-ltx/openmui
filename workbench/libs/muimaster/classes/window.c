@@ -5200,7 +5200,7 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
          * and Pointers demos open scrollable on real MUI 5, 2026-11-11),
          * the code in the title gadget module. A program that gets MUI 3.8
          * has MUI 3.8's stages first; where MUI 3.8 does not open the
-         * window at all (OpenMUI 1.1 neither), it scrolls too, with the
+         * window at all (nor did OpenMUI before 1.2), it scrolls too, with the
          * fonts and spacing the stages began with. */
         if (!(data->wd_Flags & MUIWF_SCROLLWRAP)
             && (MGI_IDENTITY(muiGlobalInfo(obj)) >= ZUNE_ID_MUI4
