@@ -6,7 +6,7 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.2b5 (test build)
+## 1.2b5 (2026-12-24, test build)
 
 ### Faster
 
