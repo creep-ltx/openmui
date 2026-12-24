@@ -95,18 +95,21 @@ $(BUILD)/Libs/MUI/Listtree.mcc: $(OBJ)/listtree.o $(OBJ)/format.o
 	@mkdir -p $(@D)
 	$(CC) $(CPUFLAGS) -noixemul -nostdlib -o $@ $^ -Wl,--start-group -lmui -lgcc -lnix20 -lnix -lamiga -ldebug -Wl,--end-group
 # AROS classes whose library envelope is generated from their .conf file. Not
-# built: Graph, IconImage, LoginWindow, PrefsEditor and SystemPrefsWindow,
+# built: Graph, LoginWindow, PrefsEditor and SystemPrefsWindow,
 # AROS's own, which no MUI program uses.
 ZUNE := $(ROOT)/workbench/classes/zune
-CLASS_NAMES := Aboutbox AboutWindow Calendar Clock Flexgroup Hyperlink \
+CLASS_NAMES := Aboutbox AboutWindow Calendar Clock Flexgroup Hyperlink IconImage \
  Lamp PrefsWindow QRCode
 CLASS_BINS := $(CLASS_NAMES:%=$(BUILD)/Libs/MUI/%.mcc)
-CLASS_HEADERS := prefswindow qrcode
+CLASS_HEADERS := iconimage prefswindow qrcode
 CLASS_SUPPORT := $(OBJ)/class_support.o $(OBJ)/superattrs.o $(OBJ)/strings.o $(OBJ)/format.o
 GEN := $(OBJ)/generated
 FLEXCAT ?= flexcat
 PYTHON ?= python3
 all: $(CLASS_BINS)
+$(GEN)/include/zune/%.h: $(ZUNE)/iconimage/%.h
+	@mkdir -p $(@D)
+	cp $< $@
 $(GEN)/include/zune/%.h: $(ZUNE)/prefswindow/%.h
 	@mkdir -p $(@D)
 	cp $< $@
@@ -143,6 +146,7 @@ $(eval $(call CLASS_RULE,Calendar,calendar))
 $(eval $(call CLASS_RULE,Clock,clock))
 $(eval $(call CLASS_RULE,Flexgroup,flexgroup))
 $(eval $(call CLASS_RULE,Hyperlink,hyperlink))
+$(eval $(call CLASS_RULE,IconImage,iconimage))
 $(eval $(call CLASS_RULE,Lamp,lamp))
 $(eval $(call CLASS_RULE,PrefsWindow,prefswindow,$(GEN)/prefswindow/prefswindow_strings.h))
 $(eval $(call CLASS_RULE,QRCode,qrcode))

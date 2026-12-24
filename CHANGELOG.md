@@ -6,6 +6,13 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2b5 (test build)
+
+### Fixed
+
+- IconImage is back: AboutWindow shows the program's icon with it (an empty
+  space in 1.2b4).
+
 ## 1.2b4 (2026-12-24, test build)
 
 A review of the whole project (code, MUI 3/4/5 compatibility against real MUI
@@ -92,8 +99,8 @@ found. The library is about 400 bytes larger than 1.2b3.
 
 ### Removed
 
-- LoginWindow, PrefsEditor, SystemPrefsWindow, Graph and IconImage: classes of
-  AROS that no MUI program uses (52 KB).
+- LoginWindow, PrefsEditor, SystemPrefsWindow and Graph (and, in this build
+  only, IconImage): classes of AROS that no MUI program uses (46 KB).
 
 ## 1.2b3 (2026-12-24, test build)
 

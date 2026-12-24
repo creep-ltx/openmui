@@ -31,7 +31,7 @@ PLUGINS = {
 }
 IMAGE_CLASSES = ('Rawimage.mcc', 'Pixmap.mui', 'Listtree.mcc', 'Listtree.mcp', 'Busy.mcc', 'Busy.mcp',
                  'Calltips.mcc', 'Textinput.mcc', 'Textinputscroll.mcc', 'Aboutbox.mcc', 'AboutWindow.mcc', 'Calendar.mcc',
-                 'Clock.mcc', 'Flexgroup.mcc', 'Hyperlink.mcc',
+                 'Clock.mcc', 'Flexgroup.mcc', 'Hyperlink.mcc', 'IconImage.mcc',
                  'Lamp.mcc', 'PrefsWindow.mcc', 'QRCode.mcc')
 CLASS_FILES = (*PLUGINS.values(), *IMAGE_CLASSES)
 # The installer's options UP-MCC and the Up Rough themes (dist/Install, own
@@ -186,7 +186,7 @@ def sdk(build):
     for path in ('calltips/Calltips_mcc.h', 'aboutbox/Aboutbox_mcc.h', 'lamp/Lamp_mcc.h',
                  'hyperlink/Hyperlink_mcc.h'):
         copy(CLASSES / path, build / 'SDK/include/mui' / Path(path).name)
-    for name in ('aboutwindow', 'calendar', 'clock', 'flexgroup',
+    for name in ('aboutwindow', 'calendar', 'clock', 'flexgroup', 'iconimage',
                  'prefswindow', 'qrcode'):
         copy(CLASSES / name / (name + '.h'), build / 'SDK/include/zune' / (name + '.h'))
     copy(CLASSES / 'rawimage/MCC_Rawimage.doc', build / 'Docs/Rawimage/MCC_Rawimage.doc')
