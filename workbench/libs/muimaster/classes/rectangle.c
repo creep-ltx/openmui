@@ -305,10 +305,12 @@ IPTR Rectangle__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             Rectangle_SetTitle(data, (STRPTR) tag->ti_Data);
             break;
         case MUIA_Rectangle_HBar:
-            data->title = (data->title & ~3) | RECTANGLE_TYPE_HBAR;
+            data->title = (data->title & ~3)
+                | (tag->ti_Data ? RECTANGLE_TYPE_HBAR : 0);
             break;
         case MUIA_Rectangle_VBar:
-            data->title = (data->title & ~3) | RECTANGLE_TYPE_VBAR;
+            data->title = (data->title & ~3)
+                | (tag->ti_Data ? RECTANGLE_TYPE_VBAR : 0);
             break;
         }
     }

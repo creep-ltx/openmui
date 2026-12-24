@@ -33,16 +33,42 @@ static void ilbm_free(struct ilbm_pic *pic)
     FreeVec(pic);
 }
 
-/* what follows the FORM's ILBM, *len bytes to be freed with FreeVec; NULL
- * when the file is not a whole ILBM */
-static UBYTE *ilbm_read(CONST_STRPTR name, LONG *len)
+/* The file's date and size from its lock or handle; FALSE: unknown.
+ * Out of line: the FileInfoBlock is not on the caller's stack. */
+static __attribute__((noinline)) BOOL ilbm_stamp(BPTR lock, BPTR file,
+    LONG *stamp)
+{
+    struct FileInfoBlock *fib;
+    BOOL ok = FALSE;
+
+    if ((fib = AllocVec(sizeof(*fib), MEMF_ANY)))
+    {
+        if ((ok = file ? ExamineFH(file, fib) : Examine(lock, fib)))
+        {
+            stamp[0] = fib->fib_Date.ds_Days;
+            stamp[1] = fib->fib_Date.ds_Minute;
+            stamp[2] = fib->fib_Date.ds_Tick;
+            stamp[3] = fib->fib_Size;
+        }
+        FreeVec(fib);
+    }
+    return ok;
+}
+
+/* The file, to be freed with FreeVec, *len bytes follow its FORM's ILBM
+ * (12 bytes in); NULL when the file is not a whole ILBM. stamp: its date
+ * and size, the size 0 when the handler does not tell. */
+static UBYTE *ilbm_read(CONST_STRPTR name, LONG *len, LONG *stamp,
+    BOOL *nofile)
 {
     struct Process *me = (struct Process *)FindTask(NULL);
     UBYTE *buf = NULL;
     ULONG head[3];
+    LONG size, got = 0;
     APTR win;
     BPTR file;
 
+    stamp[3] = 0;
     if (me->pr_Task.tc_Node.ln_Type != NT_PROCESS)
         return NULL;
     /* no requester for a missing volume */
@@ -50,23 +76,78 @@ static UBYTE *ilbm_read(CONST_STRPTR name, LONG *len)
     me->pr_WindowPtr = (APTR)-1;
     if ((file = Open(name, MODE_OLDFILE)))
     {
-        if (Read(file, head, sizeof(head)) == sizeof(head)
-            && head[0] == ILBM_ID('F','O','R','M')
-            && head[2] == ILBM_ID('I','L','B','M')
-            && head[1] > 4 && head[1] <= ILBM_BYTES)
+        /* with its size known the file is one Read, else two */
+        if (ilbm_stamp(0, file, stamp))
+            size = stamp[3];
+        else
         {
-            *len = head[1] - 4;
-            if ((buf = AllocVec(*len, MEMF_ANY))
-                && Read(file, buf, *len) != *len)
+            stamp[3] = 0;
+            got = Read(file, head, sizeof(head));
+            size = got == sizeof(head) ? head[1] + 8 : 0;
+        }
+        if (size > (LONG)sizeof(head) && size <= (LONG)ILBM_BYTES + 8
+            && (buf = AllocVec(size, MEMF_ANY)))
+        {
+            const ULONG *h = (const ULONG *)buf;
+
+            if (got)
+                CopyMem(head, buf, got);
+            if (Read(file, buf + got, size - got) != size - got
+                || h[0] != ILBM_ID('F','O','R','M')
+                || h[2] != ILBM_ID('I','L','B','M')
+                || h[1] <= 4 || h[1] > ILBM_BYTES
+                || h[1] + 8 > (ULONG)size)
             {
                 FreeVec(buf);
                 buf = NULL;
             }
+            else
+                *len = h[1] - 4;
         }
         Close(file);
     }
+    else
+    {
+        LONG err = IoErr();
+
+        *nofile = err == ERROR_OBJECT_NOT_FOUND
+            || err == ERROR_DIR_NOT_FOUND
+            || err == ERROR_DEVICE_NOT_MOUNTED;
+    }
     me->pr_WindowPtr = win;
     return buf;
+}
+
+/* Is the kept picture still its file (looked at once after every
+ * settings load: a program's start), and its bitmap what scr takes?
+ * The pens were compared by the caller. */
+static __attribute__((noinline)) BOOL ilbm_kept_valid(struct ilbm_pic *pic,
+    CONST_STRPTR name, struct Screen *scr)
+{
+    struct Process *me = (struct Process *)FindTask(NULL);
+    LONG stamp[4];
+    BOOL ok = FALSE;
+    APTR win;
+    BPTR lock;
+
+    if (GetBitMapAttr(scr->RastPort.BitMap, BMA_DEPTH) != pic->depth)
+        return FALSE;
+    if (pic->loads == MUIMB(MUIMasterBase)->CfgLoads)
+        return TRUE;
+    if (me->pr_Task.tc_Node.ln_Type != NT_PROCESS)
+        return FALSE;
+    win = me->pr_WindowPtr;
+    me->pr_WindowPtr = (APTR)-1;
+    if ((lock = Lock(name, SHARED_LOCK)))
+    {
+        ok = ilbm_stamp(lock, 0, stamp) && stamp[0] == pic->stamp[0]
+            && stamp[1] == pic->stamp[1] && stamp[2] == pic->stamp[2]
+            && stamp[3] == pic->stamp[3];
+        UnLock(lock);
+    }
+    me->pr_WindowPtr = win;
+    pic->loads = MUIMB(MUIMasterBase)->CfgLoads;
+    return ok;
 }
 
 /* the BODY as one byte per pixel in chunky (cleared, a row is the plane
@@ -219,7 +300,7 @@ static BOOL ilbm_bitmap(struct ilbm_pic *pic, UBYTE *chunky, LONG mod,
 /* the brush name for a window with these pens (mri_Pens) on scr; NULL:
  * datatypes is to try it */
 static __attribute__((noinline)) struct ilbm_pic *ilbm_load(CONST_STRPTR name,
-    struct Screen *scr, const UWORD *pens)
+    struct Screen *scr, const UWORD *pens, BOOL *nofile)
 {
     const struct BitMapHeader *bmhd = NULL;
     const UBYTE *body = NULL, *s, *end;
@@ -229,10 +310,15 @@ static __attribute__((noinline)) struct ilbm_pic *ilbm_load(CONST_STRPTR name,
     BOOL ok = FALSE;
     LONG len;
 
-    if (!(buf = ilbm_read(name, &len)))
+    if (!(pic = AllocVec(sizeof(*pic), MEMF_CLEAR)))
         return NULL;
-    end = buf + len;
-    for (s = buf; end - s >= 8 && !body; s += (size + 1) & ~1UL)
+    if (!(buf = ilbm_read(name, &len, pic->stamp, nofile)))
+    {
+        FreeVec(pic);
+        return NULL;
+    }
+    end = buf + 12 + len;
+    for (s = buf + 12; end - s >= 8 && !body; s += (size + 1) & ~1UL)
     {
         ULONG id = ((const ULONG *)s)[0];
 
@@ -247,18 +333,21 @@ static __attribute__((noinline)) struct ilbm_pic *ilbm_load(CONST_STRPTR name,
     }
     if (body && bmhd)
     {
+        /* no planes: a damaged file, on which OS 3.1's datatype crashes */
+        if (!bmhd->bmh_Depth)
+            *nofile = TRUE;
         rb = ((bmhd->bmh_Width + 15UL) >> 4) << 1;
         n = rb * 8 * bmhd->bmh_Height;
         if (n && n <= ILBM_PIXELS && bmhd->bmh_Depth && bmhd->bmh_Depth <= 8
             && bmhd->bmh_Compression <= cmpByteRun1
             && bmhd->bmh_Masking != mskHasMask
             && (chunky = AllocVec(n + rb, MEMF_CLEAR))
-            && (pic = AllocVec(sizeof(*pic), MEMF_CLEAR))
             && (pic->mask = AllocVec(n >> 3, MEMF_CHIP | MEMF_CLEAR)))
         {
             pic->w = bmhd->bmh_Width;
             pic->h = bmhd->bmh_Height;
             CopyMem((APTR)pens, pic->pens, sizeof(pic->pens));
+            pic->loads = MUIMB(MUIMasterBase)->CfgLoads;
             ok = ilbm_body(body, body + len, bmhd, rb, chunky, pic->mask,
                 chunky + n)
                 && ilbm_bitmap(pic, chunky, rb * 8, scr);
@@ -285,7 +374,7 @@ static __attribute__((noinline)) struct ilbm_pic *ilbm_load(CONST_STRPTR name,
             pic->mask = NULL;
         }
     }
-    else if (pic)
+    else
     {
         ilbm_free(pic);
         pic = NULL;

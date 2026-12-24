@@ -111,8 +111,7 @@ struct RastPort;
 struct Screen;
 struct ZunePictureModule
 {
-    struct dt_node *(*load_picture)(CONST_STRPTR, struct Screen *,
-        const UWORD *);
+    struct dt_node *(*load_picture)(CONST_STRPTR, struct Screen *);
     void (*dispose_picture)(struct dt_node *);
     void (*put_on_rastport)(struct dt_node *, struct RastPort *, int, int);
     void (*put_mim_on_rastport)(struct dt_node *, struct RastPort *, int,
@@ -129,6 +128,11 @@ struct ZunePictureModule
         struct Library **, Object **, UWORD *);
     void (*boopsi_close)(struct Library *, Object *);
     void (*show_png)(Object *, struct MUI_ImageSpec_intern *);
+    /* (new entries at the end, the others as they were: a library of
+     * before an update, still in memory, may load a newer module) */
+    void (*free_kept)(void);
+    struct dt_node *(*load_brush)(CONST_STRPTR, struct Screen *,
+        const UWORD *);
 };
 
 /* PNG pictures OpenMUI decodes itself (pngdecode.c). Only Zpicture.mui

@@ -1120,6 +1120,8 @@ static __attribute__((noinline)) STRPTR AppBaseName(struct IClass *cl,
     return StrDup(portname);
 }
 
+/* The base names are read from the instances: a get would run another
+ * program's Application subclass on this task */
 static Object *find_application_by_base(struct IClass *cl, Object *obj,
     STRPTR base)
 {
@@ -1130,9 +1132,8 @@ static Object *find_application_by_base(struct IClass *cl, Object *obj,
     ObtainSemaphore(&intZuneBase->ZuneSemaphore);
     ForeachNode(&intZuneBase->Applications, tn)
     {
-        STRPTR tn_base = "";
-
-        get(tn->tn_Application, MUIA_Application_Base, &tn_base);
+        STRPTR tn_base = ((struct MUI_ApplicationData *)
+            INST_DATA(cl, tn->tn_Application))->app_Base;
 
         if (tn_base && (strcmp(base, tn_base)) == 0)
         {
@@ -1825,6 +1826,7 @@ static IPTR Application__OM_DISPOSE(struct IClass *cl, Object *obj,
             }
             CloseDevice((struct IORequest *)data->app_TimerReq);
         }
+        FreeVec(data->app_SpareTimer);
         DeleteIORequest((struct IORequest *)data->app_TimerReq);
     }
     ZuneDeleteSharedPort(data->app_TimerPort);
@@ -1951,7 +1953,9 @@ static void app_copy_winpos(struct MUI_ApplicationData *data, LONG *addr)
 {
     LONG n;
 
-    if (!addr || *addr <= (LONG)sizeof(LONG))
+    /* only at the start: every change of the settings comes here again,
+     * and the windows have moved since the file was written */
+    if (data->app_WinPos || !addr || *addr <= (LONG)sizeof(LONG))
         return;
     n = (*addr - (LONG)sizeof(LONG)) / (LONG)sizeof(struct windowpos);
     if (n > WINPOS_MAX)
@@ -2112,6 +2116,7 @@ static __attribute__((noinline)) BOOL app_get(
     switch (id)
     {
     case MUIA_Application_DoubleStart:
+        *store = 0;
         return TRUE;
 
     case MUIA_Application_WindowList:
@@ -2247,10 +2252,11 @@ static IPTR Application__MUIM_AddInputHandler(struct IClass *cl,
 
     if (msg->ihnode->ihn_Flags & MUIIHNF_TIMER)
     {
-        struct timerequest_ext *time_ext =
-            (struct timerequest_ext *)AllocVec(sizeof(struct
-                timerequest_ext), MEMF_PUBLIC);
-        if (time_ext)
+        struct timerequest_ext *time_ext = data->app_SpareTimer;
+
+        data->app_SpareTimer = NULL;
+        if (time_ext || (time_ext = (struct timerequest_ext *)
+                AllocVec(sizeof(struct timerequest_ext), MEMF_PUBLIC)))
         {
             /* Store the request inside the input handler, so that we can
              ** remove the inputhandler without problems */
@@ -2312,25 +2318,50 @@ static IPTR Application__MUIM_AddInputHandler(struct IClass *cl,
 *       removes its current node and frees it before NewInput advances.
 *
 */
+/* A timer handler's request stopped; kept for the next handler, or freed
+ * when one is kept already. Out of line: the method's frame. */
+static __attribute__((noinline)) void app_timer_remove(
+    struct MUI_ApplicationData *data, struct MUI_InputHandlerNode *ihn)
+{
+    struct timerequest_ext *time_ext =
+        (struct timerequest_ext *)ihn->ihn_Node.mln_Pred;
+
+    /* NULL: AddInputHandler had no memory, or already removed */
+    if (!time_ext)
+        return;
+    if (!CheckIO((struct IORequest *)time_ext))
+        AbortIO((struct IORequest *)time_ext);
+    WaitIO((struct IORequest *)time_ext);
+    Remove((struct Node *)&time_ext->link);
+    if (data->app_SpareTimer)
+        FreeVec(time_ext);
+    else
+        data->app_SpareTimer = time_ext;
+    ihn->ihn_Node.mln_Pred = NULL;
+}
+
+/* A walk of the signal input handlers (app_signal_handlers) */
+struct AppIHCursor
+{
+    struct AppIHCursor *previous;
+    struct MinNode *next;
+};
+
 static IPTR Application__MUIM_RemInputHandler(struct IClass *cl,
     Object *obj, struct MUIP_Application_RemInputHandler *msg)
 {
     if (msg->ihnode->ihn_Flags & MUIIHNF_TIMER)
-    {
-        struct timerequest_ext *time_ext =
-            (struct timerequest_ext *)msg->ihnode->ihn_Node.mln_Pred;
-        /* NULL: AddInputHandler had no memory, or already removed */
-        if (!time_ext)
-            return TRUE;
-        if (!CheckIO((struct IORequest *)time_ext))
-            AbortIO((struct IORequest *)time_ext);
-        WaitIO((struct IORequest *)time_ext);
-        Remove((struct Node *)&time_ext->link);
-        FreeVec(time_ext);
-        msg->ihnode->ihn_Node.mln_Pred = NULL;
-    }
+        app_timer_remove(INST_DATA(cl, obj), msg->ihnode);
     else
+    {
+        struct MUI_ApplicationData *data = INST_DATA(cl, obj);
+        struct AppIHCursor *c;
+
+        for (c = data->app_IHCursors; c; c = c->previous)
+            if (c->next == &msg->ihnode->ihn_Node)
+                c->next = c->next->mln_Succ;
         Remove((struct Node *)msg->ihnode);
+    }
 
     return TRUE;
 }
@@ -2483,6 +2514,29 @@ static void app_timers(struct MUI_ApplicationData *data)
     }
 }
 
+/* The input handlers of the signals that came. A handler may remove and
+ * free any of the nodes, its own too (RemInputHandler moves the cursors),
+ * and may call NewInput itself, which walks the list with its own cursor. */
+static __attribute__((noinline)) void app_signal_handlers(
+    struct MUI_ApplicationData *data, ULONG signal)
+{
+    struct AppIHCursor cursor;
+    struct MinNode *mn;
+
+    cursor.previous = data->app_IHCursors;
+    cursor.next = data->app_IHList.mlh_Head;
+    data->app_IHCursors = &cursor;
+    while ((mn = cursor.next)->mln_Succ)
+    {
+        struct MUI_InputHandlerNode *ihn = (struct MUI_InputHandlerNode *)mn;
+
+        cursor.next = mn->mln_Succ;
+        if (signal & ihn->ihn_Signals)
+            DoMethod(ihn->ihn_Object, ihn->ihn_Method);
+    }
+    data->app_IHCursors = cursor.previous;
+}
+
 /* The ports other than the windows' and the timer's: commodities, ARexx,
  * the settings file's notification, Workbench's AppMessages (the rarely
  * used handling of their messages is in the module) */
@@ -2534,7 +2588,6 @@ static IPTR application_input(struct IClass *cl, Object *obj,
     struct RIDNode *rid;
     ULONG retval;
     ULONG signal, signalmask;
-    struct MinNode *mn;
     struct Message *m;
 
     if (!signals) return 0;
@@ -2570,14 +2623,7 @@ static IPTR application_input(struct IClass *cl, Object *obj,
 
         app_other_ports(cl, obj, data, signal);
 
-        for (mn = data->app_IHList.mlh_Head; mn->mln_Succ; mn = mn->mln_Succ)
-        {
-            struct MUI_InputHandlerNode *ihn =
-                (struct MUI_InputHandlerNode *)mn;
-
-            if (signal & ihn->ihn_Signals)
-                DoMethod(ihn->ihn_Object, ihn->ihn_Method);
-        }
+        app_signal_handlers(data, signal);
     }
 
     /* process all pushed methods - again */
@@ -3858,7 +3904,7 @@ static IPTR Application__MUIM_LoadSave(struct IClass *cl, Object *obj,
     struct MUIP_Application_Load *message)
 {
     struct MUI_ApplicationData *data = INST_DATA(cl, obj);
-    BOOL save = message->MethodID == MUIM_Application_Save;
+    BOOL save = message->MethodID == MUIM_Application_Save, saved = FALSE;
     struct IFFHandle *iff;
     char buf[280];
     CONST_STRPTR name = message->name;
@@ -3939,8 +3985,9 @@ static IPTR Application__MUIM_LoadSave(struct IClass *cl, Object *obj,
                             sizeof(head)) == sizeof(head);
                         PopChunk(iff);
                         if (written)
-                            DoMethod(dataspace, MUIM_Dataspace_WriteIFF,
-                                iff, ID_PREF, ID_MUIO);
+                            saved = !DoMethod(dataspace,
+                                MUIM_Dataspace_WriteIFF, iff, ID_PREF,
+                                ID_MUIO);
                     }
                     PopChunk(iff);
                 }
@@ -3956,7 +4003,7 @@ static IPTR Application__MUIM_LoadSave(struct IClass *cl, Object *obj,
 
     MUI_DisposeObject(dataspace);
 
-    return 0;
+    return saved;   /* MUI: 1 when saved, 0 for Load */
 }
 
 /* MUIM_Application_Execute/Run (MUI 4): the MUI 5 SDK's demos run their

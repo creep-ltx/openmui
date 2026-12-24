@@ -524,9 +524,10 @@ static __attribute__((noinline)) BOOL string_placeholder(
     return TRUE;
 }
 
-/* The attributes OM_NEW and OM_SET take alike: a field or a flag */
+/* The attributes OM_NEW and OM_SET take alike: a field or a flag (attr as
+ * ti_alias() gives it: a Textinput name is not in the table) */
 static __attribute__((noinline)) void string_set_plain(
-    struct MUI_StringData *data, struct TagItem *tag)
+    struct MUI_StringData *data, ULONG attr, IPTR value)
 {
     static const struct { ULONG attr; ULONG what; } plain[] =
     {
@@ -544,19 +545,19 @@ static __attribute__((noinline)) void string_set_plain(
     };
     unsigned i;
 
-    for (i = 0; plain[i].attr != tag->ti_Tag; i++)
+    for (i = 0; plain[i].attr != attr; i++)
         if (i == sizeof(plain) / sizeof(plain[0]) - 1)
         {
             /* BetterString's focus objects */
             if (string_ext(data))
-                (&data->ext->KeyUpFocus)[tag->ti_Tag
-                    == MUIA_String_KeyDownFocus] = (Object *)tag->ti_Data;
+                (&data->ext->KeyUpFocus)[attr
+                    == MUIA_String_KeyDownFocus] = (Object *)value;
             return;
         }
     if ((LONG)plain[i].what < 0)
-        *(IPTR *)((UBYTE *)data + (UWORD)plain[i].what) = tag->ti_Data;
+        *(IPTR *)((UBYTE *)data + (UWORD)plain[i].what) = value;
     else
-        _handle_bool_tag(data->msd_Flags, tag->ti_Data, plain[i].what);
+        _handle_bool_tag(data->msd_Flags, value, plain[i].what);
 }
 
 /**************************************************************************
@@ -567,6 +568,7 @@ IPTR String__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     struct MUI_StringData *data;
     struct TagItem *tags, *tag;
     CONST_STRPTR str = NULL;
+    BOOL mui38 = zune_task_identity() < ZUNE_ID_MUI4;
     char integerbuf[22];
     BOOL fixed = GetTagData(MUIA_Textinput_Font, MUIV_Textinput_Font_Normal,
         msg->ops_AttrList) == MUIV_Textinput_Font_Fixed;
@@ -577,14 +579,16 @@ IPTR String__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
      * (window.c, ContextMenuUnderPointerCheck), as on MUI 3.8 */
     obj = (Object *) DoSuperNewTags(cl, obj, NULL,
         MUIA_PointerType, MUIV_PointerType_Text,
-        MUIA_ContextMenu, zune_task_identity() < ZUNE_ID_MUI4 ? 2 : 1,
+        MUIA_ContextMenu, mui38 ? 2 : 1,
         fixed ? MUIA_Font : TAG_IGNORE, MUIV_Font_Fixed,
         TAG_MORE, (IPTR) msg->ops_AttrList);
     if (!obj)
         return FALSE;
 
     data = INST_DATA(cl, obj);
-    data->BufferSize = 80;
+    /* MUI 3.8 answers and holds 127, MUI 5 80 (its autodoc's too), with the
+     * terminator */
+    data->BufferSize = mui38 ? 127 : 80;
     data->Columns = -1;
     if (fixed)
         data->msd_Flags = MSDF_FIXEDFONT;
@@ -623,7 +627,7 @@ IPTR String__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_String_StayActive:
         case MUIA_String_KeyUpFocus:   /* BetterString */
         case MUIA_String_KeyDownFocus:
-            string_set_plain(data, tag);
+            string_set_plain(data, t, tag->ti_Data);
             break;
 
         case MUIA_String_Placeholder:
@@ -816,7 +820,7 @@ IPTR String__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_String_StayActive:
         case MUIA_String_KeyUpFocus:   /* BetterString */
         case MUIA_String_KeyDownFocus:
-            string_set_plain(data, tag);
+            string_set_plain(data, t, tag->ti_Data);
             break;
 
         case MUIA_String_Secret:

@@ -87,8 +87,9 @@ IPTR zune_list_drag_report(struct IClass *cl, Object *obj,
             * data->entry_maxheight;
         if (y != data->drop_mark_y)
         {
-            DoMethod(obj, MUIM_DrawBackground, _mleft(data->area),
-                data->drop_mark_y, _mwidth(data->area), 1, 0, 0, 0);
+            if (data->drop_mark_y > 0)  /* 0: a new list, no mark yet */
+                DoMethod(obj, MUIM_DrawBackground, _mleft(data->area),
+                    data->drop_mark_y, _mwidth(data->area), 1, 0, 0, 0);
 
             /* Draw new drop mark and store its position */
 

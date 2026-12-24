@@ -287,6 +287,7 @@ _aslfilerequest
 _darkpens_module
 _dispose_custom_frame
 _dt_dispose_picture
+_dt_load_brush
 _dt_load_picture
 _load_custom_frame
 _load_prefs

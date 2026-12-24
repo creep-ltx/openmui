@@ -658,10 +658,9 @@ IPTR Bitmap__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_Bitmap_Bitmap:
-            if (!data->remapped_bm)
-            {
-                data->bm = (struct BitMap *)tag->ti_Data;
-            }
+            /* a remapped copy is shown until the next Setup, which must
+             * not read the old bitmap: the program may have freed it */
+            data->bm = (struct BitMap *)tag->ti_Data;
             break;
 
         case MUIA_Bitmap_Height:

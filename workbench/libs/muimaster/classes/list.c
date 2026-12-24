@@ -960,6 +960,15 @@ static int CalcVertVisible(struct IClass *cl, Object *obj)
          * pixels are shared above and below (demopix: the Floattext of
          * MUI-Demo's Groups window) */
         data->entries_visible = List_RowsIn(data, room);
+        /* the pixel below a title makes way for a whole row (a list as high
+         * as its entries: tests/lean/probe/listadjust.c) */
+        if (data->title_height
+            && List_RowsIn(data, room + 1) > data->entries_visible)
+        {
+            data->entries_visible++;
+            data->entries_top_pixel--;
+            room++;
+        }
         data->entries_top_pixel +=
             (room - List_RowsPx(data, data->entries_visible)) / 2;
     }
@@ -1462,6 +1471,9 @@ IPTR List__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 
     /* Selected entry will be moved into visible area. The special values
      * other than Top and Bottom are below 0, so the first entry. */
+    if (!data->entries_num && new_entries_active != MUIV_List_Active_Off)
+        /* MUI 3.8 and MUI 5: the first entry inserted later is active */
+        data->flags |= LIST_ACTIVEFIRST;
     if (data->entries_num && new_entries_active != MUIV_List_Active_Off)
     {
         if (new_entries_active == MUIV_List_Active_Bottom
@@ -1930,13 +1942,13 @@ IPTR List__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         STORE = (IPTR) data->format;
         return 1;
     case MUIA_List_AutoVisible:
-        STORE = data->flags & LIST_AUTOVISIBLE;
+        STORE = !!(data->flags & LIST_AUTOVISIBLE);
         return 1;
     case MUIA_List_ShowDropMarks:
-        STORE = data->flags & LIST_SHOWDROPMARKS;
+        STORE = !!(data->flags & LIST_SHOWDROPMARKS);
         return 1;
     case MUIA_List_DragSortable:
-        STORE = data->flags & LIST_DRAGSORTABLE;
+        STORE = !!(data->flags & LIST_DRAGSORTABLE);
         return 1;
     case MUIA_List_DropMark:
         STORE = data->drop_mark;
@@ -2226,6 +2238,17 @@ IPTR List__MUIM_AskMinMax(struct IClass *cl, Object *obj,
         data->dims_font = _font(obj);
         data->dims_fontsize = List_FontSize(_font(obj), data);
     }
+    else if (data->display_hook)
+    {
+        /* the hook may give other texts by now (changed while the window
+         * was closed, with no word to the list): the rows in view are
+         * measured, as MUI 3.8 does */
+        LONG i, end = MIN(data->entries_first + data->entries_visible,
+            data->entries_num);
+
+        for (i = MAX(data->entries_first, 0); i < end; i++)
+            CalcDimsOfEntry(cl, obj, i, NULL);
+    }
 
     if ((data->flags & LIST_ADJUSTWIDTH) && (data->entries_num > 0))
     {
@@ -2246,13 +2269,6 @@ IPTR List__MUIM_AskMinMax(struct IClass *cl, Object *obj,
         mm->MaxWidth = MUI_MAXMAX;
     }
 
-    if ((data->flags & LIST_ADJUSTHEIGHT) && (data->entries_num > 0))
-    {
-        mm->MinHeight += data->entries_totalheight + strip;
-        mm->DefHeight = mm->MinHeight;
-        mm->MaxHeight = mm->MinHeight;
-    }
-    else
     {
         /* Three rows minimum and eight by default, from the font (or
          * MUIA_List_MinLineHeight when higher) rather than the entries.The group result already holds the scroller,
@@ -2268,6 +2284,17 @@ IPTR List__MUIM_AskMinMax(struct IClass *cl, Object *obj,
         mm->DefHeight = MAX(mm->DefHeight,
             frame + 8 * row);
         mm->MaxHeight = MUI_MAXMAX;
+        if (data->flags & LIST_ADJUSTHEIGHT)
+        {
+            /* as high as the entries, three rows at least; a title in the
+             * area is not counted (MUI 3.8: one entry less is seen), one in
+             * the strip is there already (MUI 5) */
+            mm->MinHeight = MAX(mm->MinHeight,
+                frame + data->entries_totalheight
+                    - (data->title ? data->entries[ENTRY_TITLE].height : 0));
+            mm->DefHeight = mm->MinHeight;
+            mm->MaxHeight = mm->MinHeight;
+        }
     }
     D(bug("List %p minheight=%d, line maxh=%d\n",
             obj, mm->MinHeight, data->entry_maxheight));
@@ -2931,6 +2958,9 @@ IPTR List__MUIM_Clear(struct IClass *cl, Object *obj,
             MUIV_List_Active_Off ? MUIA_List_Active : TAG_DONE,
             MUIV_List_Active_Off, TAG_DONE);
 
+        /* the columns and rows fit what comes next (MUI 3.8 and MUI 5) */
+        if (_flags(obj) & MADF_SETUP)
+            CalcWidths(cl, obj);
         data->update = UPDATEMODE_ALL;
         MUI_Redraw(obj, MADF_DRAWUPDATE);
     }
@@ -2975,7 +3005,7 @@ IPTR List__MUIM_Clear(struct IClass *cl, Object *obj,
 *
 */
 
-/* Show a changed row (pos), or every row (pos < 0): now, or, while the
+/* Show a changed row (pos), or the rows marked ENTRY_RENDER (pos < 0): now, or, while the
  * list is quiet, when it stops being (what MUIM_List_Redraw does: the row
  * marked, a pending full redraw kept, LIST_CHANGED for Quiet FALSE). */
 static __attribute__((noinline)) void List_ShowChange(
@@ -2985,18 +3015,15 @@ static __attribute__((noinline)) void List_ShowChange(
     if (data->flags & LIST_QUIET)
     {
         data->flags |= LIST_CHANGED;
-        if (pos < 0)
-            data->update = UPDATEMODE_ALL;
-        else
-        {
+        if (pos >= 0)
             data->entries[pos].flags |= ENTRY_RENDER;
-            if (!(data->update & UPDATEMODE_ALL))
-                data->update = UPDATEMODE_NEEDED;
-        }
+        if (!(data->update & UPDATEMODE_ALL))
+            data->update = UPDATEMODE_NEEDED;
         return;
     }
+    /* below 0: the rows the caller marked (Select All) */
     if (pos < 0)
-        data->update = UPDATEMODE_ALL;
+        data->update = UPDATEMODE_NEEDED;
     else
     {
         data->update = UPDATEMODE_ENTRY;
@@ -3418,7 +3445,8 @@ IPTR List__MUIM_Select(struct IClass *cl, Object *obj,
                     {
                         /* Select the entry and update the selection count
                            and flag */
-                        data->entries[i].flags |= ENTRY_SELECTED;
+                        data->entries[i].flags |=
+                            ENTRY_SELECTED | ENTRY_RENDER;
                         selcount++;
 
                         multi_allowed = new_multi_allowed;
@@ -3428,7 +3456,8 @@ IPTR List__MUIM_Select(struct IClass *cl, Object *obj,
             else if (!new_select_state && state)
             {
                 data->entries[i].flags &= ~ENTRY_SELECTED;
-                    selcount--;
+                data->entries[i].flags |= ENTRY_RENDER;
+                selcount--;
             }
         }
     }
@@ -3718,8 +3747,13 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
     }
     List_Tell(cl, obj, MUIA_List_InsertPosition, data->insert_position);
 
+    if ((data->flags & LIST_ACTIVEFIRST) && data->entries_num)
+    {
+        data->flags &= ~LIST_ACTIVEFIRST;
+        SET(obj, MUIA_List_Active, 0);
+    }
     /* Update index of active entry */
-    if (!sort && data->entries_active >= data->insert_position)
+    else if (!sort && data->entries_active >= data->insert_position)
     {
         active = data->entries_active + count;
         SET(obj, MUIA_List_Active, active);
@@ -4600,6 +4634,9 @@ static void List_DragEvents(Object *obj, struct MUI_ListData *data, BOOL drag)
     const ULONG extra = IDCMP_MOUSEMOVE | IDCMP_INTUITICKS
         | IDCMP_INACTIVEWINDOW;
 
+    /* every button release comes here: nothing to stop */
+    if (!drag && !(data->ehn.ehn_Events & IDCMP_MOUSEMOVE))
+        return;
     DoMethod(_win(obj), MUIM_Window_RemEventHandler, (IPTR) &data->ehn);
     data->ehn.ehn_Events = drag ? data->ehn.ehn_Events | extra
         : data->ehn.ehn_Events & ~extra;

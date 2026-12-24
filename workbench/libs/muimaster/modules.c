@@ -209,6 +209,10 @@ ZMC_CHECK(ZunePictureModule, do_frame_rects, 28);
 ZMC_CHECK(ZunePictureModule, boopsi_open, 32);
 ZMC_CHECK(ZunePictureModule, boopsi_close, 36);
 ZMC_CHECK(ZunePictureModule, show_png, 40);
+#define ZMC_OFS_ZunePictureModule_free_kept 44
+ZMC_CHECK(ZunePictureModule, free_kept, 44);
+#define ZMC_OFS_ZunePictureModule_load_brush 48
+ZMC_CHECK(ZunePictureModule, load_brush, 48);
 
 #define ZMC_OFS_ZuneDragDropModule_create 0
 #define ZMC_OFS_ZuneDragDropModule_delete 4
@@ -358,7 +362,7 @@ struct ZMenu *zune_open_menu(struct Window *wnd, struct NewMenu *newmenu)
 /* Datatype pictures (brush and bitmap image specs, menu images) and
  * custom frames (datatypescache.c); a custom frame is only drawn with
  * pictures the module loaded */
-ZMC(dt_load_picture, ZMOD_PICTURE, ZunePictureModule, load_picture, 3, 0);
+ZMC(dt_load_picture, ZMOD_PICTURE, ZunePictureModule, load_picture, 2, 0);
 ZMC(dt_dispose_picture, ZMOD_PICTURE, ZunePictureModule, dispose_picture,
     ZMC_GUARD + 1, 0);
 ZMC(dt_put_on_rastport, ZMOD_PICTURE, ZunePictureModule, put_on_rastport,
@@ -382,6 +386,10 @@ ZMC(zmc_boopsi_image_close, ZMOD_PICTURE, ZunePictureModule, boopsi_close,
 
 /* Image's MUIM_Show for a PNG brush (datatypescache.c) */
 ZMC(dt_show_png, ZMOD_PICTURE, ZunePictureModule, show_png, 2, 0);
+/* the brushes kept for the next window (LibClose, the last opener) */
+ZMC(dt_free_kept, ZMOD_PICTURE, ZunePictureModule, free_kept, 0, 0);
+/* a brush by its spec's name: as it is, or in the images drawers */
+ZMC(dt_load_brush, ZMOD_PICTURE, ZunePictureModule, load_brush, 3, 0);
 
 struct dt_frame_image *zmc_load_custom_frame(CONST_STRPTR filename,
     struct Screen *scr);

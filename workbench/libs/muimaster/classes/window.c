@@ -2927,7 +2927,10 @@ BOOL HandleWindowEvent(Object *oWin, struct MUI_WindowData *data,
     case IDCMP_ACTIVEWINDOW:
         data->wd_Flags |= MUIWF_ACTIVE | MUIWF_ACTIVEEVENT;
         if (data->wd_OldActive)
+        {
             set(oWin, MUIA_Window_ActiveObject, data->wd_OldActive);
+            data->wd_OldActive = NULL;
+        }
         set(oWin, MUIA_Window_Activate, TRUE);
         data->wd_Flags &= ~MUIWF_ACTIVEEVENT;
         is_handled = FALSE;     /* forwardable to area event handlers */
@@ -3394,6 +3397,7 @@ static __attribute__((noinline)) void HandleRawkey(Object *win, struct MUI_Windo
 
     /* the predefined keystroke the message is: muikey, above */
 
+    BeginEventDispatch(data, &cursor);
     if ((muikey != MUIKEY_NONE) && !(data->wd_DisabledKeys & (1 << muikey)))
     {
         D(bug("HandleRawkey: try MUIKEY %ld on window %0x08lx\n", muikey,
@@ -3456,6 +3460,10 @@ static __attribute__((noinline)) void HandleRawkey(Object *win, struct MUI_Windo
         }
     }
 
+    /* a notification may have disposed the window (Esc) */
+    if (!cursor.next)
+        return;
+
     active_object = NULL;
     if ((data->wd_ActiveObject != NULL) && ActiveInTree(data))
     {
@@ -3466,8 +3474,6 @@ static __attribute__((noinline)) void HandleRawkey(Object *win, struct MUI_Windo
     }
     else
         data->wd_ActiveObject = NULL;
-
-    BeginEventDispatch(data, &cursor);
 
     /* try ActiveObject */
     if ((active_object != NULL) && !disabled)
@@ -5268,6 +5274,7 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
     if (data->wd_OldActive != NULL)
     {
         set(obj, MUIA_Window_ActiveObject, data->wd_OldActive);
+        data->wd_OldActive = NULL;
     }
 
     return TRUE;

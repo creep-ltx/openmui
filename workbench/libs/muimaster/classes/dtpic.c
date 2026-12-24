@@ -439,6 +439,8 @@ IPTR Dtpic__MUIM_Cleanup(struct IClass *cl, Object *obj,
     if (data->eh_active)
     {
         DoMethod(_win(obj), MUIM_Window_RemEventHandler, &data->ehn);
+        data->eh_active = FALSE;
+        data->ehn.ehn_Events = 0;   /* added again by the next Show */
     }
 
     killdto(data);
@@ -735,8 +737,11 @@ IPTR Dtpic__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         switch (tag->ti_Tag)
         {
         case MUIA_Dtpic_Name:
-            /* If no filename or different filenames */
-            if (!data->name || strcmp(data->name, (char *)tag->ti_Data))
+            /* The name is the program's, not copied: the same buffer may
+             * hold another name now. NULL: no picture. */
+            if (!data->name || !tag->ti_Data
+                || data->name == (STRPTR)tag->ti_Data
+                || strcmp(data->name, (char *)tag->ti_Data))
             {
                 data->name = (STRPTR)tag->ti_Data;
 
@@ -756,7 +761,7 @@ IPTR Dtpic__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
     }
 
     update_alpha(data);
-    if (_flags(obj) & MADF_SETUP)
+    if (_flags(obj) & MADF_CANDRAW)    /* else Show does it */
         change_event_handler(obj, data);
 
     if (needs_redraw)

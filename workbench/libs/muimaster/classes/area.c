@@ -1858,7 +1858,8 @@ static IPTR Area__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         }
         return TRUE;
     case MUIA_Background:
-        STORE = (IPTR)data->mad_Background;
+        /* the spec given (a string), not what Setup made of it */
+        STORE = (IPTR)data->mad_BackgroundSpec;
         return TRUE;
 
     case MUIA_BottomEdge:
@@ -3529,8 +3530,8 @@ static IPTR Area__MUIM_Cleanup(struct IClass *cl, Object *obj,
     }
 
     /* It's safe to call the following function with NULL */
-    if ((data->mad_Flags & MADF_SHOWSELSTATE) && data->mad_Live &&
-            (data->mad_InputMode != MUIV_InputMode_None)) {
+    /* (not the input mode: it may have been set since Setup) */
+    if (data->mad_Live && data->mad_Live->SelBack) {
         zune_imspec_cleanup(data->mad_Live->SelBack);
         data->mad_Live->SelBack = NULL;
     }
@@ -3864,6 +3865,9 @@ static void handle_press(struct IClass *cl, Object *obj)
     case MUIV_InputMode_RelVerify:
         SetAttrs(obj, MUIA_Selected, TRUE, MUIA_Pressed, TRUE, TAG_DONE);
         set(obj, MUIA_Timer, ++muiAreaData(obj)->mad_Live->Timeval);
+        /* a notification may have closed the window */
+        if (!(_flags(obj) & MADF_SETUP))
+            break;
         {
             struct MUI_AreaLiveX *x = zune_area_livex(obj, data->mad_Live);
 

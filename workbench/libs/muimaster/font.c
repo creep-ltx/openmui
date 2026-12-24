@@ -118,9 +118,11 @@ struct TextFont *zune_font_get(Object *obj, IPTR font)
     struct MUI_RenderInfo *mri;
     SIPTR preset = (SIPTR) font;
 
-    /* NegCount is an array-size sentinel, not a usable preset index. */
-    if (preset == (SIPTR)MUIV_Font_NegCount)
-        return NULL;
+    /* MUI 4/5's presets the settings have no font for: Gauge, Menu and Tab
+     * (-9 to -11) are Normal, Bubble (-12) Tiny, Huge (-13) Big */
+    if (preset <= (SIPTR)MUIV_Font_NegCount && preset > -100)
+        preset = preset == -12 ? (SIPTR)MUIV_Font_Tiny
+            : preset == -13 ? (SIPTR)MUIV_Font_Big : (SIPTR)MUIV_Font_Normal;
 
     if ((preset <= (SIPTR) MUIV_Font_Inherit)
         && (preset >= (SIPTR) MUIV_Font_NegCount))
@@ -142,7 +144,9 @@ struct TextFont *zune_font_get(Object *obj, IPTR font)
         if (!name)
             name = mgi->mgi_Prefs->fonts[-preset];
         D(bug("zune_font_get : preset=%d, name=%s\n", preset, name));
-        if (name != NULL && name[0] != 0 && !zune_font_missing(mri, name, FALSE))
+        /* (a damaged settings file's endless name: diskfont's stack) */
+        if (name != NULL && name[0] != 0 && strlen(name) < 200
+            && !zune_font_missing(mri, name, FALSE))
         {
             struct TextAttr ta;
             if ((ta.ta_Name = (char *)AllocVec(strlen(name) + 10, 0)))

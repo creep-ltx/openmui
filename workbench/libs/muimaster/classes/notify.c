@@ -663,7 +663,12 @@ static void check_notify(NNode nnode, Object *obj, struct TagItem *tag)
             destobj = obj;
             break;
         case MUIV_Notify_Parent:
+        case MUIV_Notify_ParentParent:
+        case MUIV_Notify_ParentParentParent:
             destobj = _parent(obj);
+            for (i = (LONG)nnode->nn_DestObj - MUIV_Notify_Parent;
+                i && destobj; i--)
+                destobj = _parent(destobj);
             break;
         case MUIV_Notify_Window:
             /* Notify also has non-Area subclasses: do not read Area data. */
