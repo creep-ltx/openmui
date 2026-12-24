@@ -555,6 +555,10 @@
     (set #found (cat #found "Zune68k lean (this program's old name) is in "
         #oldhome ": removed first, your files put back.\n"))
 )
+; a real MUI whose library sits where OpenMUI's is now: seen only by the
+; switch icons the earlier installation made for it
+(if (and #update (= (exists (tackon #home "Use real MUI") (noreq)) 1))
+    (set #realmui 1))
 (set #xupdate (= (exists #xmanifest (noreq)) 1))
 (if #xupdate
     (set #found (cat #found "UP-MCC/themes in " #xhome ": updated.\n"))
@@ -635,6 +639,37 @@
     )
 )
 
+; ---- what to install: asked before anything is removed, so that Abort
+; here leaves the earlier installation as it is ----
+(set #opts (askoptions
+    (prompt "OpenMUI itself is always installed. Also install:")
+    (help "Bundled MUI classes: NList, NListtree, TextEditor, BetterString, "
+        "TheBar, Busy, Listtree and others, with their settings pages. Many "
+        "MUI programs need them; each goes in only where you have no same or "
+        "newer one. (Rawimage.mcc, which OpenMUI's settings use, is always "
+        "installed.)\n\n"
+        "Translations: catalogs for 22 languages, to "
+        (tackon #localedir "Catalogs") ". Without them OpenMUI and its "
+        "classes speak English.\n\n"
+        "UP-MCC: Spot's flat-look MUI classes (UP-Button, UP-List and nine "
+        "more) with up-mcc.library, the Inter font and UP-MCC's Dark and "
+        "Light themes. Programs written for UP-MCC need them; they also work "
+        "with a real MUI, so \"Use real MUI\" leaves them in place.\n\n"
+        "Up Rough themes: Up Rough Dark and Light (and Lowres variants for "
+        "640x256 screens) in the Theme cycle on the System page of OpenMUI's "
+        "settings. None is chosen for you.\n\n"
+        "Everything installed can be removed again with Uninstall.")
+    (choices "Bundled MUI classes (NList, TextEditor...)"
+        "Translations (22 languages)"
+        "UP-MCC classes by Spot"
+        "Up Rough themes for the settings")
+    (default 15)
+))
+(set #bundled (bitand #opts 1))
+(set #catalogs (bitand #opts 2))
+(set #upmcc (bitand #opts 4))
+(set #themes (bitand #opts 8))
+
 ; ---- remove an earlier installation, so that its backups come back ----
 ; (the switch removes the optional parts' record with it; release 1.0 had
 ; UP-MCC in OpenMUI's own record, which goes the same way)
@@ -683,35 +718,6 @@
 )
 (complete 10)
 
-(set #opts (askoptions
-    (prompt "OpenMUI itself is always installed. Also install:")
-    (help "Bundled MUI classes: NList, NListtree, TextEditor, BetterString, "
-        "TheBar, Busy, Listtree and others, with their settings pages. Many "
-        "MUI programs need them; each goes in only where you have no same or "
-        "newer one. (Rawimage.mcc, which OpenMUI's settings use, is always "
-        "installed.)\n\n"
-        "Translations: catalogs for 22 languages, to "
-        (tackon #localedir "Catalogs") ". Without them OpenMUI and its "
-        "classes speak English.\n\n"
-        "UP-MCC: Spot's flat-look MUI classes (UP-Button, UP-List and nine "
-        "more) with up-mcc.library, the Inter font and UP-MCC's Dark and "
-        "Light themes. Programs written for UP-MCC need them; they also work "
-        "with a real MUI, so \"Use real MUI\" leaves them in place.\n\n"
-        "Up Rough themes: Up Rough Dark and Light (and Lowres variants for "
-        "640x256 screens) in the Theme cycle on the System page of OpenMUI's "
-        "settings. None is chosen for you.\n\n"
-        "Everything installed can be removed again with Uninstall.")
-    (choices "Bundled MUI classes (NList, TextEditor...)"
-        "Translations (22 languages)"
-        "UP-MCC classes by Spot"
-        "Up Rough themes for the settings")
-    (default 15)
-))
-(set #bundled (bitand #opts 1))
-(set #catalogs (bitand #opts 2))
-(set #upmcc (bitand #opts 4))
-(set #themes (bitand #opts 8))
-
 ; ---- the OpenMUI drawer: the record, the switch, Uninstall ----
 (P_OwnDir #home)
 (P_OwnDir #data)
@@ -735,6 +741,7 @@
 ; what is left in its LIBS:Zune (the user's) to the backup, written down ----
 (if (= @pretend 0)
     (if (<> 0 (run (cat (P_Quote #tool) " MIGRATE QUIET HOME=" (P_Quote #home)
+            (if (or #update #old) " SETTINGS" "")
             (if (and (or #update #old) (= (exists #oldzunedir (noreq)) 2))
                 (cat " " (P_Quote (P_Rel #oldzunedir))) ""))))
         (message "Some files in " #oldzunedir " could not be moved to the "

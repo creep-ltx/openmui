@@ -124,7 +124,6 @@ static struct Hook page_display_hook;
 
 static Object *app;
 static Object *open_menuitem;
-static Object *append_menuitem;
 static Object *saveas_menuitem;
 static Object *import_menuitem;
 static Object *aboutzune_menuitem;
@@ -641,7 +640,6 @@ int init_gui(void)
                 MUIA_Family_Child, open_menuitem = MenuitemObject,
                     MUIA_Menuitem_Title, _(MSG_MEN_OPEN), MUIA_Menuitem_Shortcut, _(MSG_MEN_OPEN_SC),
                 End,
-                MUIA_Family_Child, append_menuitem = MenuitemObject, MUIA_Menuitem_Title, _(MSG_MEN_APPEND), End,
                 MUIA_Family_Child, saveas_menuitem = MenuitemObject,
                     MUIA_Menuitem_Title, _(MSG_MEN_SAVEAS), MUIA_Menuitem_Shortcut, _(MSG_MEN_SAVEAS_SC),
                 End,
@@ -764,7 +762,7 @@ static void reload_behave_as(void);
 void restore_env(CONST_STRPTR name);   /* global: check_prefs_cancel.py traps it */
 static UBYTE *OrigPrefs;
 static LONG OrigPrefsSize = -1;
-static char OrigBehave[16];
+static char OrigBehave[ZUNE_BEHAVE_AS_SIZE];
 static LONG OrigBehaveLen = -1;
 
 static void env_prefs_name(char *buf, CONST_STRPTR name)
@@ -881,6 +879,14 @@ void restore_prefs(CONST_STRPTR name)
 
     if (!LastSavedConfigdata)
         return;
+
+    /* an opened or imported file's settings go too, with the items no
+     * page shows */
+    if (OpenedConfigdata)
+    {
+        MUI_DisposeObject(OpenedConfigdata);
+        OpenedConfigdata = NULL;
+    }
 
     /* Restore the preferences which were active when the window opened. */
     for (i = 0; main_page_entries[i].name; i++)

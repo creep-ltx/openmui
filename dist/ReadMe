@@ -98,7 +98,7 @@ files in LIBS:Zune are kept in the backup and returned by Uninstall and
 "Use real MUI".
 
 Novice installs everything without questions; Intermediate and Expert
-ask whether to install the translations. Pretend mode changes nothing.
+ask which of the four options to install. Pretend mode changes nothing.
 
 Use real MUI, Use OpenMUI, Uninstall
 ------------------------------------

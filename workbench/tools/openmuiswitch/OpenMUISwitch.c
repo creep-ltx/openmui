@@ -932,7 +932,7 @@ static int do_uninstall(BOOL settings, BOOL askfirst, BOOL nested)
 {
     char p[PATHLEN], b[PATHLEN];
     int i, kept = 0, restored = 0, removed = 0;
-    BOOL wasparked = parked();
+    BOOL wasparked = parked(), oldkept = FALSE;
 
     if (askfirst)
     {
@@ -955,14 +955,43 @@ static int do_uninstall(BOOL settings, BOOL askfirst, BOOL nested)
         {
             /* Zune's file is parked, the user's is already in place */
             parked_name(p, i);
-            if (DeleteFile((STRPTR)p))
+            if (changed_since(e, p))
+            {
+                /* a file the user had put over OpenMUI's */
+                if (!exists(e->path, NULL) && move(p, e->path))
+                    say1(MSG_CHANGED_KEPT, e->path);
+                else
+                {
+                    say1(MSG_CHANGED_KEPT, p);
+                    oldkept = TRUE;
+                }
+            }
+            else if (DeleteFile((STRPTR)p))
                 removed++;
             continue;
         }
+        if (e->kind == E_REPLACED && e->backup)
+        {
+            /* a run that stopped half way has put the user's file back
+             * already: it is not OpenMUI's to delete */
+            backup_name(b, e);
+            if (!exists(b, NULL) && file_is_zune(e->path) != 1)
+                continue;
+        }
         if (changed_since(e, e->path))
         {
+            /* the user's now, and no failure: the record goes. The file it
+             * once replaced is kept too, under a name that the next
+             * installation's backups do not use. */
             say1(MSG_CHANGED_KEPT, e->path);
-            kept++;
+            if (e->kind == E_REPLACED && e->backup)
+            {
+                join(p, home, "Data/Backup/Kept-");
+                strncat(p, e->backup, PATHLEN - 1 - strlen(p));
+                DeleteFile((STRPTR)p);
+                move(b, p);
+                oldkept = TRUE;
+            }
             continue;
         }
         if (DeleteFile((STRPTR)e->path))
@@ -1010,8 +1039,6 @@ static int do_uninstall(BOOL settings, BOOL askfirst, BOOL nested)
     {
         delete_tree("ENVARC:OpenMUI");
         delete_tree("ENV:OpenMUI");
-        delete_tree("ENVARC:Zune");     /* an earlier edition's */
-        delete_tree("ENV:Zune");
     }
     if (exists(home, NULL))
     {
@@ -1021,7 +1048,9 @@ static int do_uninstall(BOOL settings, BOOL askfirst, BOOL nested)
          * the drawers again at once. */
         if (!kept && !DeleteFile((STRPTR)home))
         {
-            if (!quiet)
+            if (oldkept)
+                ;   /* Data/Backup holds a file of the user's */
+            else if (!quiet)
                 home_later = TRUE;
             else
                 say1(MSG_DRAWER_DELETABLE, home);
@@ -1347,8 +1376,13 @@ int main(void)
     if (!Stricmp((STRPTR)action, (STRPTR)"MIGRATE"))
     {
         migrate_images();
-        migrate_settings("ENVARC:Zune", "ENVARC:OpenMUI");
-        migrate_settings("ENV:Zune", "ENV:OpenMUI");
+        /* SETTINGS: an earlier edition of OpenMUI made them. Without it
+         * they are Zune68's: copied by OpenMUI's preferences, left there. */
+        if (args[3])
+        {
+            migrate_settings("ENVARC:Zune", "ENVARC:OpenMUI");
+            migrate_settings("ENV:Zune", "ENV:OpenMUI");
+        }
         if (args[1])
             rc = retire_drawer((char *)args[1]);
         goto end;

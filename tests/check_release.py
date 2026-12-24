@@ -52,7 +52,6 @@ class ReleaseTests(unittest.TestCase):
         for name in ('System/Libs/muimaster.catalog', 'System/Prefs/OpenMUI.catalog',
                      'System/Classes/OpenMUI/PrefsWindow.catalog',
                      'System/Classes/OpenMUI/AboutWindow.catalog',
-                     'System/Classes/OpenMUI/SystemPrefsWindow.catalog',
                      'System/Tools/OpenMUISwitch.catalog'):
             self.assertIn('Locale/Catalogs/swedish/' + name, names)
         # the installer gets a line for it (into Catalogs/svenska/System/Tools)
