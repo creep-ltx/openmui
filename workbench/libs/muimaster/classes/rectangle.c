@@ -352,14 +352,6 @@ IPTR Rectangle__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
 
     switch (msg->opg_AttrID)
     {
-    case MUIA_Version:
-        STORE = ZUNE68_BUILTIN_VERSION;
-        return TRUE;
-
-    case MUIA_Revision:
-        STORE = ZUNE68_BUILTIN_REVISION;
-        return TRUE;
-
     case MUIA_Rectangle_BarTitle:
         STORE = RECT_TITLE(data) ? (IPTR) RECT_TITLE(data)->text : 0;
         return TRUE;

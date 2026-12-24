@@ -899,18 +899,19 @@ IPTR Notify__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         STORE = (IPTR) data->mnd_ParentObject;
         return TRUE;
 
-    case MUIA_Revision:
-        lib = ClassLibrary(obj);
-        STORE = lib ? lib->lib_Revision : ZUNE68_BUILTIN_REVISION;
-        return TRUE;
 
     case MUIA_UserData:
         STORE = data->mnd_UserData;
         return TRUE;
 
+    /* a built-in class: the version of the MUI this program gets */
     case MUIA_Version:
+    case MUIA_Revision:
         lib = ClassLibrary(obj);
-        STORE = lib ? lib->lib_Version : ZUNE68_BUILTIN_VERSION;
+        if (!lib)
+            lib = zune_identity_library();
+        STORE = msg->opg_AttrID == MUIA_Version ? lib->lib_Version
+            : lib->lib_Revision;
         return TRUE;
     }
 

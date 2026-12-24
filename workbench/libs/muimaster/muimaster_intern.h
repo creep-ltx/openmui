@@ -187,6 +187,7 @@ extern struct Library *MUIMasterBase;
  * application object was made with, or, with no object at hand, the one
  * of the calling task. MUI 3.9+ behaviour only when it is not MUI 3.8. */
 UBYTE zune_task_identity(void);
+struct Library *zune_identity_library(void);
 #define ZUNE_MUI38() (zune_task_identity() == ZUNE_ID_MUI38)
 #define ZUNE_APP_MUI38(obj) \
     (MGI_IDENTITY(muiGlobalInfo(obj)) == ZUNE_ID_MUI38)

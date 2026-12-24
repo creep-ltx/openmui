@@ -413,8 +413,10 @@ BOOL zune_app_iconify(struct MUI_ApplicationData *data, Object *obj,
     if (on)
     {
         struct ZunePrefsNew *prefs = data->app_GlobalInfo.mgi_Prefs;
-        STRPTR appname = data->app_Title ? data->app_Title
-            : (STRPTR) "Unnamed";
+        /* (got, not read: an older library still in memory has no such
+         * field) */
+        STRPTR title = (STRPTR)XGET(obj, MUIA_Application_IconifyTitle);
+        STRPTR appname = title ? title : data->app_Title ? data->app_Title : (STRPTR) "Unnamed";
         struct DiskObject *dobj =
             (struct DiskObject *)XGET(obj, MUIA_Application_DiskObject);
         /* the defaults: ENV(ARC):SYS/def_AppIcon, def_MUI, def_Zune,

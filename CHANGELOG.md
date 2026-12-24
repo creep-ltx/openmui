@@ -21,8 +21,23 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 - Clock draws itself 14 to 16 times as fast, without the maths libraries: 106 ms
   instead of 1.7 seconds on a 68000, where it draws once a second.
 
+### Added
+
+- `MUIA_Window_NeedsMouseObject` and `MUIA_Window_MouseObject`: the object under
+  the pointer (AmIRC, AmiNetChess, AnimMaker, RO and Voyager use them). A window
+  that does not ask for it does no work for it.
+- `MUIA_Window_Menu` with a NewMenu, MUI 3's way to give a window its own menu
+  (Annotate 3), for programs that get MUI 3.8.
+- `MUIA_Application_IconifyTitle` (AmFTP, AmIRC, WookieChat): the name under the
+  icon of an iconified program.
+- The inner spacings can be set after the object is made, MUI 5 programs can
+  set `MUIA_FrameTitle`, and Prop answers `MUIA_Prop_Horiz`,
+  `MUIA_Prop_DeltaFactor` and `MUIA_Gadget_Gadget`.
+
 ### Fixed
 
+- Built-in objects answer `MUIA_Version` and `MUIA_Revision` with the MUI the
+  program gets (19.35 for a MUI 3.8 program; it was 21.227 for all).
 - IconImage is back: AboutWindow shows the program's icon with it (an empty
   space in 1.2b4).
 - Settings program: when ENVARC: is full or write-protected, Save says so and

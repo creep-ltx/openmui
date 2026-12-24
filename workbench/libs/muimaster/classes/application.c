@@ -908,6 +908,23 @@ static BOOL winpos_grow(struct MUI_ApplicationData *data, ULONG cap)
 *       can overwrite instance data; this is not a checked import interface.
 *
 */
+/****** Application.mui/MUIA_Application_IconifyTitle ************
+*
+*   NAME
+*       MUIA_Application_IconifyTitle
+*
+*   FUNCTION
+*       The name under the icon (and in the Tools menu) of the iconified
+*       application. Default NULL: MUIA_Application_Title.
+*
+*   INPUTS
+*       STRPTR; initialize, set and get. Borrowed.
+*
+*   NOTES
+*       Used when the application is iconified: a new text shows the next
+*       time.
+*
+*/
 /****** Application.mui/MUIA_Application_DropObject ************
 *
 *   NAME
@@ -1432,7 +1449,8 @@ static const struct app_attr app_attrs[] = {
      * from its own ARexx QUIT FORCE before quitting. */
     AA(MUIA_Application_ForceQuit, app_ForceQuit,
         AA_I | AA_S | AA_G | AA_BOOL),
-    AA(MUIA_Application_DropObject, app_DropObject, AA_I | AA_S),
+    AA(MUIA_Application_DropObject, app_DropObject, AA_I | AA_S | AA_G),
+    AA(MUIA_Application_IconifyTitle, app_IconifyTitle, AA_I | AA_S | AA_G),
     AA(MUIA_Application_DiskObject, app_DiskObject, AA_I | AA_S | AA_G),
     AA(MUIA_Application_Iconified, app_Iconified, AA_G | AA_BOOL),
     AA(MUIA_Application_MenuAction, app_MenuAction, AA_S | AA_G),

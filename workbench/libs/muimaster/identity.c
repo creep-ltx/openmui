@@ -479,6 +479,18 @@ void zune_module_remove(register struct Library *lib __asm("a1"))
     zune_identity_nest(-1);
 }
 
+/* The base the calling program was given (its version and revision are
+ * what a built-in object answers): the shared one if there is no copy */
+struct Library *zune_identity_library(void)
+{
+    UBYTE id = zune_task_identity();
+    struct Library *c = NULL;
+
+    if (id < ZUNE_ID_MUI5)
+        c = MUIMB(MUIMasterBase)->IdCopy[id - 1];
+    return c ? c : MUIMasterBase;
+}
+
 /* The identity of the calling task: its record, else what the settings
  * give a program with no record of its own (a subtask) */
 UBYTE zune_task_identity(void)

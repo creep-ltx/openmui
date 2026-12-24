@@ -100,6 +100,7 @@ struct MUI_ApplicationData
      * the release, an AllocVec and a FreeVec per click, each a walk of
      * the free memory list (last: the fields before keep their places) */
     struct timerequest_ext  *app_SpareTimer;
+    STRPTR                  app_IconifyTitle;
 };
 
 #define WINPOS(data) ((struct windowpos *)((data)->app_WinPos + 1))

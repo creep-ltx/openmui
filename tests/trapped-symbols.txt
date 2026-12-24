@@ -317,6 +317,7 @@ _zune_boopsi_image_open
 _zune_font_get
 _zune_frame_spec_to_intern
 _zune_gradient_string_to_intern
+_zune_identity_library
 _zune_imspec_cleanup
 _zune_imspec_create_vector
 _zune_imspec_draw
