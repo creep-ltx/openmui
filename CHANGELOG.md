@@ -2,7 +2,7 @@
 
 Changes to OpenMUI, newest first. Betas are numbered `X.YbN`. All figures come
 from cycle-exact emulation (FS-UAE; Amiberry for compatibility runs), not from a
-real Amiga. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz, OS 3.1, 4 MB fast RAM.
+real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz, OS 3.1, 4 MB fast RAM.
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
@@ -25,6 +25,17 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 - Big list inserts: a row that cannot be the widest is no longer measured
   (fixed-width fonts), and each text is read with one compare per character.
   1,000 rows on an A1200: 250 -> 210 ms (MUI 3.8: 6,647).
+- On a real A1200 with Emu68 (OS 3.2, Up Rough Dark): button click 4.6 -> 3.6
+  ms, window open and close 161 -> 144 ms, full redraw 75 -> 66 ms.
+
+### Windows larger than the screen
+
+- A window of a MUI 3 program that does not fit the screen even with the
+  smallest fonts and spacing now opens with scrollbars in its border, with the
+  fonts of the settings, as MUI 4/5 programs' windows do. Before, like in MUI
+  3.8, it did not open, and many programs then quit: Ultimate64 Control and
+  NFS-GUI did with Up Rough Dark on a 640x256 screen, AmiPG with the default look. A window that does fit in
+  one of the smaller stages opens as before.
 
 ## 1.1 (2026-12-23)
 

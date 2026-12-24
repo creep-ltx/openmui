@@ -5184,8 +5184,8 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
     /* Like MUI 3.8, set a window larger than the screen up again with
      * smaller fonts and spacing, stage by stage (helvetica 11; helvetica
      * 9; less spacing; no inner frame spacing; topaz 8: FALLBACK_ in
-     * muimaster_intern.h), and
-     * do not open it if it still does not fit */
+     * muimaster_intern.h);
+     * if it still does not fit, its contents scroll */
     while (!WindowFits(data))
     {
         struct MUI_RenderInfo *mri = &data->wd_RenderInfo;
@@ -5198,10 +5198,15 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
          * the fallback; for a program that gets MUI 4 or 5 (MUI 5 is what a
          * program asking for version 20 meets today: its own EmbeddedImages
          * and Pointers demos open scrollable on real MUI 5, 2026-11-11),
-         * never for MUI 3.8; the code in the title gadget module */
-        if (MGI_IDENTITY(muiGlobalInfo(obj)) >= ZUNE_ID_MUI4
-            && !(data->wd_Flags & MUIWF_SCROLLWRAP))
-            sg = WindowScrollWrap(obj, data);
+         * the code in the title gadget module. A program that gets MUI 3.8
+         * has MUI 3.8's stages first; where MUI 3.8 does not open the
+         * window at all (OpenMUI 1.1 neither), it scrolls too, with the
+         * fonts and spacing the stages began with. */
+        if (!(data->wd_Flags & MUIWF_SCROLLWRAP)
+            && (MGI_IDENTITY(muiGlobalInfo(obj)) >= ZUNE_ID_MUI4
+                || mri->mri_Fallback >= FALLBACK_TOPAZ)
+            && (sg = WindowScrollWrap(obj, data)) != NULL)
+            mri->mri_Fallback = MGI_FALLBACK(muiGlobalInfo(obj));
         if ((!sg && (mri->mri_Fallback >= FALLBACK_TOPAZ
                 || (++mri->mri_Fallback, FALSE)))
             || !DoSetupMethod(data->wd_RootObject, mri))
