@@ -603,8 +603,14 @@ ZMC(zune_mui4_register_backfill, ZMOD_MUI4DRAW, ZuneMui4drawModule,
  * format has no SORTABLE, so MUI 3 programs never get there). */
 #define ZMC_OFS_ZuneFramesModule_area_round_background 4
 ZMC_CHECK(ZuneFramesModule, area_round_background, 4);
-ZMC(zune_area_round_background, ZMOD_FRAMES, ZuneFramesModule,
-    area_round_background, 4, 0);
+/* called for every rounded object drawn: through the kept table */
+UBYTE zune_area_round_background(Object *obj, ULONG flags,
+    const struct ZuneFrameGfx *zframe, BOOL drawframe)
+{
+    const struct ZuneFramesModule *m = zune_frames_module();
+
+    return m ? m->area_round_background(obj, flags, zframe, drawframe) : 0;
+}
 #define ZMC_OFS_ZuneFramesModule_active_outline 8
 ZMC_CHECK(ZuneFramesModule, active_outline, 8);
 ZMC(zune_round_outline, ZMOD_FRAMES, ZuneFramesModule, active_outline, 2, 0);

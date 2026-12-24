@@ -10,6 +10,14 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ### Faster
 
+- Rounded frames, and with them the Up Rough themes, are drawn up to four times
+  as fast, with the same pixels: a plain background is filled directly instead
+  of through a clip region, and the corners no longer draw pixels twice. With
+  Up Rough Dark on an A1200: full redraw 646 -> 153 ms, button click 69 -> 21 ms,
+  window open and close 1,086 -> 456 ms (default look: 134, 16 and 403 ms).
+- A font of the settings that is not installed is looked for on disk once per
+  window, not once for every font setting that names it (the Up Rough themes
+  name Inter in seven).
 - A window with a filled list opens faster the first time: the rows' widths
   were measured on a drawing area made anew for each row, now on one for all.
   With 200 rows on an A1200: 520 -> 460 ms (MUI 3.8: 542). Later opens are as

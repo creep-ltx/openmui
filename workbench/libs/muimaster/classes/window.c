@@ -1631,6 +1631,8 @@ static void CloseRenderInfoFonts(struct MUI_RenderInfo *mri)
             mri->mri_Fonts[i] = NULL;
         }
     }
+    if (mri->mri_Tail)
+        mri->mri_Tail->FontMissing = 0;
 }
 
 /* Dispose acquired frame references and system images, close cached fonts,

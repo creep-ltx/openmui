@@ -93,6 +93,25 @@ static __attribute__((noinline)) struct TextFont *zune_font_derived(
     return zune_open_font(&ta);
 }
 
+/* Is name ("font/size") the font that was not found, in any size? Every
+ * preset without its font looked for it on disk again, at each request
+ * (MUI 4/5) or window. set: it is now. A checksum, as the settings'
+ * strings may change under an open window. */
+static __attribute__((noinline)) BOOL zune_font_missing(
+    struct MUI_RenderInfo *mri, CONST_STRPTR name, BOOL set)
+{
+    CONST_STRPTR end = FilePart(name);
+    ULONG sum = 1;
+
+    if (!mri->mri_Tail || (!set && !mri->mri_Tail->FontMissing))
+        return FALSE;
+    while (name < end)
+        sum = (sum << 5) + sum + (UBYTE)*name++;
+    if (set)
+        mri->mri_Tail->FontMissing = sum;
+    return mri->mri_Tail->FontMissing == sum;
+}
+
 struct TextFont *zune_font_get(Object *obj, IPTR font)
 {
     struct MUI_GlobalInfo *mgi;
@@ -123,7 +142,7 @@ struct TextFont *zune_font_get(Object *obj, IPTR font)
         if (!name)
             name = mgi->mgi_Prefs->fonts[-preset];
         D(bug("zune_font_get : preset=%d, name=%s\n", preset, name));
-        if (name != NULL && name[0] != 0)
+        if (name != NULL && name[0] != 0 && !zune_font_missing(mri, name, FALSE))
         {
             struct TextAttr ta;
             if ((ta.ta_Name = (char *)AllocVec(strlen(name) + 10, 0)))
@@ -143,6 +162,8 @@ struct TextFont *zune_font_get(Object *obj, IPTR font)
                     strcpy(p, ".font");
                 D(bug("zune_font_get : OpenDiskFont(%s)\n", ta.ta_Name));
                 mri->mri_Fonts[-preset] = zune_open_font(&ta);
+                if (!mri->mri_Fonts[-preset])
+                    zune_font_missing(mri, name, TRUE);
 
                 FreeVec(ta.ta_Name);
             }
