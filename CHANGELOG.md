@@ -6,6 +6,24 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2b7 (2026-12-24, test build)
+
+### Added
+
+- The latest NList classes (0.128) and TextEditor (15.56) and BetterString
+  (11.36), merged with OpenMUI's own fixes: striped rows in NList (Settings,
+  NListviews, Miscellaneous; the second colour is on the Colors page), a
+  horizontal scrollbar, and placeholder text in
+  TextEditor, NList's and NListtree's context menus in the user's language, and
+  five more languages for the settings pages. They take 17 to 60 KB less memory
+  than the official builds of the same versions in their three demos and draw
+  the same pixels.
+
+### Fixed
+
+- NBitmap: pictures with a mask on interleaved screens.
+- NList: a click below the last row no longer selects it.
+
 ## 1.2b6 (2026-12-24, test build)
 
 ### Faster

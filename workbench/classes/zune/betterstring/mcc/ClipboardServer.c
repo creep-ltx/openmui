@@ -2,7 +2,7 @@
 
  BetterString.mcc - A better String gadget MUI Custom Class
  Copyright (C) 1997-2000 Allan Odgaard
- Copyright (C) 2005-2018 BetterString.mcc Open Source Team
+ Copyright (C) 2005-2021 BetterString.mcc Open Source Team
 
  This library is free software; you can redistribute it and/or
  modify it under the terms of the GNU Lesser General Public
@@ -39,6 +39,10 @@
 #include "private.h"
 
 #include "Debug.h"
+
+#ifndef NP_ProgramDir
+#define NP_ProgramDir NP_HomeDir
+#endif
 
 static struct Library *IFFParseBase = NULL;
 #if defined(__amigaos4__)
