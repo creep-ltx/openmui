@@ -132,7 +132,7 @@ static void close_catalog(void)
 }
 extern struct WBStartup *_WBenchMsg;
 
-#define MAXENT 600
+#define MAXENT 1200
 #define PATHLEN 256
 
 enum { E_NEW, E_REPLACED, E_DIR };
@@ -147,6 +147,7 @@ struct Ent
 
 static struct Ent ents[MAXENT];
 static int nents;
+static BOOL lost;       /* an entry of the record did not fit */
 static char *libsdir;
 static char *manifest;
 static char home[PATHLEN];
@@ -452,6 +453,8 @@ static void add_ent(UBYTE kind, const char *s, int len)
         ents[nents].backup = NULL;
         ents[nents++].size = -1;
     }
+    else
+        lost = TRUE;
 }
 
 struct Op { char *from, *to; };
@@ -470,6 +473,7 @@ static void free_all(void)
         FreeVec(ents[i].backup);
     }
     nents = 0;
+    lost = FALSE;
     for (i = 0; i < nops; i++)
     {
         FreeVec(ops[i].from);
@@ -535,7 +539,9 @@ static BOOL read_manifest(void)
         else if (len > 4 && !strncmp(line, "DIR ", 4))
             add_ent(E_DIR, line + 4, len - 4);
     }
-    return libsdir != NULL;
+    /* a record that is not read whole is not acted on: the next line's
+     * SIZE or BACKUP would go to another file's entry */
+    return libsdir != NULL && !lost;
 }
 
 /* Is the entry's file in the LIBS directory (so that it is switched)? */

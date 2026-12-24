@@ -1561,9 +1561,9 @@ static __attribute__((noinline)) ULONG String_Edit(struct IClass *cl,
         }
         else
         {
-            /* ASCII 32-126 is printable in every locale; the locale says
-             * for the rest */
-            if (arg >= 0x7f)
+            /* ASCII 32-126 and Latin-1's 160-255 are printable in every
+             * locale; the locale says for the rest */
+            if (arg >= 0x7f && arg < 0xa0)
             {
                 struct Locale *locale = OpenLocale(NULL);
                 BOOL printable = IsPrint(locale, arg);

@@ -6,6 +6,35 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2b6 (test build)
+
+### Faster
+
+- Rounded buttons with an RGB background on truecolour screens are filled
+  directly, without a clip region, as they are on other screens since 1.1.
+- Objects in a scrolling group are laid out without asking the group for its
+  position twice each.
+
+### Fixed
+
+- After new settings a program starts from their fonts and spacing again. One
+  that had needed smaller fonts or scrollbars to fit the screen kept them until
+  it was started again (`tests/lean/probe/rewrap.c`).
+- A window follows a changed screen mode setting without a restart.
+- Settings program: text fields hold 255 characters instead of 79 (a longer
+  path in a settings file was cut by Save).
+- A picture (Dtpic) replaced by a smaller one while it is shown no longer
+  shows garbage beside it.
+- String's Insert with nothing to insert leaves the cursor where it is;
+  Floattext with SkipChars and justified text keeps within its line buffer;
+  Dirlist does not end a quiet the program started.
+- A public screen that could not be closed keeps its close gadget, and its
+  background picture loads with 16 KB of stack.
+- A window made without contents frees its menus; a program that cannot be
+  iconified does not load its default icon again and again.
+- The installer's switch program reads records of up to 1,200 files and does
+  nothing with a larger one, which it read in part.
+
 ## 1.2b5 (2026-12-24, test build)
 
 ### Faster

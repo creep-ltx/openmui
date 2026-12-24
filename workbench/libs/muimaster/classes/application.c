@@ -2430,7 +2430,7 @@ static IPTR application_input(struct IClass *, Object *, ULONG *, BOOL);
 static IPTR Application__MUIM_InputBuffered(struct IClass *cl, Object *obj,
     struct MUIP_Application_InputBuffered *msg)
 {
-    ULONG signals = SetSignal(0, 0);
+    ULONG signals = 0;
     return application_input(cl, obj, &signals, TRUE);
 }
 
@@ -3508,7 +3508,11 @@ IPTR zune_deep_call(ZuneDeepFunc fn, struct IClass *cl, Object *obj, Msg msg)
     struct MUI_GlobalInfo *mgi = muiNotifyData(obj)->mnd_GlobalInfo;
     Object *app = mgi ? mgi->mgi_ApplicationObject : NULL;
     struct IClass *c = app ? OCLASS(app) : NULL;
+    struct Task *me = SysBase->ThisTask;
 
+    /* enough stack (deep_call's test): no need to find the class */
+    if ((ULONG)&me - (ULONG)me->tc_SPLower >= ZUNE_STACK_LOW + 64)
+        return fn(cl, obj, msg);
     while (c && !(c->cl_ID && !strcmp((char *)c->cl_ID, MUIC_Application)))
         c = c->cl_Super;
     return deep_call(c ? INST_DATA(c, app) : NULL, fn, cl, obj, msg);
@@ -3734,12 +3738,23 @@ static IPTR Application__MUIM_SetConfigdata(struct IClass *cl, Object *obj,
 {
     struct MUI_ApplicationData *data = INST_DATA(cl, obj);
     struct List *windows;
+    struct MinList *list;
+    Object *state, *win;
 
     /* close all currently open windows and remember them, so they can be
      * re-opened with the new settings afterwards */
     windows = Application__CloseWindows(cl, obj);
 
     app_install_configdata(data, msg->configdata);
+    /* the windows may fit into the screen now: start from the settings'
+     * fonts and spacing again */
+    MGI_FALLBACK(&data->app_GlobalInfo) = 0;
+    if ((list = app_windows(data)))
+    {
+        state = (Object *)list->mlh_Head;
+        while ((win = NextObject(&state)))
+            zune_window_unwrap(win);
+    }
     QueueOpenWindows(obj, data, windows);
     return 0;
 }

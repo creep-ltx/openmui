@@ -201,6 +201,23 @@ static inline struct MUI_GroupData *GDATA_(APTR p)
 }
 #define GDATA(cl, obj) GDATA_(INST_DATA(cl, obj))
 
+/* A virtual group's offsets for MUI_Layout, which places each of its
+ * children by them: read, not got (two OM_GETs through the whole class
+ * chain per child at every layout) */
+struct __dummyGroupData__
+{
+    struct MUI_NotifyData mnd;
+    struct MUI_AreaData mad CLASS_INSTANCE_ALIGN;
+    struct MUI_GroupData mgd CLASS_INSTANCE_ALIGN;
+};
+
+const LONG *zune_group_virt_offset(Object *group)
+{
+    struct MUI_GroupData *data = &((struct __dummyGroupData__ *)group)->mgd;
+
+    return &GV(data)->virt_offx;    /* and virt_offy after it */
+}
+
 static inline __attribute__((always_inline)) Object *group_title(struct MUI_GroupData *data)
 {
     return data->x ? data->x->titlegroup : NULL;

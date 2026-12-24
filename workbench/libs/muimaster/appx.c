@@ -446,7 +446,9 @@ BOOL zune_app_iconify(struct MUI_ApplicationData *data, Object *obj,
         data->app_AppIcon = AddAppIconA(0L, 0L, appname, data->app_AppPort,
             BNULL, dobj, NULL);
     back:
-        return data->app_AppIcon || data->app_AppMenu || data->app_Broker;
+        if (data->app_AppIcon || data->app_AppMenu || data->app_Broker)
+            return TRUE;
+        /* not iconified: the default icon goes as at an uniconify */
     }
     if (data->app_AppMenu)
         RemoveAppMenuItem(data->app_AppMenu);
@@ -457,7 +459,7 @@ BOOL zune_app_iconify(struct MUI_ApplicationData *data, Object *obj,
     if (data->app_DefaultDiskObject)
         FreeDiskObject(data->app_DefaultDiskObject);
     data->app_DefaultDiskObject = NULL;
-    return TRUE;
+    return !on;
 }
 
 /* A commodities message (the library replies it): Exchange's commands

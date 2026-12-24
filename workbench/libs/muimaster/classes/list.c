@@ -1909,6 +1909,9 @@ IPTR List__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
     case MUIA_List_Entries:
         STORE = data->entries_num;
         return 1;
+    case MUIA_List_Quiet:       /* MUI 5; Dirlist asks */
+        STORE = !!(data->flags & LIST_QUIET);
+        return 1;
     case MUIA_List_First:
         STORE = data->entries_first;
         return 1;
@@ -2665,7 +2668,6 @@ IPTR List__MUIM_Draw(struct IClass *cl, Object *obj, struct MUIP_Draw *msg)
         data->title_height = 0;
     }
 
-    zune_list_layout_columns(data);
     /* Calc the numbers of entries visible */
     CalcVertVisible(cl, obj);
 

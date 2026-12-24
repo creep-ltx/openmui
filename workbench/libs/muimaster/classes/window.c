@@ -1505,16 +1505,18 @@ static __attribute__((noinline)) BOOL SetupRenderInfo(Object *obj, struct MUI_Wi
      * settings screen that is not open is not opened: muiscreen.library
      * was never opened on AmigaOS 3, the AROS code is gone, trim1). A locked public
      * screen is unlocked at cleanup (MUIWF_SCREENLOCKED). */
-    if (!data->wd_UserScreen && prefs->screenmodeid != ~0)
+    scr = data->wd_UserScreen;
+    if (!scr && prefs->screenmodeid != ~0)
     {
         if (!mgi->mgi_CustomScreen)
             /* It's fine if this fails as there is a fallback case below */
             mgi->mgi_CustomScreen = OpenScreenTags(NULL,
                 SA_DisplayID, prefs->screenmodeid, SA_SharePens, TRUE,
                 SA_FullPalette, TRUE, SA_LikeWorkbench, TRUE, TAG_DONE);
-        data->wd_UserScreen = mgi->mgi_CustomScreen;
+        /* (not kept in the window: the next opening asks again) */
+        scr = mgi->mgi_CustomScreen;
     }
-    if (!(scr = data->wd_UserScreen))
+    if (!scr)
     {
         CONST_STRPTR name = prefs->publicscreen_name;
 
@@ -3862,6 +3864,19 @@ static __attribute__((noinline)) void ChangeRootObject(struct MUI_WindowData *da
     }
 }
 
+/* New settings (Application's SetConfigdata, the windows closed): a window
+ * whose contents scroll because it was larger than the screen gets the
+ * program's own root back, and its next opening decides again */
+void zune_window_unwrap(Object *win)
+{
+    struct MUI_WindowData *data = muiWindowData(win);
+
+    if ((data->wd_Flags & (MUIWF_SCROLLWRAP | MUIWF_OPENED))
+        == MUIWF_SCROLLWRAP)
+        ChangeRootObject(data, win,
+            zune_window_scrollwrap(data->wd_RootObject, ZUNE_SW_PEEK));
+}
+
 static LONG ChainIndex(struct MUI_WindowData *data, Object *obj)
 {
     Object **p = data->wd_Chain;
@@ -4315,6 +4330,10 @@ IPTR Window__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Window_RootObject:
             if (!tag->ti_Data)
             {
+                /* the menus may come after the contents in the list */
+                data->wd_ChildMenustrip = (Object *)GetTagData(
+                    MUIA_Window_Menustrip,
+                    (IPTR)data->wd_ChildMenustrip, msg->ops_AttrList);
                 CoerceMethod(cl, obj, OM_DISPOSE);
                 return 0;
             }

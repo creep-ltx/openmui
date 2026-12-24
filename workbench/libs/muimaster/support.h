@@ -86,6 +86,8 @@ struct ZuneWindowGuard
 void ZuneRememberWindowPosition(Object *window);
 void ZuneWatchWindow(Object *window, struct ZuneWindowGuard *guard);
 void zune_window_ctxmenus(Object *window __asm("a0"));
+void zune_window_unwrap(Object *win);
+const LONG *zune_group_virt_offset(Object *group);
 void zune_window_framedyn(Object *window);
 void zune_window_handler_events(Object *window,
     struct MUI_EventHandlerNode *ehn, ULONG events);

@@ -23,6 +23,7 @@
 #include "support.h"
 #include "frame.h"
 #include "imspec.h"
+#include "imspec_intern.h"
 #include "modules.h"
 #include "frameclip.c"
 #include "datatypescache.h"
@@ -70,8 +71,10 @@ static struct Region *picture_frame_region(const struct dt_custom_frame *cf,
     return region;
 }
 
-/* RectFill of x0, y0 - x1, y1 but for what lies in hole (NULL: all) */
-static void fill_around(struct RastPort *rp, int x0, int y0, int x1, int y1,
+/* x0, y0 - x1, y1 filled with the colour but for what lies in hole (NULL:
+ * all) */
+static void fill_around(struct MUI_RenderInfo *mri,
+    struct MUI_PenSpec_intern *pen, int x0, int y0, int x1, int y1,
     const struct Rectangle *hole)
 {
     struct Rectangle r, parts[4];
@@ -79,7 +82,7 @@ static void fill_around(struct RastPort *rp, int x0, int y0, int x1, int y1,
 
     if (!hole)
     {
-        RectFill(rp, x0, y0, x1, y1);
+        zune_penspec_drawdirect(pen, mri->mri_RastPort, mri, x0, y0, x1, y1);
         return;
     }
     r.MinX = x0;
@@ -88,15 +91,17 @@ static void fill_around(struct RastPort *rp, int x0, int y0, int x1, int y1,
     r.MaxY = y1;
     n = SubtractRectFromRect(&r, (struct Rectangle *)hole, parts);
     for (i = 0; i < n; i++)
-        RectFill(rp, parts[i].MinX, parts[i].MinY, parts[i].MaxX,
-            parts[i].MaxY);
+        zune_penspec_drawdirect(pen, mri->mri_RastPort, mri, parts[i].MinX,
+            parts[i].MinY, parts[i].MaxX, parts[i].MaxY);
 }
 
-/* The rounded inside filled with one pen: the shape of
+/* The rounded inside filled with one colour (a pen's, or on a
+ * truecolour screen an RGB one): the shape of
  * zune_frame_create_clip_region() (frameclip.c) row by row, equal rows
  * together, but for hole. A region of it took most of a round button's drawing time to
  * install and remove. */
-static void round_fill(struct RastPort *rp, LONG pen, int left, int top,
+static void round_fill(struct MUI_RenderInfo *mri,
+    struct MUI_PenSpec_intern *pen, int left, int top,
     int width, int height, int radius, const struct Rectangle *hole)
 {
     int threshold, y, y0 = 0, x, next;
@@ -108,8 +113,6 @@ static void round_fill(struct RastPort *rp, LONG pen, int left, int top,
     if (radius * 2 > height)
         radius = height / 2;
     threshold = (radius > 2) ? (radius - 2) * (radius - 2) : 1;
-    if (rp->FgPen != (BYTE)pen)
-        SetAPen(rp, pen);
     /* x: the first pixel inside in the rows from y0 on, at the top as at
      * the bottom; the row after the corners has all */
     for (x = -1, y = 0; y <= radius; y++, x = next)
@@ -129,15 +132,15 @@ static void round_fill(struct RastPort *rp, LONG pen, int left, int top,
             continue;
         if (y > y0 && x <= width - 1 - x)
         {
-            fill_around(rp, left + x, top + y0, left + width - 1 - x,
+            fill_around(mri, pen, left + x, top + y0, left + width - 1 - x,
                 top + y - 1, hole);
-            fill_around(rp, left + x, top + height - y,
+            fill_around(mri, pen, left + x, top + height - y,
                 left + width - 1 - x, top + height - 1 - y0, hole);
         }
         y0 = y;
     }
     if (radius * 2 < height)
-        fill_around(rp, left, top + radius, left + width - 1,
+        fill_around(mri, pen, left, top + radius, left + width - 1,
             top + height - 1 - radius, hole);
 }
 
@@ -155,7 +158,6 @@ UBYTE zune_area_round_background(Object *obj, ULONG flags,
     struct Region *region;
     APTR clip = (APTR)-1;
     int i, bgtop, bgleft, bgw, bgh, numrects;
-    LONG pen;
     BOOL backfill = (data->mad_Flags2 & (MADF2_CUSTOMBACKFILL
         | MADF2_BACKFILL_ACTIVE)) == MADF2_CUSTOMBACKFILL;
 
@@ -204,9 +206,9 @@ UBYTE zune_area_round_background(Object *obj, ULONG flags,
     r2.MaxY = _mbottom(obj);
     if (!backfill && !cf && ((data->mad_Flags & MADF_FILLAREA)
             || (r2.MinX <= r2.MaxX && r2.MinY <= r2.MaxY))
-        && zune_imspec_fill_pen(background, data->mad_RenderInfo, &pen))
+        && background && background->type == IST_COLOR)
     {
-        round_fill(data->mad_RenderInfo->mri_RastPort, pen, bgleft, bgtop,
+        round_fill(data->mad_RenderInfo, &background->u.penspec, bgleft, bgtop,
             bgw, bgh, frame->border_radius,
             data->mad_Flags & MADF_FILLAREA ? NULL : &r2);
         goto title;

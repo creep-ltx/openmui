@@ -1075,7 +1075,7 @@ IPTR Imageadjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             Child, (IPTR) (bitmap_popasl = (Object *) PopaslObject,
                 MUIA_Popstring_String, (IPTR) (bitmap_string =
                     (Object *) StringObject, StringFrame, MUIA_CycleChain, 1,
-                    End),
+                    MUIA_String_MaxLen, 256, End),
                 MUIA_Popstring_Button, (IPTR) PopButton(MUII_PopFile),
                 End),
             End;
