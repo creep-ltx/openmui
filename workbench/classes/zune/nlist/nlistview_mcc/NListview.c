@@ -688,6 +688,11 @@ static IPTR mNLV_Setup(struct IClass *cl, Object *obj, struct MUIP_Setup *msg)
 }
 
 
+// MUI 4's (V20), not in every header; MUI 3.8 ignores it
+#ifndef MUIM_Application_UnpushMethod
+#define MUIM_Application_UnpushMethod 0x804211ddUL
+#endif
+
 static IPTR mNLV_Cleanup(struct IClass *cl, Object *obj, struct MUIP_Cleanup *msg)
 {
   struct NLVData *data = INST_DATA(cl, obj);
@@ -696,6 +701,10 @@ static IPTR mNLV_Cleanup(struct IClass *cl, Object *obj, struct MUIP_Cleanup *ms
 
   if(_win(obj) != NULL)
     DoMethod(_win(obj), MUIM_Window_RemEventHandler, (IPTR)&data->eh);
+
+  // a pushed method must not reach a disposed object (upstream's fix for
+  // YAM ticket #590)
+  DoMethod(_app(obj), MUIM_Application_UnpushMethod, (IPTR)obj, 0, MUIM_NListview_SetScrollers);
 
   data->SETUP = FALSE;
 

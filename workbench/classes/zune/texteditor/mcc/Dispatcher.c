@@ -275,13 +275,10 @@ static IPTR mSetup(struct IClass *cl, Object *obj, Msg msg)
     data->TabSizePixels = data->TabSize*TextLength(&data->tmprp, " ", 1);
     D(DBF_INPUT, "TabSizePixels: %d", data->TabSizePixels);
 
-    // make sure we have a proper font setup here and
-    // that our spellchecker suggest window object is also
-    // correctly initialized.
-    if(data->font != NULL && (data->SuggestWindow = SuggestWindow(data)) != NULL)
+    // make sure we have a proper font setup here (the spellchecker's
+    // suggest window is made when it is first needed: SpellChecker.c)
+    if(data->font != NULL)
     {
-      DoMethod(_app(obj), OM_ADDMEMBER, data->SuggestWindow);
-
       data->mousemove = FALSE;
       data->ehnode.ehn_Priority = 0;
       data->ehnode.ehn_Flags    = MUI_EHF_GUIMODE;
@@ -335,8 +332,12 @@ static IPTR mCleanup(struct IClass *cl, Object *obj, Msg msg)
 
   DoMethod(_win(obj), MUIM_Window_RemEventHandler, &data->ehnode);
 
-  if(DoMethod(_app(obj), OM_REMMEMBER, data->SuggestWindow))
+  if(data->SuggestWindow != NULL)
+  {
+    DoMethod(_app(obj), OM_REMMEMBER, data->SuggestWindow);
     MUI_DisposeObject(data->SuggestWindow);
+    data->SuggestWindow = NULL;
+  }
 
   // enable that the object will automatically get a border when
   // the ActiveObjectOnClick option is active
@@ -463,7 +464,8 @@ static IPTR mShow(struct IClass *cl, Object *obj, Msg msg)
   InitRastPort(&data->tmprp);
   SetFont(&data->tmprp, data->font);
 
-  set(data->SuggestWindow, MUIA_Window_Open, isFlagSet(data->flags, FLG_PopWindow));
+  if(data->SuggestWindow != NULL)
+    set(data->SuggestWindow, MUIA_Window_Open, isFlagSet(data->flags, FLG_PopWindow));
 
   data->shown = TRUE;
 
@@ -481,7 +483,8 @@ static IPTR mHide(struct IClass *cl, Object *obj, Msg msg)
 
   data->shown = FALSE;
   HideSelectPointer(data, obj);
-  nnset(data->SuggestWindow, MUIA_Window_Open, FALSE);
+  if(data->SuggestWindow != NULL)
+    nnset(data->SuggestWindow, MUIA_Window_Open, FALSE);
   set(_win(obj), MUIA_Window_DisableKeys, 0L);
   MUIG_FreeBitMap(data->doublebuffer);
   data->doublerp.BitMap = NULL;

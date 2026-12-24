@@ -31,9 +31,8 @@ PLUGINS = {
 }
 IMAGE_CLASSES = ('Rawimage.mcc', 'Pixmap.mui', 'Listtree.mcc', 'Listtree.mcp', 'Busy.mcc', 'Busy.mcp',
                  'Calltips.mcc', 'Textinput.mcc', 'Textinputscroll.mcc', 'Aboutbox.mcc', 'AboutWindow.mcc', 'Calendar.mcc',
-                 'Clock.mcc', 'Flexgroup.mcc', 'Graph.mcc', 'Hyperlink.mcc', 'IconImage.mcc',
-                 'Lamp.mcc', 'LoginWindow.mcc', 'PrefsEditor.mcc', 'PrefsWindow.mcc',
-                 'QRCode.mcc', 'SystemPrefsWindow.mcc')
+                 'Clock.mcc', 'Flexgroup.mcc', 'Hyperlink.mcc',
+                 'Lamp.mcc', 'PrefsWindow.mcc', 'QRCode.mcc')
 CLASS_FILES = (*PLUGINS.values(), *IMAGE_CLASSES)
 # The installer's options UP-MCC and the Up Rough themes (dist/Install, own
 # record SYS:OpenMUI/Extras): what OpenMUI itself does not need. Staged by
@@ -85,7 +84,6 @@ def catalog_jobs(build):
         ('workbench/libs/muimaster/catalogs', 'muimaster', 'System/Libs/muimaster.catalog'),
         ('workbench/classes/zune/prefswindow/catalogs', 'prefswindow', 'System/Classes/OpenMUI/PrefsWindow.catalog'),
         ('workbench/classes/zune/aboutwindow/catalogs', 'aboutwindow', 'System/Classes/OpenMUI/AboutWindow.catalog'),
-        ('workbench/classes/zune/systemprefswindow/catalogs', 'systemprefswindow', 'System/Classes/OpenMUI/SystemPrefsWindow.catalog'),
     ]:
         catalog_dir = ROOT / path
         for source in sorted(catalog_dir.glob('*.ct')):
@@ -188,9 +186,8 @@ def sdk(build):
     for path in ('calltips/Calltips_mcc.h', 'aboutbox/Aboutbox_mcc.h', 'lamp/Lamp_mcc.h',
                  'hyperlink/Hyperlink_mcc.h'):
         copy(CLASSES / path, build / 'SDK/include/mui' / Path(path).name)
-    for name in ('aboutwindow', 'calendar', 'clock', 'flexgroup', 'graph', 'iconimage',
-                 'loginwindow', 'prefseditor', 'prefswindow', 'qrcode',
-                 'systemprefswindow'):
+    for name in ('aboutwindow', 'calendar', 'clock', 'flexgroup',
+                 'prefswindow', 'qrcode'):
         copy(CLASSES / name / (name + '.h'), build / 'SDK/include/zune' / (name + '.h'))
     copy(CLASSES / 'rawimage/MCC_Rawimage.doc', build / 'Docs/Rawimage/MCC_Rawimage.doc')
     for name in ('MCC_QRCode.doc', 'LICENSE.Nayuki.txt'):
@@ -211,7 +208,8 @@ def sdk(build):
     docs(build)
     copy(ROOT / 'tests/native/thebar_demo.c', build / 'SDK/examples/TheBarDemo.c')
     for source in (master / 'tutorial/examples').glob('*'):
-        if source.suffix in ('.c', '.h'):
+        # (PanelGroup.c: AROS's class, which OpenMUI does not have)
+        if source.suffix in ('.c', '.h') and source.name != 'PanelGroup.c':
             copy(source, build / 'SDK/examples' / source.name)
 
 

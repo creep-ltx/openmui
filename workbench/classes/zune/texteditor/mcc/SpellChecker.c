@@ -376,6 +376,12 @@ Object *SuggestWindow(struct InstData *data)
           End,
         End;
 
+  if(window == NULL)
+  {
+    RETURN(NULL);
+    return NULL;
+  }
+
   DoMethod(lvobj, MUIM_Notify, MUIA_Listview_DoubleClick, TRUE,
       MUIV_Notify_Self, 3, MUIM_CallHook, &SelectHook, data);
 
@@ -452,7 +458,11 @@ void SuggestWord(struct InstData *data)
 
   ENTER();
 
-  if(IsAlpha(data->mylocale, line->line.Contents[data->CPos_X]))
+  // the window is made at the first word checked
+  if(data->SuggestWindow == NULL && (data->SuggestWindow = SuggestWindow(data)) != NULL)
+    DoMethod(_app(data->object), OM_ADDMEMBER, data->SuggestWindow);
+
+  if(data->SuggestWindow != NULL && IsAlpha(data->mylocale, line->line.Contents[data->CPos_X]))
   {
     if(Enabled(data))
     {

@@ -929,6 +929,11 @@ BOOL StartClipboardServer(void)
                                       #elif defined(__MORPHOS__)
                                       NP_CodeType, CODETYPE_PPC,
                                       #endif
+                                      /* not the first program's drawers,
+                                       * locked as long as the class stays
+                                       * (upstream's fix) */
+                                      NP_CurrentDir, Lock("T:", SHARED_LOCK),
+                                      NP_HomeDir, Lock("T:", SHARED_LOCK),
                                       TAG_DONE);
     if(serverProcess !=  NULL)
     {
