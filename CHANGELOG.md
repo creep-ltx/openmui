@@ -25,6 +25,12 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 - Big list inserts: a row that cannot be the widest is no longer measured
   (fixed-width fonts), and each text is read with one compare per character.
   1,000 rows on an A1200: 250 -> 210 ms (MUI 3.8: 6,647).
+- Pictures the settings name that are not there (settings imported from an
+  uninstalled MUI name `default_OS3/...`) are looked for once, not in up to
+  eight places again for every image of every window opened. New ones are found
+  once a program starts or the settings change. With such settings on an A1200:
+  window open and close 1,006 -> 482 ms, popup 290 -> 145 ms. In
+  `Zpicture.mui` (384 bytes larger); programs without pictures do not load it.
 - On a real A1200 with Emu68 (OS 3.2, Up Rough Dark): button click 4.6 -> 3.6
   ms, window open and close 161 -> 144 ms, full redraw 75 -> 66 ms.
 

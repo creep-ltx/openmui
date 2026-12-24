@@ -752,6 +752,7 @@ static __attribute__((noinline)) BOOL cfg_load(struct IClass *cl,
     BOOL loaded = FALSE;
     LONG res = 0;
 
+    MUIMB(MUIMasterBase)->CfgLoads++;
     /* An application's: the global settings as the library has them,
      * and its own file over them. With nothing but window positions of
      * its own (what an application saves at its end) the settings are

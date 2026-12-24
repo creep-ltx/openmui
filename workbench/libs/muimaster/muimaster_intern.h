@@ -132,6 +132,9 @@ struct MUIMasterBase_intern
     APTR                        IdPrograms;   /* parsed per-program list */
     UBYTE                       IdGlobal;     /* ZUNE_ID_* or 0: automatic */
     UBYTE                       IdLoader;     /* ZUNE_ID_* or 0 */
+    /* counts the settings loads (a program's start, a change): pictures
+     * not found before one are looked for again (datatypescache.c) */
+    UWORD                       CfgLoads;
     struct ZuneOpener {
         struct Task *task;
         APTR splower;   /* another task at the same address: not this */

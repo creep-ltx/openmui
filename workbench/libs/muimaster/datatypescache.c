@@ -1136,6 +1136,65 @@ static __attribute__((noinline)) BOOL dt_load_png(struct dt_node *node,
     return TRUE;
 }
 
+/* The pictures that are not there: settings that name pictures of an
+ * uninstalled MUI had each looked for in up to eight places again, for
+ * every image of every window opened. Checksums of the last ones, all
+ * forgotten when settings are loaded (a program starts, or they change).
+ * Under ZuneSemaphore. */
+#define DT_MISSING 128
+static ULONG dt_missing[DT_MISSING];
+static UWORD dt_nmissing, dt_misspos, dt_missloads;
+
+/* Is filename known to be missing? With add: it did not load; keep it if
+ * there is no such file (a picture that is there may load later, with
+ * more memory). A name without a device means another file in each
+ * program's current drawer: the task is in its checksum. */
+static __attribute__((noinline)) BOOL dt_is_missing(CONST_STRPTR filename,
+    BOOL add)
+{
+    struct Process *me = (struct Process *)FindTask(NULL);
+    CONST_STRPTR s;
+    ULONG sum = 1;
+    UWORD i;
+    BPTR lock;
+    APTR win;
+
+    if (dt_missloads != MUIMB(MUIMasterBase)->CfgLoads)
+    {
+        dt_missloads = MUIMB(MUIMasterBase)->CfgLoads;
+        dt_nmissing = dt_misspos = 0;
+    }
+    if (!add && !dt_nmissing)
+        return FALSE;
+    if (!strchr(filename, ':'))
+        sum = (ULONG)me;
+    for (s = filename; *s; s++)
+        sum = (sum << 5) + sum + (UBYTE)*s;
+    if (!add)
+    {
+        for (i = 0; i < dt_nmissing; i++)
+            if (dt_missing[i] == sum)
+                return TRUE;
+        return FALSE;
+    }
+    if (me->pr_Task.tc_Node.ln_Type != NT_PROCESS)
+        return FALSE;
+    win = me->pr_WindowPtr;
+    me->pr_WindowPtr = (APTR)-1;
+    if ((lock = Lock(filename, SHARED_LOCK)))
+        UnLock(lock);
+    else if (IoErr() != ERROR_NO_FREE_STORE)
+    {
+        dt_missing[dt_misspos] = sum;
+        if (++dt_misspos > dt_nmissing)
+            dt_nmissing = dt_misspos;
+        if (dt_misspos == DT_MISSING)
+            dt_misspos = 0;
+    }
+    me->pr_WindowPtr = win;
+    return FALSE;
+}
+
 struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
 {
     struct dt_node *node;
@@ -1158,6 +1217,11 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
         node = Node_Next(node);
     }
 
+    if (dt_is_missing(filename, FALSE))
+    {
+        ReleaseSemaphore(&MUIMB(MUIMasterBase)->ZuneSemaphore);
+        return NULL;
+    }
     if ((node =
         (struct dt_node *)AllocVec(sizeof(struct dt_node), MEMF_CLEAR)))
     {
@@ -1216,6 +1280,7 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
             FreeVec(node->filename);
         }
         FreeVec(node);
+        dt_is_missing(filename, TRUE);
     }
     ReleaseSemaphore(&MUIMB(MUIMasterBase)->ZuneSemaphore);
     return NULL;
