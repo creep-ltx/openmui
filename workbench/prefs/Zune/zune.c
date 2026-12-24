@@ -106,7 +106,7 @@ struct TagItem prefstags[] =
 /************************************************************************/
 
 void load_prefs(CONST_STRPTR name);
-void save_prefs(CONST_STRPTR name, BOOL envarc);
+BOOL save_prefs(CONST_STRPTR name, BOOL envarc);
 void test_prefs(void);
 void main_open_menu(void);
 void main_saveas_menu(void);
@@ -930,7 +930,14 @@ void main_revert_pressed(void)
 
 void main_save_pressed(void)
 {
-    save_prefs(appname, TRUE);
+    if (!save_prefs(appname, TRUE))
+    {
+        MUI_Request(app, main_wnd, 0, "OpenMUI", "*_OK",
+            "The settings could not be saved.\n"
+            "Is the disk with ENVARC: full or write-protected?\n"
+            "They are in use until the next reboot.");
+        return;
+    }
     DoMethod(app, MUIM_Application_ReturnID, MUIV_Application_ReturnID_Quit);
 }
 
@@ -1052,9 +1059,47 @@ static void reload_behave_as(void)
     }
 }
 
-void save_prefs(CONST_STRPTR name, BOOL envarc)
+/* A file's size, -1 when it is not there */
+static LONG file_size(CONST_STRPTR name)
+{
+    BPTR fh = Open(name, MODE_OLDFILE);
+    LONG size = -1;
+
+    if (fh)
+    {
+        Seek(fh, 0, OFFSET_END);
+        size = Seek(fh, 0, OFFSET_BEGINNING);
+        Close(fh);
+    }
+    return size;
+}
+
+/* The settings to ENVARC:, as name.new first: the old file goes only when
+ * the new one is whole (size: the same settings' in ENV:), so a full or
+ * protected disk leaves it as it was. FALSE: not saved. */
+static __attribute__((noinline)) BOOL save_envarc(Object *configdata,
+    CONST_STRPTR name, LONG size)
+{
+    char file[160], temp[160];
+
+    snprintf(file, sizeof(file), "ENVARC:OpenMUI/%s.prefs", name);
+    snprintf(temp, sizeof(temp), "ENVARC:OpenMUI/%s.new", name);
+    DoMethod(configdata, MUIM_Configdata_Save, (IPTR)temp);
+    if (size >= 0 && file_size(temp) == size)
+    {
+        DeleteFile(file);
+        if (Rename(temp, file))
+            return TRUE;
+    }
+    DeleteFile(temp);
+    return FALSE;
+}
+
+/* FALSE: the settings are in use but could not be saved to ENVARC: */
+BOOL save_prefs(CONST_STRPTR name, BOOL envarc)
 {
     Object *configdata;
+    BOOL saved = TRUE;
 
     all_pages(); /* every page writes its settings */
 
@@ -1093,13 +1138,10 @@ void save_prefs(CONST_STRPTR name, BOOL envarc)
         else
             DoMethod(configdata, MUIM_Dataspace_Remove, MUICFG_Theme);
 
-        if (envarc)
-        {
-            snprintf(buf, 255, "ENVARC:OpenMUI/%s.prefs", name);
-            DoMethod(configdata, MUIM_Configdata_Save, (IPTR)buf);
-        }
         snprintf(buf, 255, "ENV:OpenMUI/%s.prefs", name);
         DoMethod(configdata, MUIM_Configdata_Save, (IPTR)buf);
+        if (envarc)
+            saved = save_envarc(configdata, name, file_size(buf));
         /* The MUI programs get is global, not per program's settings */
         if (!strcmp(name, "global") && zune_behave_as[0])
         {
@@ -1112,6 +1154,7 @@ void save_prefs(CONST_STRPTR name, BOOL envarc)
             MUI_DisposeObject(configdata);
 /*      D(bug("zune::save_prefs: disposed configdata %p\n", configdata)); */
     }
+    return saved;
 }
 
 

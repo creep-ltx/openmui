@@ -8,10 +8,25 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## 1.2b5 (test build)
 
+### Faster
+
+- Objects and notifications come from one memory pool of the library. On an
+  emulated A1200 whose free memory is in 1,000 pieces, as after a long time
+  running, an application with windows is made in 368 ms instead of 809 (MUI
+  3.8: 536); on a freshly started one in 168 instead of 173. It costs 5 KB for
+  the first program and 0.7 KB for each further MUI-Demo.
+- Clock draws itself 14 to 16 times as fast, without the maths libraries: 106 ms
+  instead of 1.7 seconds on a 68000, where it draws once a second.
+
 ### Fixed
 
 - IconImage is back: AboutWindow shows the program's icon with it (an empty
   space in 1.2b4).
+- Settings program: when ENVARC: is full or write-protected, Save says so and
+  the old settings file stays; it was cut to nothing without a word.
+- NList 20.139, NListview 19.94, NListtree 18.46, TextEditor 15.46 and
+  BetterString 11.34: new version numbers, so that the installer puts 1.2b4's
+  fixes in them over the same classes without those.
 
 ## 1.2b4 (2026-12-24, test build)
 
