@@ -1059,8 +1059,11 @@ static void reload_behave_as(void)
     }
 }
 
-/* A file's size, -1 when it is not there */
-static LONG file_size(CONST_STRPTR name)
+/* A file's size, -1 when it is not there (this and save_envarc global:
+ * check_prefs_cancel.py traps them, DOS is not modelled there) */
+LONG file_size(CONST_STRPTR name);
+BOOL save_envarc(Object *configdata, CONST_STRPTR name, LONG size);
+__attribute__((noinline)) LONG file_size(CONST_STRPTR name)
 {
     BPTR fh = Open(name, MODE_OLDFILE);
     LONG size = -1;
@@ -1077,7 +1080,7 @@ static LONG file_size(CONST_STRPTR name)
 /* The settings to ENVARC:, as name.new first: the old file goes only when
  * the new one is whole (size: the same settings' in ENV:), so a full or
  * protected disk leaves it as it was. FALSE: not saved. */
-static __attribute__((noinline)) BOOL save_envarc(Object *configdata,
+__attribute__((noinline)) BOOL save_envarc(Object *configdata,
     CONST_STRPTR name, LONG size)
 {
     char file[160], temp[160];

@@ -289,6 +289,7 @@ _dispose_custom_frame
 _dt_dispose_picture
 _dt_load_brush
 _dt_load_picture
+_file_size
 _load_custom_frame
 _load_prefs
 _main_cancel_pressed
@@ -301,6 +302,7 @@ _main_use_pressed
 _metaDispatcher
 _mui4draw_module
 _restore_env
+_save_envarc
 _snprintf
 _theme_strip
 _theme_underlay
