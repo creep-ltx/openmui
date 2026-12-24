@@ -15,6 +15,9 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   running, an application with windows is made in 368 ms instead of 809 (MUI
   3.8: 536); on a freshly started one in 168 instead of 173. It costs 5 KB for
   the first program and 0.7 KB for each further MUI-Demo.
+- Logos and other pictures of a program's own (Bodychunk, Bitmap): a window with
+  a 316 x 100 logo of 32 colours opens on an A1200 in 692 ms instead of 1,892,
+  as in MUI 3.8 (692). `tests/lean/probe/logospeed.c`.
 - Clock draws itself 14 to 16 times as fast, without the maths libraries: 106 ms
   instead of 1.7 seconds on a 68000, where it draws once a second.
 
