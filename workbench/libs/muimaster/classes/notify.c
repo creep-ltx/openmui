@@ -503,9 +503,20 @@ IPTR Notify__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     struct TagItem *tags = msg->ops_AttrList;
     struct TagItem *tag;
 
-    obj = (Object *) DoSuperMethodA(cl, obj, (Msg) msg);
-    if (!obj)
-        return FALSE;
+    /* rootclass's part made here, from the library's pool (support.c):
+     * obj is the true class until rootclass; the instance cleared and the
+     * class's object count kept, as rootclass does */
+    {
+        struct IClass *tc = (struct IClass *)obj;
+        struct _Object *o = zune_mem_alloc(tc->cl_InstOffset
+            + tc->cl_InstSize + sizeof(struct _Object));
+
+        if (!o)
+            return FALSE;
+        o->o_Class = tc;
+        tc->cl_ObjectCount++;
+        obj = BASEOBJECT(o);
+    }
 
     data = INST_DATA(cl, obj);
 
@@ -571,7 +582,15 @@ IPTR Notify__OM_DISPOSE(struct IClass *cl, Object *obj, Msg msg)
             zune_mem_free(list, sizeof(struct NotifyList));
         data->mnd_NotifyList = NULL;
     }
-    return DoSuperMethodA(cl, obj, msg);
+    /* rootclass's part: OM_NEW made the object */
+    {
+        struct IClass *tc = OCLASS(obj);
+
+        tc->cl_ObjectCount--;
+        zune_mem_free(_OBJECT(obj), tc->cl_InstOffset + tc->cl_InstSize
+            + sizeof(struct _Object));
+    }
+    return TRUE;
 }
 
 /* Match one tag against a live registered node and synchronously deliver

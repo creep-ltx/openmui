@@ -26,6 +26,7 @@ class NotifyHarness(Harness):
         self.dead = False
         self.mem.w32(self.symbols['_UtilityBase'], UTILITY)
         self.mem.w16(CLASS + 32, 0)
+        self.mem.w32(OBJECT - 4, CLASS)  # OCLASS: Notify frees the object
         self.trap(UTILITY - 48, self.next_tag)
         self.trap(EXEC - 258, self.rem_head)
         # notification nodes and lists are sized blocks freed with their
@@ -64,6 +65,10 @@ class NotifyHarness(Harness):
             super().free_vec()
 
     def mem_release(self, address, size):
+        # The object itself: rootclass's part, which Notify frees
+        if address == OBJECT - 12:
+            self.super_method()
+            return
         assert self.allocations.get(address) == size, \
             ('pool free size', hex(address), size, self.allocations.get(address))
         self.freed[address] = bytes([0xa5]) * size

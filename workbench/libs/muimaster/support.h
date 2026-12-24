@@ -38,6 +38,13 @@ struct Library;
 
 /* support.c: a cleared block freed with its size (AllocMem/FreeMem with
  * register arguments: no pushed arguments on the callers' frames) */
+#ifndef ZUNE_POOL_PUDDLE
+#define ZUNE_POOL_PUDDLE 4096
+#endif
+#ifndef ZUNE_POOL_THRESH
+#define ZUNE_POOL_THRESH 1024
+#endif
+void zune_pool_delete(void);
 APTR zune_mem_alloc(ULONG size __asm("d0"));
 void zune_mem_free(APTR block __asm("a1"), ULONG size __asm("d0"));
 
