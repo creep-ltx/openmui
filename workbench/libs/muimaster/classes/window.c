@@ -3623,8 +3623,9 @@ static __attribute__((noinline)) void HandleRawkey(Object *win, struct MUI_Windo
                     && (_flags(ehn->ehn_Object) & MADF_SHOWME))
                 {
                     res = CoerceMethod
-                        (ehn->ehn_Class, ehn->ehn_Object, MUIM_HandleEvent,
-                        (IPTR) NULL, muikey2);
+                        (ehn->ehn_Class ? ehn->ehn_Class
+                            : OCLASS(ehn->ehn_Object), ehn->ehn_Object,
+                        MUIM_HandleEvent, (IPTR) NULL, muikey2);
                     if (!cursor.next || (res & MUI_EventHandlerRC_Eat))
                         goto finished;
                 }

@@ -31,6 +31,10 @@ struct MUI_StringExt
     LONG MlLeftCol;             /* Multiline: first visible column */
     UWORD TiWordWrap;           /* 70 */
     UBYTE TiStyles;
+    UBYTE MlFree;               /* Multiline: scrolled by TopLine or
+                                 * LeftOffset, the cursor may be out of
+                                 * view (the struct's last byte, unused
+                                 * before: its size is the library's) */
 };
 
 /* The pens of the settings' string colours (MUIM_Setup) */
@@ -106,6 +110,13 @@ struct MUI_StringData
  * the whole flags kept them in one more register (Buffer_GetMarkedRange) */
 #define MULTICLICK_IS(data, bit) \
     (((UBYTE *)&(data)->msd_Flags)[0] & (UBYTE)((bit) >> 24))
+
+/* The character under the cursor: in the marked text's colour when the
+ * cursor has the mark's (MUIM_Setup gives it that where its own would be
+ * the background's) */
+#define STRING_CURSORTEXT(data) \
+    ((data)->pens[(data)->pens[SP_CURSOR] == (data)->pens[SP_MARKBG] \
+        ? SP_MARKTEXT : SP_ACTIVE])
 
 /* What the String shows: the stars of a secret, else the text */
 #define STRING_VISUAL(data) (((data)->msd_Flags & MSDF_SECRET) \

@@ -82,7 +82,7 @@ $(OBJ)/textinput.o: textinput_library.c
 $(OBJ)/textinputscroll.o: textinput_library.c
 	@mkdir -p $(@D)
 	$(CC) $(FLAGS) -I. -DTEXTINPUTSCROLL -MMD -MP -c $< -o $@
-$(BUILD)/Libs/MUI/Textinput.mcc: $(OBJ)/textinput.o
+$(BUILD)/Libs/MUI/Textinput.mcc: $(OBJ)/textinput.o $(OBJ)/superattrs.o $(OBJ)/format.o
 	@mkdir -p $(@D)
 	$(CC) $(CPUFLAGS) -noixemul -nostdlib -o $@ $^ -Wl,--start-group -lmui -lgcc -lnix20 -lnix -lamiga -ldebug -Wl,--end-group
 $(BUILD)/Libs/MUI/Textinputscroll.mcc: $(OBJ)/textinputscroll.o

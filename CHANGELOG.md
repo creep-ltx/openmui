@@ -6,6 +6,27 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2b8 (2026-12-25, test build)
+
+### Added
+
+- Textinput.mcc and Textinputscroll.mcc do what the original's do for a text of
+  several lines: it scrolls, with scrollbars beside it, grows as needed, wraps
+  while one types and can be edited in the editor of `ENV:EDITOR`. A field is as
+  wide as the original's (AmiGG's status window was too narrow to read). Sizes
+  and behaviour measured against the original 29.5
+  (`tests/lean/probe/tisize.c`, `tibeh.c`, `tikeys.c`).
+
+### Fixed
+
+- Text fields show their cursor on a screen of four colours: white on blue, as
+  in MUI 3.8. It had the background's grey.
+- The cursor appears when a text field gets the keyboard by Tab or from the
+  program, and goes when it loses it; it came with the first key.
+- `MUIA_Textinput_Multiline` and `MUIA_Textinput_NoInput` work when a text field
+  is made with them; both were ignored since 1.0, so a read-only field could be
+  edited.
+
 ## 1.2b7 (2026-12-24, test build)
 
 ### Added

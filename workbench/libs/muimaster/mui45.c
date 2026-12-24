@@ -342,6 +342,8 @@ static IPTR string_gadget(struct MUI_StringData *data, IPTR *store)
     return TRUE;
 }
 
+static LONG Ml_LineOf(struct MUI_StringData *data, LONG pos);
+
 /* String's MUI 4/5 attributes (classes/string.c gives every Textinput
  * attribute that is not a String one by another name, MUIA_String_Integer64
  * and MUIA_Gadget_Gadget; the extension is made): the Textinput values that
@@ -477,6 +479,54 @@ IPTR zune_string_mui45(Object *obj, struct MUI_StringData *data, ULONG attr,
         else if (init)
             _handle_bool_tag(data->msd_Flags, value,
                 MSDF_NOINPUT | MSDF_TINOINPUT);
+        break;
+
+    /* a Multiline String's view, for Textinputscroll.mcc's scrollers */
+    case MUIA_Textinput_TopLine:
+    case MUIA_Textinput_LeftOffset:
+        {
+            LONG *first = attr == MUIA_Textinput_TopLine ? &x->MlTopLine
+                : &x->MlLeftCol;
+
+            if (store)
+            {
+                *store = *first;
+                break;
+            }
+            if ((LONG)value < 0)
+                value = 0;
+            if (attr == MUIA_Textinput_TopLine)
+                value = MIN((LONG)value, Ml_LineOf(data, data->NumChars));
+            x->MlFree = TRUE;
+            if (*first == (LONG)value)
+                return TRUE;
+            *first = value;
+            data->msd_RedrawReason = NO_REASON;
+            return 2;
+        }
+
+    case MUIA_Textinput_Lines:
+        if (!store)
+            return FALSE;
+        *store = Ml_LineOf(data, data->NumChars) + 1;
+        break;
+
+    /* Textinput.mcc: room for value bytes (a program's own TRUE asks for
+     * one) */
+    case MUIA_Textinput_AutoExpand:
+        if (store)
+            *store = 0;
+        else if (value > data->BufferSize && !x->SecBuffer && !x->gadget)
+        {
+            STRPTR buf = AllocVec(value, MEMF_ANY);
+
+            if (!buf)
+                return FALSE;
+            CopyMem(data->Buffer, buf, data->NumChars + 1);
+            FreeVec(data->Buffer);
+            data->Buffer = buf;
+            data->BufferSize = value;
+        }
         break;
 
     case MUIA_Textinput_Multiline:
@@ -657,10 +707,20 @@ void zune_string_draw45(Object *obj, struct MUI_StringData *data,
         return;
     }
 
-    Ml_Scroll(obj, data);
+    /* a cursor that moved comes into view again after a scroll */
+    if (data->msd_RedrawReason > WENT_INACTIVE)
+        data->ext->MlFree = FALSE;
+    if (!data->ext->MlFree)
+        Ml_Scroll(obj, data);
     if (what & ZUNE_SD_UPDATE)
-        DoMethod(obj, MUIM_DrawBackground, _mleft(obj), _mtop(obj),
-            _mwidth(obj), _mheight(obj), _mleft(obj), _mtop(obj), 0);
+    {
+        /* letters may reach a pixel or two out of their box to the left:
+         * the frame's inner spacing there too */
+        pos = _addleft(obj) >= 4 ? 2 : 0;
+        DoMethod(obj, MUIM_DrawBackground, _mleft(obj) - pos, _mtop(obj),
+            _mwidth(obj) + pos, _mheight(obj), _mleft(obj) - pos, _mtop(obj),
+            0);
+    }
     rows = Ml_Rows(obj);
     pos = Ml_LinePos(data, data->ext->MlTopLine);
     for (row = 0; row < rows; row++)
@@ -683,7 +743,7 @@ void zune_string_draw45(Object *obj, struct MUI_StringData *data,
                 && (LONG)data->BufferPos >= from
                 && (LONG)data->BufferPos <= end)
             {
-                SetABPenDrMd(rp, data->pens[SP_ACTIVE],
+                SetABPenDrMd(rp, STRING_CURSORTEXT(data),
                     data->pens[SP_CURSOR], JAM2);
                 Move(rp, _mleft(obj) + TextLength(rp, text + from,
                     data->BufferPos - from), top);

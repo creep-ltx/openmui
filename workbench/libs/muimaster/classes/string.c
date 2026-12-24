@@ -56,12 +56,12 @@ extern struct Library *MUIMasterBase;
 #define TI_LAST MUIA_Textinputscroll_HorizBar
 #define IS_TI(tag) ((ULONG)((tag) - TI_FIRST) <= (ULONG)(TI_LAST - TI_FIRST))
 /* The Textinput attributes the module takes at OM_NEW/OM_SET, a bit each
- * from TI_FIRST (Multiline, WordWrap, IsNumeric, MinVal, MaxVal, Changed,
+ * from TI_FIRST (Multiline, AutoExpand, LeftOffset, WordWrap, IsNumeric, MinVal, MaxVal, Changed,
  * CursorPos, Editable, MarkStart, MarkEnd, NoInput, SetMin, SetMax, SetVMax,
- * Styles, SetVMin, Font, ResetMarkOnCursor); the others have no function
+ * Styles, SetVMin, TopLine, Font, ResetMarkOnCursor); the others have no function
  * and do not load it (Popplaceholder.mcc gives every String
  * MUIA_Textinput_DefaultPopup) */
-static const ULONG ti_in_module[2] = { 0x493C0001, 0x021009F6 };
+static const ULONG ti_in_module[2] = { 0x493C0029, 0x021809F6 };
 #define TI_IN_MODULE(tag) (ti_in_module[((tag) - TI_FIRST) >> 5] \
     & (1UL << (((tag) - TI_FIRST) & 31)))
 
@@ -606,8 +606,10 @@ IPTR String__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
                 t = MUIA_String_BufferPos;
             else if ((t = ti_alias(t)) == tag->ti_Tag)
             {
+                /* (without ZUNE_STRING_NEW Multiline and NoInput did
+                 * nothing: they can be given only now) */
                 if (TI_IN_MODULE(t))
-                    String_Mui45(obj, data, t, tag, NULL);
+                    String_Mui45(obj, data, t, tag, ZUNE_STRING_NEW);
                 continue;
             }
         }
@@ -700,7 +702,9 @@ IPTR String__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     data->ehn.ehn_Events = IDCMP_MOUSEBUTTONS;
     data->ehn.ehn_Flags = MUI_EHF_GUIMODE;
     data->ehn.ehn_Object = obj;
-    data->ehn.ehn_Class = cl;
+    /* a Multiline String's keys go through its subclass (Textinput.mcc's
+     * word wrap and scrollers), as the original Textinput's do */
+    data->ehn.ehn_Class = MULTILINE(data) ? NULL : cl;
 
     CurrentTime(&data->OldClick_Sec, &data->OldClick_Micro);
 
@@ -1059,6 +1063,17 @@ static __attribute__((noinline)) void string_pens_setup(Object *obj,
         if (psi.p_is_allocated)
             data->pens_obtained |= 1 << i;
     }
+    /* The cursor's default, the mark pen, is the background's grey on a
+     * screen of four colours: no cursor to see. The marked text's colours
+     * then, white on blue there, as MUI 3.8's cursor is. */
+    if (data->pens[SP_CURSOR] == _pens(obj)[MPEN_BACKGROUND])
+    {
+        if (data->pens_obtained & (1 << SP_CURSOR))
+            ReleasePen(muiRenderInfo(obj)->mri_Colormap,
+                data->pens[SP_CURSOR]);
+        data->pens_obtained &= ~(1 << SP_CURSOR);
+        data->pens[SP_CURSOR] = data->pens[SP_MARKBG];
+    }
 }
 
 IPTR String__MUIM_Setup(struct IClass *cl, Object *obj,
@@ -1391,8 +1406,8 @@ IPTR String__MUIM_Draw(struct IClass *cl, Object *obj,
             else
                 text_left = textleft_save
                     + TextLength(rp, dispstr, cursoroffset);
-            SetABPenDrMd(rp, data->pens[SP_ACTIVE], data->pens[SP_CURSOR],
-                JAM2);
+            SetABPenDrMd(rp, STRING_CURSORTEXT(data),
+                data->pens[SP_CURSOR], JAM2);
             Move(rp, text_left, text_top);
             Text(rp, ((data->BufferPos < data->NumChars)
                     ? dispstr + cursoroffset : (STRPTR) " "), 1);
@@ -2311,6 +2326,11 @@ static IPTR String_GoActive(struct IClass *cl, Object *obj, Msg msg)
         data->msd_Flags &= ~MSDF_MULTICLICK;
     }
     string_activity(obj, data, active);
+    /* The new background has drawn the String (Draw clears the reason),
+     * but not where both states have the same one, as by default: the
+     * cursor then came with the first key, and stayed after the String */
+    if (data->msd_RedrawReason != NO_REASON)
+        MUI_Redraw(obj, MADF_DRAWUPDATE);
     return 0;
 }
 
