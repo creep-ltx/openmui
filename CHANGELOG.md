@@ -36,7 +36,8 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   itself instead of through datatypes, which took a tenth of a second or more
   for each, at every window opening. With imported settings that use nine of
   them on an A1200: window open and close 2,747 -> 587 ms, uniconify 2,649 ->
-  527 ms. `Zpicture.mui` is 2.3 KB larger; programs without pictures do not
+  527 ms; on a real A1200 with Emu68: 414 -> 163 and 388 -> 140 ms.
+  `Zpicture.mui` is 2.3 KB larger; programs without pictures do not
   load it.
 - On a real A1200 with Emu68 (OS 3.2, Up Rough Dark): button click 4.6 -> 3.6
   ms, window open and close 161 -> 144 ms, full redraw 75 -> 66 ms.
