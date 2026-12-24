@@ -749,6 +749,9 @@ int init_gui(void)
 
         return 1;
     }
+    /* no application, mostly because the program runs already: the page
+     * icons and the .mcp libraries go (40 KB a time) */
+    deinit_gui();
     return 0;
 }
 

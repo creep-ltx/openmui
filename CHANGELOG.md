@@ -6,7 +6,7 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.2b6 (test build)
+## 1.2b6 (2026-12-24, test build)
 
 ### Faster
 
@@ -21,6 +21,8 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   that had needed smaller fonts or scrollbars to fit the screen kept them until
   it was started again (`tests/lean/probe/rewrap.c`).
 - A window follows a changed screen mode setting without a restart.
+- Settings program: starting it while it is already running lost about 40 KB of
+  memory each time.
 - Settings program: text fields hold 255 characters instead of 79 (a longer
   path in a settings file was cut by Save).
 - A picture (Dtpic) replaced by a smaller one while it is shown no longer
