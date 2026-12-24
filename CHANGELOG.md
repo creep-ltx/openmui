@@ -31,8 +31,23 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   once a program starts or the settings change. With such settings on an A1200:
   window open and close 1,006 -> 482 ms, popup 290 -> 145 ms. In
   `Zpicture.mui` (384 bytes larger); programs without pictures do not load it.
+- MUI's picture files for arrows, check marks and the like (`3:` and `4:`
+  images, for example `default_OS3/ArrowUp_framed.mf0`) are read by OpenMUI
+  itself instead of through datatypes, which took a tenth of a second or more
+  for each, at every window opening. With imported settings that use nine of
+  them on an A1200: window open and close 2,747 -> 587 ms, uniconify 2,649 ->
+  527 ms. `Zpicture.mui` is 2.3 KB larger; programs without pictures do not
+  load it.
 - On a real A1200 with Emu68 (OS 3.2, Up Rough Dark): button click 4.6 -> 3.6
   ms, window open and close 161 -> 144 ms, full redraw 75 -> 66 ms.
+
+### Pictures as MUI draws them
+
+- The colour numbers in those picture files mean MUI's pens (shine, shadow,
+  text, fill...), as in MUI 3.8 and 5: arrows and check marks now follow your
+  pen settings. OpenMUI drew the file's own colours, on a 4-colour screen as a
+  checkerboard, and on OS 3.1 without transparency. All 234 such files that
+  come with MUI 5 now give MUI 3.8's pixels when its pens are the same.
 
 ### Windows larger than the screen
 

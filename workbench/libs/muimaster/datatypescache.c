@@ -50,6 +50,7 @@ extern struct Library *MUIMasterBase;
 #define DTC_PICTURES 0
 #endif
 #if DTC_PICTURES
+#include "ilbmdecode.c"
 static struct List dt_list;
 static int dt_initialized;
 #endif
@@ -377,6 +378,11 @@ static struct BitMap *dt_node_bitmap(struct dt_node *node, APTR *mask,
     struct BitMap *bitmap = NULL;
 
     *mask = NULL;
+    if (node->ilbm)
+    {
+        *mask = node->ilbm->mask;
+        return node->ilbm->bm;
+    }
     if (node->png)
     {
         *mask = node->png->mask;
@@ -1195,7 +1201,8 @@ static __attribute__((noinline)) BOOL dt_is_missing(CONST_STRPTR filename,
     return FALSE;
 }
 
-struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
+struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr,
+    const UWORD *pens)
 {
     struct dt_node *node;
     ObtainSemaphore(&MUIMB(MUIMasterBase)->ZuneSemaphore);
@@ -1208,7 +1215,9 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
     node = List_First(&dt_list);
     while (node)
     {
-        if (!Stricmp(filename, node->filename) && scr == node->scr)
+        if (!Stricmp(filename, node->filename) && scr == node->scr
+            && (node->ilbm ? pens && !memcmp(pens, node->ilbm->pens,
+                sizeof(node->ilbm->pens)) : node->brush == (pens != NULL)))
         {
             node->count++;
             ReleaseSemaphore(&MUIMB(MUIMasterBase)->ZuneSemaphore);
@@ -1253,7 +1262,13 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
             }
             else
             {
-                if (dt_load_png(node, filename, scr)
+                if (pens && scr
+                    && (node->ilbm = ilbm_load(filename, scr, pens)))
+                {
+                    node->width = node->ilbm->w;
+                    node->height = node->ilbm->h;
+                }
+                if (node->ilbm || dt_load_png(node, filename, scr)
                     || (node->o = LoadDTPicture(filename, scr, TRUE, TRUE)))
                 {
                     struct BitMapHeader *bmhd = NULL;
@@ -1270,6 +1285,7 @@ struct dt_node *dt_load_picture(CONST_STRPTR filename, struct Screen *scr)
                         D(bug("[Zune:DTC] %s: picture @ 0x%p = %ldx%ld\n", __func__, node->o,
                                 node->width, node->height));
                     }
+                    node->brush = pens != NULL;
                     node->scr = scr;
                     node->count = 1;
                     AddTail((struct List *)&dt_list, (struct Node *)node);
@@ -1306,6 +1322,8 @@ void dt_dispose_picture(struct dt_node *node)
             }
             if (node->mode == MODE_PROP)
                 FreePropConfig(node);
+            else if (node->ilbm)
+                ilbm_free(node->ilbm);
             else if (node->png)
                 dt_png_free(node->png);
             else
@@ -1347,7 +1365,7 @@ void dt_put_on_rastport(struct dt_node *node, struct RastPort *rp, int x,
     BOOL doAlpha = TRUE;
 
     o = node->o;
-    if (NULL == o && NULL == node->png)
+    if (NULL == o && NULL == node->png && NULL == node->ilbm)
         return;
 
 #ifdef __mc68000
@@ -1415,7 +1433,7 @@ void dt_put_mim_on_rastport(struct dt_node *node, struct RastPort *rp,
     Object *o;
 
     o = node->o;
-    if (NULL == o && NULL == node->png)
+    if (NULL == o && NULL == node->png && NULL == node->ilbm)
         return;
     int width = dt_width(node) >> 1;
     BOOL doAlpha = TRUE;
@@ -1622,7 +1640,7 @@ void dt_put_on_rastport_tiled(struct dt_node *node, struct RastPort *rp,
     APTR mask;
 
     o = node->o;
-    if ((!o && !node->png) || dt_width(node) <= 0 || dt_height(node) <= 0
+    if ((!o && !node->png && !node->ilbm) || dt_width(node) <= 0 || dt_height(node) <= 0
         || x2 < x1 || y2 < y1)
         return;
 

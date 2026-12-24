@@ -279,7 +279,8 @@ static __attribute__((noinline)) void zune_imspec_free(
 
 /* A brush picture: by its name, or for a name without a device in the
  * images drawers */
-static struct dt_node *load_brush(CONST_STRPTR name, struct Screen *scr)
+static struct dt_node *load_brush(CONST_STRPTR name,
+    struct MUI_RenderInfo *mri)
 {
     static CONST_STRPTR const prefixes[] = {
         IMSPEC_EXTERNAL_PREFIX,
@@ -290,7 +291,8 @@ static struct dt_node *load_brush(CONST_STRPTR name, struct Screen *scr)
         IMSPEC_EXTERNAL_PREFIX3,
 #endif
     };
-    struct dt_node *dt = dt_load_picture(name, scr);
+    struct dt_node *dt = dt_load_picture(name, mri->mri_Screen,
+        mri->mri_Pens);
     int p, size;
     STRPTR fullpath;
 
@@ -304,7 +306,7 @@ static struct dt_node *load_brush(CONST_STRPTR name, struct Screen *scr)
             strcpy(fullpath, prefixes[p]);
             strcat(fullpath, name);
             fullpath[size - 1] = 0;
-            dt = dt_load_picture(fullpath, scr);
+            dt = dt_load_picture(fullpath, mri->mri_Screen, mri->mri_Pens);
             FreeVec(fullpath);
         }
     }
@@ -383,16 +385,15 @@ struct MUI_ImageSpec_intern *zune_imspec_setup(IPTR s,
             &spec->u.boopsi.base, &spec->u.boopsi.obj, spec->u.boopsi.size);
         break;
     case IST_BRUSH:
-        spec->u.brush.dt[0] = load_brush(spec->u.brush.filename[0],
-            mri->mri_Screen);
+        spec->u.brush.dt[0] = load_brush(spec->u.brush.filename[0], mri);
         spec->u.brush.dt[1] = spec->u.brush.filename[1]
-            ? load_brush(spec->u.brush.filename[1], mri->mri_Screen)
+            ? load_brush(spec->u.brush.filename[1], mri)
             : spec->u.brush.dt[0];
         break;
     case IST_BITMAP:
         if (spec->u.bitmap.filename)
             spec->u.bitmap.dt = dt_load_picture(spec->u.bitmap.filename,
-                mri->mri_Screen);
+                mri->mri_Screen, NULL);
         break;
     case IST_SCALED_GRADIENT:
     case IST_TILED_GRADIENT:

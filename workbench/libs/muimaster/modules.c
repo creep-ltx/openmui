@@ -358,7 +358,7 @@ struct ZMenu *zune_open_menu(struct Window *wnd, struct NewMenu *newmenu)
 /* Datatype pictures (brush and bitmap image specs, menu images) and
  * custom frames (datatypescache.c); a custom frame is only drawn with
  * pictures the module loaded */
-ZMC(dt_load_picture, ZMOD_PICTURE, ZunePictureModule, load_picture, 2, 0);
+ZMC(dt_load_picture, ZMOD_PICTURE, ZunePictureModule, load_picture, 3, 0);
 ZMC(dt_dispose_picture, ZMOD_PICTURE, ZunePictureModule, dispose_picture,
     ZMC_GUARD + 1, 0);
 ZMC(dt_put_on_rastport, ZMOD_PICTURE, ZunePictureModule, put_on_rastport,

@@ -1702,7 +1702,7 @@ static void MenuImages(struct MenuHandlerData *mhd, struct MenuItem *items)
             {
                 strcpy(path, "TBIMAGES:");
                 strcat(path, aiss);
-                picture = dt_load_picture(path, mhd->scr);
+                picture = dt_load_picture(path, mhd->scr, NULL);
                 FreeVec(path);
             }
         }

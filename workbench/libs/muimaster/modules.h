@@ -111,7 +111,8 @@ struct RastPort;
 struct Screen;
 struct ZunePictureModule
 {
-    struct dt_node *(*load_picture)(CONST_STRPTR, struct Screen *);
+    struct dt_node *(*load_picture)(CONST_STRPTR, struct Screen *,
+        const UWORD *);
     void (*dispose_picture)(struct dt_node *);
     void (*put_on_rastport)(struct dt_node *, struct RastPort *, int, int);
     void (*put_mim_on_rastport)(struct dt_node *, struct RastPort *, int,
