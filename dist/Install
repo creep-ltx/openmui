@@ -306,14 +306,14 @@
         (
             (set #nrebuilt (+ #nrebuilt 1))
             (P_Line (cat #name " " (P_Version #bv)
-                ": an earlier OpenMUI/Zune68 build, in the backup, updated."))
+                ": earlier build, updated."))
             (P_Put #src #libsmui #name)
         )
     (if (>= #best #bv)
         (
             (set #nkept (+ #nkept 1))
-            (P_Line (cat #name " " (P_Version #best) ": yours, kept ("
-                "bundled: " (P_Version #bv) ")."))
+            (P_Line (cat #name " " (P_Version #best) ": kept (bundled: "
+                (P_Version #bv) ")."))
         )
         (
             (if (>= #best 0)
@@ -321,8 +321,8 @@
                     (
                         (set #nolder (+ #nolder 1))
                         (P_Line (cat #name " " (P_Version #best)
-                            ": yours, older: in the backup, the bundled "
-                            (P_Version #bv) " installed."))
+                            ": older, now "
+                            (P_Version #bv) "."))
                     )
                     (
                         (set #nleft (+ #nleft 1))
@@ -360,8 +360,8 @@
     (if (>= #best #bv)
         (
             (set #nkept (+ #nkept 1))
-            (P_Line (cat #name " " (P_Version #best) ": yours, kept ("
-                "bundled: " (P_Version #bv) ")."))
+            (P_Line (cat #name " " (P_Version #best) ": kept (bundled: "
+                (P_Version #bv) ")."))
         )
         (P_Put #src #libsdir #name)
     )
@@ -378,8 +378,66 @@
     )
 )
 
-; The rows #t takes on a message page: each line, and one more for every
-; 50 characters of it (the page wraps at about 52)
+; Text on message pages. A page holds 13 rows above the buttons and the
+; Installer neither scrolls nor stops there: anything longer runs behind the
+; buttons. So every text whose length is not fixed goes through P_Paged,
+; which counts rows, not lines: a line of more than 50 characters wraps (the
+; page is about 52 wide), and as it breaks at words, each row after the
+; first is counted as 40.
+(procedure P_LineRows #n
+    (if (> #n 50) (+ 1 (/ (- #n 1) 40)) 1)
+)
+
+; One pass over #ptext: counts the pages in #pg, and shows them if #pshow.
+; At most 10 rows a page, under the title and a blank row.
+(procedure P_PageWalk #pshow
+    (set #pg 0)
+    (set #pos 0)
+    (set #start 0)
+    (set #rows 0)
+    (set #len (strlen #ptext))
+    (while (< #start #len)
+        (
+            ; the next line, #pos to #eol
+            (set #eol #pos)
+            (while (and (< #eol #len) (<> (substr #ptext #eol 1) "\n"))
+                (set #eol (+ #eol 1))
+            )
+            (set #lrows (P_LineRows (- #eol #pos)))
+            ; the page ends before a line that does not fit, and at the end
+            (if (or (>= #pos #len)
+                    (and (> #rows 0) (> (+ #rows #lrows) 10)))
+                (
+                    (set #pg (+ #pg 1))
+                    (if #pshow
+                        (message #ptitle
+                            (if (> #np 1) (cat ", page " #pg " of " #np) "")
+                            ":\n\n" (substr #ptext #start (- #pos #start))
+                            (all))
+                    )
+                    (set #start #pos)
+                    (set #rows 0)
+                )
+                (
+                    (set #rows (+ #rows #lrows))
+                    (set #pos (+ #eol 1))
+                    (if (> #pos #len) (set #pos #len))
+                )
+            )
+        )
+    )
+)
+
+(procedure P_Paged #ptitle0 #ptext0
+    (set #ptitle #ptitle0)
+    (set #ptext #ptext0)
+    (set #np 0)
+    (P_PageWalk 0)
+    (set #np #pg)
+    (P_PageWalk 1)
+)
+
+; The rows of a text, for joining two texts on one page
 (procedure P_Rows #t
     (set #rows 0)
     (set #rp 0)
@@ -390,44 +448,11 @@
             (while (and (< #rp #rlen) (<> (substr #t #rp 1) "\n"))
                 (set #rp (+ #rp 1))
             )
-            (set #rows (+ #rows 1))
-            (if (> (- #rp #rs) 50)
-                (set #rows (+ #rows (/ (- (- #rp #rs) 1) 50))))
+            (set #rows (+ #rows (P_LineRows (- #rp #rs))))
             (set #rp (+ #rp 1))
         )
     )
     #rows
-)
-
-; The details on pages of 8 lines at most, one message each
-(procedure P_Pages
-    (set #np (/ (+ #nlines 7) 8))
-    (set #pos 0)
-    (set #len (strlen #report))
-    (set #pg 1)
-    (while (<= #pg #np)
-        (
-            (set #start #pos)
-            (set #cnt 0)
-            (while (and (< #cnt 8) (< #pos #len))
-                (
-                    (while (and (< #pos #len) (<> (substr #report #pos 1) "\n"))
-                        (set #pos (+ #pos 1))
-                    )
-                    (set #pos (+ #pos 1))
-                    (set #cnt (+ #cnt 1))
-                )
-            )
-            (message "Details, page " #pg " of " #np "\n\n"
-                (substr #report #start (- #pos #start))
-                (if (= #pg #np)
-                    (if (= @pretend 0)
-                        (cat "\nAll of it: " #repfile) "")
-                    "")
-                (all))
-            (set #pg (+ #pg 1))
-        )
-    )
 )
 
 (onerror
@@ -567,11 +592,11 @@
         (cat "OpenMUI goes to " #libsdir ". Nothing is added to S:Startup-"
              "Sequence or S:User-Startup.")))
 ; A page holds 13 rows above the buttons: the heading and a blank row, the
-; list, a blank row and the 3 rows of #tail. A longer list gets a page of
+; list, a blank row and the 3 rows of #tail. A longer list gets pages of
 ; its own, so that no text is hidden behind the buttons.
 (if (> (P_Rows #found) 7)
     (
-        (message "On this Amiga:\n\n" #found (all))
+        (P_Paged "On this Amiga" #found)
         (message #tail (all))
     )
     (message "On this Amiga:\n\n" #found "\n" #tail (all))
@@ -828,30 +853,34 @@
 (if @pretend
     (message "Pretend mode: nothing was changed.\n\n"
         "Your classes that would be kept: " #nkept "." (all))
-    (message "OpenMUI [EDITION] is installed: " #done " files.\n"
-        (if (> #nb 0)
-            (cat #nb " files it replaced are kept in\n" #backup ".\n") "")
-        (if (> #nkept 0)
-            (cat #nkept " of your own classes were the same or newer\n"
-                "and were kept.\n") "")
-        (if (> #nolder 0)
-            (cat #nolder " older classes of yours are in the backup.\n") "")
-        (if (> #nrebuilt 0)
-            (cat #nrebuilt " classes from an earlier OpenMUI or Zune68\n"
-                "were updated (the old ones are in the backup).\n") "")
-        (if (> #nleft 0)
-            (cat #nleft " older classes of yours are left where they are.\n") "")
-        (if (> #nown 0)
-            (cat #nown " classes of " #muiname " stay for it.\n") "")
+    (message "OpenMUI [EDITION] is installed: " #done " files.\n\n"
+        "Reboot to use it.\nSettings: SYS:Prefs/OpenMUI.\n"
+        "To remove everything: Uninstall in " #home ".\n"
         (if #upmcc "UP-MCC is installed.\n" "")
         (if #themes "The Up Rough themes are in the Theme cycle.\n" "")
-        "Reboot to use it. Settings: SYS:Prefs/OpenMUI.\n"
-        "To remove everything: Uninstall in " #home ".\n"
         (if (> #nlines 0)
-            (cat "Details follow on " (/ (+ #nlines 7) 8) " page"
-                (if (> #nlines 8) "s" "") ", and in\n" #repfile)
+            (cat "\nWhat was kept and updated follows, and is in\n" #repfile)
             "")
         (all))
 )
-(if (> #nlines 0) (P_Pages))
+; the counts, then every class; all of it counted into pages
+(set #sum "")
+(if (= @pretend 0)
+    (set #sum (cat
+        (if (> #nb 0)
+            (cat #nb " replaced files are kept in the backup.\n") "")
+        (if (> #nkept 0)
+            (cat #nkept " of your classes, same or newer, were kept.\n") "")
+        (if (> #nolder 0)
+            (cat #nolder " older classes of yours are in the backup.\n") "")
+        (if (> #nrebuilt 0)
+            (cat #nrebuilt " classes of an earlier OpenMUI were updated.\n") "")
+        (if (> #nleft 0)
+            (cat #nleft " older classes of yours are left in place.\n") "")
+        (if (> #nown 0)
+            (cat #nown " classes of " #muiname " stay for it.\n") "")))
+)
+(if (and (<> #sum "") (> #nlines 0)) (set #sum (cat #sum "\n")))
+(if (or (<> #sum "") (> #nlines 0))
+    (P_Paged "Details" (cat #sum #report)))
 (exit (quiet))

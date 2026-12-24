@@ -6,6 +6,16 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2b3 (2026-12-24, test build)
+
+### Fixed
+
+- Installer: no page runs behind the buttons any more. The last pages (what was
+  installed, and the details) counted lines, not the rows they wrap to; now
+  every list is divided into pages by its rows. The page after installing says
+  first what to do next; the counts follow with the details, one row for each
+  class.
+
 ## 1.2b1 (2026-12-24, test build)
 
 ### Faster
