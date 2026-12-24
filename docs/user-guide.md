@@ -11,7 +11,7 @@ MUI 5. Its look and memory use follow MUI 3.8.
 > Zune, the MUI-compatible toolkit of AROS (The AROS Development Team), as
 > ported to AmigaOS 3 by Stefan Reinauer (Zune68).
 
-**Version 1.2b3.** Problem reports: see
+**Version 1.2b4.** Problem reports: see
 [Reporting a problem](#reporting-a-problem).
 
 ## Memory and speed
@@ -37,7 +37,7 @@ Further figures: [README](../README.md#speed).
 
 ## Installing
 
-1. Unpack the archive `OpenMUI-1.0-YYYY.MM.DD-amigaos3-m68k.lha`.
+1. Unpack the archive `OpenMUI-VERSION-YYYY.MM.DD-amigaos3-m68k.lha`.
 2. Double-click *Install*, or from a Shell in that drawer:
    `Installer Install MINUSER AVERAGE`.
 3. Reboot when it is done.
@@ -158,8 +158,8 @@ SYS:OpenMUI/Data/OpenMUISwitch STATUS       ; what is installed where
 ```
 
 `UNINSTALL` and the other actions also take `SETTINGS` (with `UNINSTALL`:
-remove `ENV:OpenMUI` and `ENVARC:OpenMUI` too, and an earlier test build's
-`ENV:Zune` and `ENVARC:Zune`), `QUIET` and `HOME=<drawer>`.
+remove `ENV:OpenMUI` and `ENVARC:OpenMUI` too (an earlier test build's
+`ENV:Zune` and `ENVARC:Zune` were moved there), `QUIET` and `HOME=<drawer>`.
 
 ## Uninstalling
 
@@ -311,7 +311,7 @@ authors and artists. Put your own into `LIBS:OpenMUI/Images`.
 
 ## The files in LIBS:OpenMUI
 
-About 45 rarely used classes and parts of the library are files of their own
+About 60 rarely used classes and parts of the library are files of their own
 in `LIBS:OpenMUI`, and are loaded the first time a program needs one. This keeps
 the library, and the memory a program takes, small. Class files are named
 `<Name>.mui` (for example `Register.mui`, `Gauge.mui`, `Popasl.mui`). Parts of

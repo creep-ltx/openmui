@@ -12,7 +12,7 @@ use follow MUI 3.8.
 > 4 and 5 were studied black-box only: their behaviour was measured and their
 > public documentation read; their code was never read, disassembled or copied.
 
-**Version 1.2b3.** All figures in this document come from
+**Version 1.2b4.** All figures in this document come from
 cycle-exact emulation (FS-UAE) of an A1200 and an A600. They have not been
 measured on a real Amiga.
 
@@ -132,7 +132,7 @@ behaviour):
   a MUI 3 program sees MUI 3.8 (19.35), a MUI 4 program MUI 4, a MUI 5
   program MUI 5 (21.227). The preferences have "Behave as" (Automatic, MUI 3.8,
   MUI 4, MUI 5) and a list of programs with a MUI of their own.
-- **On-demand class files.** About 45 rarely used classes and library parts are
+- **On-demand class files.** About 60 rarely used classes and library parts are
   separate files in `LIBS:OpenMUI`, loaded the first time a program needs one.
   A MUI 3 program pays nothing for MUI 4/5 features.
 - **OpenMUI preferences** (`SYS:Prefs/OpenMUI`) with an import of MUI 3.8's

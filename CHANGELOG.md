@@ -6,6 +6,95 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2b4 (2026-12-24, test build)
+
+A review of the whole project (code, MUI 3/4/5 compatibility against real MUI
+3.8 and MUI 5, leaks and crashes under test, speed and memory), and what it
+found. The library is about 400 bytes larger than 1.2b3.
+
+### Faster
+
+- With pictures from MUI in the settings (`3:` and `4:` images) on an A1200:
+  window open and close 584 -> 411 ms, uniconify 534 -> 345 ms, a program's
+  first window 1,590 -> 850 ms. The pictures (24 at most) stay in memory until
+  the last MUI program ends, and are found with one look at the disk each.
+- A window's menus are made from their objects directly instead of with 438
+  attribute calls. Default look on an A1200: window open and close 404 -> 375
+  ms, uniconify 342 -> 311 ms.
+- A button click allocates no memory any more. On a machine that has run for a
+  while (memory in many pieces) that search made each click slower.
+- A click in a list that allows several selected rows redraws the rows that
+  changed, not the whole list.
+- Balance needs no maths library: it works without
+  mathieeedoubbas.library, and programs with one start without loading it.
+- PNG pictures on planar screens are prepared without divisions per pixel.
+- TextEditor makes its spelling window when it is first used, not for every
+  object at every window opening. A Listtree takes 1 KB of memory at first, not
+  16. The text of an Aboutbox is no longer built in quadratic time.
+
+### Fixed: crashes and hangs
+
+- MUI 4/5 programs: a notification to `MUIV_Notify_ParentParent` or
+  `ParentParentParent`, and the fonts Gauge, Menu, Tab, Bubble and Huge.
+- Opening a popup (`MUIM_Popstring_Open`) of a closed window or an iconified
+  program hung it.
+- Without memory: a window that scrolls because it does not fit the screen, a
+  Scrollgroup, a grid's sizes, the file and font panels, a Boopsi gadget.
+- Esc in a window that its program disposes on `MUIA_Window_CloseRequest`; a
+  signal input handler that removes itself; a button that closes its window when
+  pressed.
+- Listtree: an entry whose text has "O[" in it ("VIDEO[1]").
+- Settings program: an image of a kind dropped on a popup for another kind; a
+  damaged theme file hung it at every start.
+- Aboutbox on OS 3.1 (it called functions of OS 3.5's icon.library); NListview
+  disposed right after it was filled; Busy with a size or number of 0; very
+  narrow Register tabs; a font name of 200 or more characters in a damaged
+  settings file; a picture file without planes.
+
+### Fixed: installer and settings
+
+- An update no longer stops, for good, when another program has replaced a
+  file OpenMUI installed. Such a file is left alone, and the older file it once
+  replaced is kept as `SYS:OpenMUI/Data/Backup/Kept-...`.
+- The installer asks what to install before it removes the earlier version:
+  Abort there changes nothing.
+- "Use real MUI" is offered again after an update when the real library was in
+  the first LIBS: drawer. Settings of Zune68 itself are left where they are.
+- Cancel after Test kept only 15 characters of the list of programs with a MUI
+  version of their own.
+- `BehaveAs` written by hand as `3.8`, `4` or `5` is understood by the
+  settings program too. Revert forgets an opened file. A program's own settings
+  are not overwritten when there was no memory to read them.
+- Windows stay where they are when the settings change (they went back to where
+  they were when the program last quit).
+
+### Compatibility
+
+- MUI 3 programs: a String without `MUIA_String_MaxLen` holds 126 characters,
+  as in MUI 3.8 (79 before).
+- MUI 4/5 programs: `MUIA_Textinput_AcceptChars`, `RejectChars`,
+  `AttachedList`, `AdvanceOnCR` and `RemainActive` work on a String.
+  A program keeps the MUI version it asked for when memory runs short.
+- List: `MUIA_List_AdjustHeight` gives MUI 3.8's height (it was four rows too
+  much); `MUIA_List_Active` of an empty new list makes the first entry active;
+  the columns are measured again after `MUIM_List_Clear`, and the rows in view
+  when a window with a display hook opens again.
+- Radio does not notify a value that is out of range or already set. Popstring
+  toggles by default. `MUIA_Rectangle_HBar`/`VBar` FALSE makes no bar.
+- Going back to a window does not activate an object that was left before.
+- `MUIA_Background`, `MUIA_Application_DoubleStart`, `MUIA_Group_Horiz` and
+  three List attributes answer as in MUI; `MUIM_Application_Save` returns TRUE.
+- Dtpic loads a new name written into the same buffer; Bitmap takes a new
+  bitmap while it shows a remapped one; Lamp has MUI 5's sizes.
+- A picture that a program names with its device is looked for again each time;
+  only the settings' missing pictures are remembered.
+- The SDK has MUI 4/5's names of List's attributes and of Mccprefs' methods.
+
+### Removed
+
+- LoginWindow, PrefsEditor, SystemPrefsWindow, Graph and IconImage: classes of
+  AROS that no MUI program uses (52 KB).
+
 ## 1.2b3 (2026-12-24, test build)
 
 ### Fixed
