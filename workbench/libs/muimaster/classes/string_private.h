@@ -33,8 +33,15 @@ struct MUI_StringExt
     UBYTE TiStyles;
     UBYTE MlFree;               /* Multiline: scrolled by TopLine or
                                  * LeftOffset, the cursor may be out of
-                                 * view (the struct's last byte, unused
-                                 * before: its size is the library's) */
+                                 * view */
+    /* Multiline: what the last draw showed, so that the next key draws
+     * only the rows it changes (mui45.c) */
+    LONG MlDrawnLine;           /* the cursor's line, from 1; 0: unknown */
+    LONG MlDrawnStart;          /* where that line starts */
+    LONG MlDrawnPos;            /* BufferPos */
+    LONG MlDrawnChars;          /* NumChars */
+    LONG MlDrawnTop;            /* MlTopLine */
+    LONG MlDrawnLeft;           /* MlLeftCol */
 };
 
 /* The pens of the settings' string colours (MUIM_Setup) */
@@ -165,6 +172,12 @@ enum
     MOVE_CURSOR,
     DO_UNKNOWN,
 };
+/* A key's: one character more or less, or the cursor moved, and nothing
+ * else in the text changed. (An attribute that sets the cursor gives
+ * NEW_CONTENTS: the program may have changed the buffer before.) */
+#define STRING_KEY_REASON(reason) ((reason) >= DO_CURSOR_LEFT \
+    && (reason) != DO_DELETE && (reason) != NEW_CONTENTS \
+    && (reason) != DO_UNKNOWN)
 
 /* The editing operations of String_Edit (classes/string.c), what a key
  * does: MUIKEY_UP .. MUIKEY_LINEEND (2 .. 13) move the cursor, then */

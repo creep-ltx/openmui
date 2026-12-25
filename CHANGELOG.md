@@ -8,8 +8,20 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## 1.2b9 (not finished, test build)
 
+### Faster
+
+- Typing in a text of several lines (Textinput.mcc): a key draws only the rows
+  it changes and no longer reads the whole text several times. In the middle of
+  2,100 characters a letter takes 18 ms instead of 50 (the original 29.5: 16
+  ms), 40 letters that scroll their line 860 ms instead of 1,940 (1,080)
+  (A1200, `tests/lean/probe/tikeys.c`).
+
 ### Fixed
 
+- Textinput: the upper part of a last line that does not fit is shown, as in
+  the original, and the cursor on a wide letter at the right edge leaves
+  nothing behind (`tests/lean/probe/tipart.c`: 1,200 rounds of random editing
+  against a full redraw).
 - A window that grows because its contents changed is drawn whole. The part it
   grew by could stay empty: in the settings program the row with Save, Use and
   Cancel, after a click that changed page twice. Such a window also kept its

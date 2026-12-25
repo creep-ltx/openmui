@@ -26,5 +26,10 @@ int main(int argc, char **argv)
     SetAttrs(win, MUIA_Window_Open, TRUE, TAG_DONE); pump(); GetAttr(MUIA_Window_Window, win, (ULONG *)&w); ActivateWindow(w); Delay(10); pump(); SetAttrs(win, MUIA_Window_ActiveObject, m, TAG_DONE); pump();
     for (i = 0; i < n; i++) key(0x4d); t = ms(); pump(); t = ms() - t; GetAttr(TI(127), m, &p); GetAttr(TI(151), m, &top); printf("%d downs: line %ld, top %ld, %ld ms\n", n, p / 21, top, t);
     for (i = 0; i < n; i++) key(0x20); t = ms(); pump(); t = ms() - t; { ULONG c = 0; GetAttr(TI(104), m, &c); printf("%d letters: %d more, %ld ms\n", n, c ? (int)strlen((char *)c) - (int)strlen(text) : -1, t); }
+    /* where nothing scrolls: 250 letters and 250 Backspaces, 25 at a time on a short line in the middle of 2100
+     * characters, less what as many pumps take without keys */
+    { ULONG took[2]; int k, l; text[0] = 0; for (i = 0; i < 700; i++) strcat(text, "ab\n"); SetAttrs(m, TI(104), text, TAG_DONE); SetAttrs(m, TI(127), 350 * 3 + 2, TAG_DONE); pump();
+      for (k = 0; k < 2; k++) { t = ms(); for (l = 0; l < 20; l++) { for (i = 0; k && i < 25; i++) key(l & 1 ? 0x41 : 0x20); pump(); } took[k] = ms() - t; }
+      printf("a letter or Backspace where nothing scrolls: %ld us\n", (took[1] - took[0]) * 2); }
     MUI_DisposeObject(app); CloseDevice((struct IORequest *)io); CloseLibrary(MUIMasterBase); return 0;
 }

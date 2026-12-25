@@ -34,6 +34,7 @@
 /* the two classes' own (the original has the same three, private) */
 #define MUIA_Textinput_TSCO         MCC_TI_ID(107)  /* the Textinputscroll */
 #define MUIM_Textinputscroll_Inform MCC_TI_ID(2)
+#define MUIA_Textinput_Length       MCC_TI_ID(106)  /* OpenMUI's String */
 #ifndef MUIA_Textinput_LeftOffset
 #define MUIA_Textinput_LeftOffset   MCC_TI_ID(105)
 #endif
@@ -57,6 +58,9 @@ struct Data
     UBYTE setmin, setmax, setvmin, setvmax;
     UBYTE nested;           /* inside a method that edits */
     UBYTE shown;            /* between MUIM_Show and MUIM_Hide */
+    UBYTE measured;         /* longest and lines are the text's */
+    UBYTE hook;             /* an edit hook, which may change the text */
+    LONG longest, lines;
 };
 #define CLASS MUIC_Textinput
 #define SUPERCLASS MUIC_String
@@ -307,6 +311,14 @@ static LONG Get(Object *obj, ULONG attr)
     return (LONG)value;
 }
 
+/* The text's length, without counting it where the String tells */
+static LONG Length(Object *obj)
+{
+    LONG length = Get(obj, MUIA_Textinput_Length);
+
+    return length ? length : (LONG)strlen(Contents(obj));
+}
+
 /* The longest line's length and the number of lines */
 static void Measure(CONST_STRPTR text, LONG *longest, LONG *lines)
 {
@@ -366,8 +378,11 @@ static void Tell(Object *obj, struct Data *data)
     if (!data->scroll || !data->shown)
         return;
     m.MethodID = MUIM_Textinputscroll_Inform;
-    Measure(Contents(obj), &m.xs, &m.ys);
-    m.xs++;                     /* the cursor behind the last character */
+    if (!data->measured)
+        Measure(Contents(obj), &data->longest, &data->lines);
+    data->measured = TRUE;
+    m.xs = data->longest + 1;   /* the cursor behind the last character */
+    m.ys = data->lines;
     m.xo = Get(obj, MUIA_Textinput_LeftOffset);
     m.yo = Get(obj, MUIA_Textinput_TopLine);
     m.xv = _mwidth(obj) / _font(obj)->tf_XSize;
@@ -379,31 +394,66 @@ static void Tell(Object *obj, struct Data *data)
     }
 }
 
-/* MUIA_Textinput_WordWrap: the last space of the first characters of a
- * line that got longer becomes a newline; a line without one stays. Only
- * for a character typed, not for text set or inserted. */
-static void Wrap(struct IClass *cl, Object *obj)
+/* The length of the line pos is in */
+static LONG LineLength(CONST_STRPTR text, LONG pos)
+{
+    CONST_STRPTR line = text + pos, end = line;
+
+    while (line > text && line[-1] != '\n')
+        line--;
+    while (*end && *end != '\n')
+        end++;
+    return end - line;
+}
+
+/* After a character typed: the length of its line, or -1 when that does
+ * not tell the text's measures. MUIA_Textinput_WordWrap: the last space of
+ * the first characters of a line that got longer becomes a newline; a line
+ * without one stays. Only for a character typed, not for text set or
+ * inserted. */
+static LONG Typed(struct IClass *cl, Object *obj)
 {
     LONG limit = Get(obj, MUIA_Textinput_WordWrap), i;
     LONG pos = Get(obj, MUIA_String_BufferPos);
-    STRPTR text = Contents(obj), line, end;
+    LONG length;
+    STRPTR text = Contents(obj), line;
 
-    if (limit <= 0)
-        return;
+    if (pos <= 0 || text[pos - 1] == '\n')
+        return -1;
     for (line = text + pos; line > text && line[-1] != '\n'; line--)
         ;
-    for (end = line; *end && *end != '\n'; end++)
-        ;
-    if (end - line <= limit)
-        return;
+    length = LineLength(text, pos);
+    if (limit <= 0 || length <= limit)
+        return length;
     for (i = limit; i > 0 && line[i] != ' '; i--)
         ;
     if (i <= 0)
-        return;
+        return length;
     line[i] = '\n';
     /* the same length: the cursor stays, the text is drawn again */
     SetSuperAttrs(cl, obj, MUIA_NoNotify, TRUE, MUIA_Textinput_CursorPos, pos,
         TAG_DONE);
+    return -1;
+}
+
+/* What an event or a method may do to the text */
+enum { TEXT_KEEPS, TEXT_CHARACTER, TEXT_CHANGES };
+
+static int Effect(struct Data *data, Msg msg)
+{
+    struct MUIP_HandleEvent *m = (APTR)msg;
+
+    if (msg->MethodID == MUIM_Textinput_HandleChar)
+        return TEXT_CHARACTER;
+    if (msg->MethodID != MUIM_HandleEvent || data->hook)
+        return TEXT_CHANGES;
+    if (!m->imsg || m->imsg->Class != IDCMP_RAWKEY
+        || (m->imsg->Code & IECODE_UP_PREFIX)
+        || (m->imsg->Code >= CURSORUP && m->imsg->Code <= CURSORLEFT))
+        return TEXT_KEEPS;
+    return (m->imsg->Qualifier & (IEQUALIFIER_CONTROL | IEQUALIFIER_LCOMMAND
+        | IEQUALIFIER_RCOMMAND | IEQUALIFIER_LALT | IEQUALIFIER_RALT))
+        ? TEXT_CHANGES : TEXT_CHARACTER;
 }
 
 /* A method that may edit: room before it, word wrap and the scrollers
@@ -411,27 +461,54 @@ static void Wrap(struct IClass *cl, Object *obj)
 static IPTR Edit(struct IClass *cl, Object *obj, Msg msg)
 {
     struct Data *data = INST_DATA(cl, obj);
-    LONG length = strlen(Contents(obj)), more = 1;
+    LONG length = 0, more = 1, line = -1;
+    LONG pos = 0;
+    int effect = Effect(data, msg);
+    UBYTE before = 0;
     IPTR result;
 
-    if (msg->MethodID == MUIM_Textinput_InsertText
-        || msg->MethodID == MUIM_Textinput_AppendText)
+    if (effect != TEXT_KEEPS)
     {
-        struct MUIP_Textinput_InsertText *m = (APTR)msg;
+        if (msg->MethodID == MUIM_Textinput_InsertText
+            || msg->MethodID == MUIM_Textinput_AppendText)
+        {
+            struct MUIP_Textinput_InsertText *m = (APTR)msg;
 
-        more += m->len >= 0 ? m->len : m->text ? strlen(m->text) : 0;
+            more += m->len >= 0 ? m->len : m->text ? strlen(m->text) : 0;
+        }
+        else if (msg->MethodID == MUIM_HandleEvent
+            || msg->MethodID == MUIM_Textinput_DoPaste)
+            more += SLACK;
+        length = Length(obj);
+        Grow(cl, obj, length + more);
+        if ((pos = Get(obj, MUIA_String_BufferPos)) > 0)
+            before = Contents(obj)[pos - 1];
     }
-    else if (msg->MethodID == MUIM_HandleEvent
-        || msg->MethodID == MUIM_Textinput_DoPaste)
-        more += SLACK;
-    Grow(cl, obj, length + more);
     data->nested = TRUE;
     result = DoSuperMethodA(cl, obj, msg);
     data->nested = FALSE;
-    if (data->multi && (msg->MethodID == MUIM_HandleEvent
-            || msg->MethodID == MUIM_Textinput_HandleChar)
-        && (LONG)strlen(Contents(obj)) == length + 1)
-        Wrap(cl, obj);
+    if (effect != TEXT_KEEPS)
+    {
+        LONG now = Length(obj);
+
+        if (data->multi && now == length + 1
+            && (msg->MethodID == MUIM_HandleEvent
+                || msg->MethodID == MUIM_Textinput_HandleChar))
+            line = Typed(cl, obj);
+        if (effect == TEXT_CHARACTER && line >= 0)
+            data->longest = MAX(data->longest, line);
+        /* Backspace in a line that is not the longest */
+        else if (effect == TEXT_CHARACTER && now == length - 1 && pos > 0
+            && before != '\n' && Get(obj, MUIA_String_BufferPos) == pos - 1
+            && LineLength(Contents(obj), pos - 1) + 1 < data->longest)
+            ;
+        /* a key that is not the text's: at most a marked character was
+         * replaced by the same one */
+        else if (effect == TEXT_CHANGES || now != length
+            || Get(obj, MUIA_String_BufferPos) != pos
+            || (pos > 0 && (UBYTE)Contents(obj)[pos - 1] != before))
+            data->measured = FALSE;
+    }
     Tell(obj, data);
     return result;
 }
@@ -499,6 +576,9 @@ static struct TagItem *Translate(struct Data *data, struct TagItem *list,
         case MUIA_Textinput_AutoExpand:
             data->expand = tag->ti_Data != 0;
             tag->ti_Tag = TAG_IGNORE;
+            break;
+        case MUIA_String_EditHook:
+            data->hook = tag->ti_Data != 0;
             break;
         case MUIA_Textinput_TmpExtension:
             data->ext = (STRPTR)tag->ti_Data;
@@ -615,6 +695,8 @@ static IPTR Set(struct IClass *cl, Object *obj, struct opSet *msg)
     top[0].ti_Data = 0;
     top[1].ti_Tag = TAG_MORE;
     top[1].ti_Data = (IPTR)copy;
+    if (text)
+        data->measured = FALSE;
     result = DoSuperMethod(cl, obj, OM_SET, (IPTR)top, (IPTR)msg->ops_GInfo);
     FreeTagItems(copy);
     FreeVec(clean);
@@ -690,6 +772,7 @@ DISPATCHER(_Dispatcher)
         result = DoSuperMethodA(cl, obj, msg);
         data = INST_DATA(cl, obj);
         data->shown = TRUE;
+        data->measured = FALSE;
         Tell(obj, data);
         return result;
     case MUIM_Hide:

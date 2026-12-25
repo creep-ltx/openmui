@@ -858,7 +858,7 @@ IPTR String__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
              * Backspace move NumChars - BufferPos bytes */
             data->BufferPos = MIN((ULONG)tag->ti_Data, data->NumChars);
             data->msd_Flags &= ~(MSDF_MARKING | MSDF_TIMARK);
-            data->msd_RedrawReason = MOVE_CURSOR;
+            data->msd_RedrawReason = NEW_CONTENTS;
             MUI_Redraw(obj, MADF_DRAWUPDATE);
             break;
 
@@ -866,7 +866,7 @@ IPTR String__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             /* Scrolling the view must not move the editing cursor. Drawing
              * may bring it back into view when the gadget is active. */
             data->DispPos = MIN((ULONG)tag->ti_Data, data->NumChars);
-            data->msd_RedrawReason = MOVE_CURSOR;
+            data->msd_RedrawReason = NEW_CONTENTS;
             MUI_Redraw(obj, MADF_DRAWUPDATE);
             break;
 
@@ -1328,8 +1328,11 @@ IPTR String__MUIM_Draw(struct IClass *cl, Object *obj,
     textpen = data->pens[ACTIVE(data) ? SP_ACTIVE : SP_INACTIVE];
 
     /* the contents may have been changed in the buffer (an edit hook, a
-     * program through the gadget) */
-    data->NumChars = strlen(data->Buffer);
+     * program through the gadget); not by a key in a Multiline String,
+     * whose text may be long */
+    if (!MULTILINE(data) || data->msd_EditHook
+        || !STRING_KEY_REASON(data->msd_RedrawReason))
+        data->NumChars = strlen(data->Buffer);
     if (data->BufferPos > data->NumChars)
         data->BufferPos = data->NumChars;
 
@@ -1685,7 +1688,8 @@ static __attribute__((noinline)) ULONG String_Edit(struct IClass *cl,
 
     if (edited)
     {
-        if (data->msd_RedrawReason != DO_ADDCHAR || op != SE_CHAR)
+        if (data->msd_RedrawReason != (op == SE_CHAR ? DO_ADDCHAR
+                : DO_BACKSPACE))
             data->msd_RedrawReason = NEW_CONTENTS;
         data->msd_Flags |= MSDF_CHANGED;
         return TIP_EDITED | TIP_UPDATE;
