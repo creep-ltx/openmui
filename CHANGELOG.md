@@ -6,6 +6,16 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2b9 (not finished, test build)
+
+### Fixed
+
+- A window that grows because its contents changed is drawn whole. The part it
+  grew by could stay empty: in the settings program the row with Save, Use and
+  Cancel, after a click that changed page twice. Such a window also kept its
+  "needs refresh" mark, with which lists do not use their fast scrolling
+  (`tests/lean/probe/twosize.c`; MUI 3.8 draws it all).
+
 ## 1.2b8 (2026-12-25, test build)
 
 ### Added
