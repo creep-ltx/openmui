@@ -22,6 +22,12 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   the original, and the cursor on a wide letter at the right edge leaves
   nothing behind (`tests/lean/probe/tipart.c`: 1,200 rounds of random editing
   against a full redraw).
+- Lists: the drop mark of a sortable list goes when the drag ends outside it
+  (it stayed on the screen), no longer wipes the top line of the rows it passed,
+  and is drawn with the drag image out of the way
+  (`tests/lean/probe/listdrop.c`; MUI 3.8 leaves nothing either).
+- Lists: an entry inserted above the active one draws the rows once, with the
+  cursor in its new place; it was drawn in the wrong row first.
 - A window that grows because its contents changed is drawn whole. The part it
   grew by could stay empty: in the settings program the row with Save, Use and
   Cancel, after a click that changed page twice. Such a window also kept its

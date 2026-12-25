@@ -3558,7 +3558,7 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
     struct MUI_ListData *data = INST_DATA(cl, obj);
     if (data->edit_object) ListEndEdit(cl, obj, MUIV_List_EndEdit_Abort, TRUE);
     LONG pos, count, sort, active, until;
-    BOOL adjusted = FALSE, failed = FALSE;
+    BOOL adjusted = FALSE, failed = FALSE, moves;
     APTR *toinsert;
 
     count = msg->count;
@@ -3675,6 +3675,11 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
             MUIA_List_Visible, data->entries_visible, TAG_DONE);
     }
 
+    /* the active row moves down: setting it (below) draws what is pending
+     * here too, once and with the cursor in its new place */
+    moves = !sort && !data->read_only && !(data->flags & LIST_ACTIVEFIRST)
+        && data->entries_active >= data->insert_position;
+
     if (sort)
     {
         LONG i;
@@ -3731,20 +3736,22 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
         {
             /* every row in view moves: one background, as before */
             data->update = UPDATEMODE_ALL;
-            MUI_Redraw(obj, MADF_DRAWUPDATE);
+            if (!moves)
+                MUI_Redraw(obj, MADF_DRAWUPDATE);
         }
         else if (data->insert_position < last)
         {
             for (i = data->insert_position; i < last; i++)
                 data->entries[i].flags |= ENTRY_RENDER;
             data->update = UPDATEMODE_NEEDED;
-            MUI_Redraw(obj, MADF_DRAWUPDATE);
+            if (!moves)
+                MUI_Redraw(obj, MADF_DRAWUPDATE);
         }
     }
     else
     {
         data->update = UPDATEMODE_ALL;
-        if (!(data->flags & LIST_QUIET))
+        if (!moves && !(data->flags & LIST_QUIET))
             MUI_Redraw(obj, MADF_DRAWUPDATE);
     }
     List_Tell(cl, obj, MUIA_List_InsertPosition, data->insert_position);
@@ -4624,6 +4631,9 @@ IPTR List__MUIM_DragFinish(struct IClass *cl, Object *obj,
 {
     struct MUI_ListData *data = INST_DATA(cl, obj);
 
+    /* the mark goes, whether the drop follows or not */
+    if (data->drop_mark_y > 0)
+        zune_list_drag_report(cl, obj, NULL);
     data->drop_mark_y = -1;
 
     return DoSuperMethodA(cl, obj, (Msg) msg);
