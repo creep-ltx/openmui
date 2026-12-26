@@ -35,7 +35,7 @@ behind the per-program identity (below). Supported:
 |---|---|
 | Classes (as files in `LIBS:OpenMUI`) | Fontpanel (with Fontdisplay), Filepanel, Selectorpanel, Keyadjust, Title (with MUI 5's register tab look), Datamap (with Objectmap), Textdata, Selectgroup, Process |
 | Classes (add-on files) | Hyperlink (`LIBS:MUI/Hyperlink.mcc`; about:, amigados:, workbench: in the class, other URIs through `openurl.library`). Pixmap (`LIBS:OpenMUI/Pixmap.mui`) and Rawimage (`Rawimage.mcc`) with MUI 5's zlib-compressed ("Z") images |
-| Attributes and methods | `MUIM_FindObject`, `MUIA_FrameVisible`, `MUIA_FrameDynamic` (the second is kept, not acted on), List's sort mark on a sortable column title, MUI 5 column attributes of List, MUI 5's scrollable contents for a window larger than the screen (only for programs that get MUI 5), `MUIA_Text_Shorten` elided texts, drawn pointer shapes, RGB text pens |
+| Attributes and methods | `MUIM_FindObject`, `MUIA_FrameVisible`, `MUIA_FrameDynamic` (the frame shows while the pointer is over the object), `MUIA_Window_MouseObject`, List's sort mark on a sortable column title, MUI 5 column attributes of List, scrollable contents for a window larger than the screen (MUI 5's way; since 1.2 also for MUI 3 programs, whose window would not open), `MUIA_Text_Shorten` elided texts, drawn pointer shapes, RGB text pens |
 | Settings pages | Listtree and Busy (MUI 3.8's items) |
 
 Known gaps are in [Known differences](#known-differences-from-mui).
@@ -77,12 +77,13 @@ for version 21. A program that asks for 19 gets MUI 3.8 under Automatic.
 
 ## Known differences from MUI
 
-Emulator results only; nothing here is measured on a real Amiga.
+Measured in emulators. 1.2 has also been run on a real A1200 (PiStorm32 with
+Emu68, OS 3.2): 18 of MUI's demos and 14 programs, no crash.
 
 **Compatibility**
 
 - The group spare-pixel rule is a fit to measurements of MUI 3.8, not its
-  complete rule: 1,220 of 1,346 chosen layouts and 1,133 of 1,399 random
+  complete rule: 1,278 of 1,346 chosen layouts and 1,152 of 1,399 random
   ones match; some groups differ by a pixel or more.
 - The window sizes of a few programs differ by pixels from MUI 3.8's (NFS-GUI's
   list by 1 pixel, TinyMeterPrefs' default height, and others listed in the
@@ -93,7 +94,7 @@ Emulator results only; nothing here is measured on a real Amiga.
   write is Voyager's own blit, still running when its own `FreeBitMap`
   frees the bitmap. Decided as Voyager's bug.
 - AmigaGPT keeps MUI 3.8's geometry, because it asks for version 19.
-- RegisterGadget's popup menu and FrameDynamic's hover (MUI 4/5) are not done.
+- RegisterGadget's popup menu (MUI 4/5) is not done.
 
 **Identity**
 
@@ -111,32 +112,31 @@ Emulator results only; nothing here is measured on a real Amiga.
 
 **Size and speed**
 
-- The library file is 232,100 bytes (stripped with `m68k-amigaos-strip`,
-  68000 build; 254,156 unstripped; round trim1, 2026-11-25; 1.1b2: 232,844); MUI 3.8's library alone takes 238,520
-  bytes in memory against OpenMUI's 248,472. The rarely used classes are
-  separate files in `LIBS:OpenMUI` (54 files, 290,120 bytes stripped, 364,476
-  unstripped; the installer puts `Pixmap.mui` there too, 28,768 bytes; MUI
-  3.8: 36 files, 271,208; MUI 5: 80 files, 2,053,912). (The figure of 359,108
-  bytes in the measurements of 2026-11-23 was wrong: the 54 files of that
-  build were 289,948 bytes stripped, byte for byte the files of the 1.0
-  archive, and 364,304 unstripped.)
-- First MUI-Demo program: 427.3 KB against MUI 3.8's 460.3 KB; each further
-  program 188.6 KB against 210.6-218.9 KB (measured 2026-11-23, after the
-  round that made Text, Image, Rectangle, Prop and Gauge objects and the
-  notification lists smaller; with MUI 5 behaviour on OS 3.2.1: 433.9 KB and
-  197.2 KB against MUI 5's 1,293.7 KB and 427-435 KB).
-- Creating an application with its windows takes 0.77 of MUI 3.8's time on
-  an emulated A1200 and 0.78 on an A600; an empty application 0.11 (2026-11-23).
+- The library file is 231,648 bytes (1.2, stripped with `m68k-amigaos-strip`,
+  68000 build; 254,288 unstripped; 1.1: 232,844). The rarely used classes are
+  separate files in `LIBS:OpenMUI` (62 files, 343,476 bytes stripped, 428,732
+  unstripped; the installer puts `Pixmap.mui` there too; MUI 3.8: 36 files,
+  271,208; MUI 5: 80 files, 2,053,912).
+- First MUI-Demo program: 430.3 KB against MUI 3.8's 460.3 KB; each further
+  program 186.9 KB against 210.6-218.9 KB (1.2, 2026-12-26). With MUI 5
+  behaviour on OS 3.2.1, measured 2026-11-23 only: 433.9 KB and 197.2 KB
+  against MUI 5's 1,293.7 KB and 427-435 KB.
+- Creating an application with its windows takes 0.72 of MUI 3.8's time on
+  an emulated A1200 and 0.74 on an A600; an empty application 0.10 (1.2,
+  2026-12-26).
   The default settings are built once and shared by every application that
   reads no settings file (`classes/configdata.c`, `cfg_shared`), and a
   settings file `ENV:OpenMUI/global.prefs` is read and parsed once and shared
   while its date, size and key stay the same (`cfg_global`: an application's
   start with a full file takes 25 ms instead of 59 on the A1200); a program that
-  changes a setting (MUIM_Configdata_SetString) gets its own copy first. MUI 3.8 pools its objects; a
-  pool in OpenMUI cost 0.8 to 23 KB per program and was removed.
-- Real-hardware speed has not been measured.
+  changes a setting (MUIM_Configdata_SetString) gets its own copy first. Objects and
+  notifications come from one memory pool of the library since 1.2 (5 KB for the
+  first program): in fragmented memory an application is made in less than half
+  the time.
+- Speed on real hardware: a few timings on an A1200 with Emu68 only (the
+  changelog, 1.2b1).
 
-**Tested only in emulators** (Amiberry headless, FS-UAE). RTG only as
+**Tested mostly in emulators** (Amiberry headless, FS-UAE). RTG in emulation only as
 `uaegfx` with Picasso96 in FS-UAE. InstallerNG cannot be tested on Amiberry.
 
 ## Building from source
@@ -148,7 +148,7 @@ FlexCat and `lha`; Python 3 for the checks.
 git submodule update --init --recursive   # TheBar (the translations are in the repository)
 make -j4 all
 make check      # needs the Python bundled with the Amiga toolchain (amitools)
-make release    # the archive and its Aminet readme, in build/muimaster/release
+make release    # the archive and its readme, in build/muimaster/release
 ```
 
 Sub-targets: `core` (the library), `prefs`, `plugins` (bundled classes),
@@ -248,7 +248,7 @@ Open items and planned work: [lean/roadmap.md](lean/roadmap.md) and
 ## Releasing: edit VERSION
 
 The release version is the one line in the file `VERSION` at the top of the
-tree (`1.1b4`, or `1.1` for a final release). Nothing else states it by hand:
+tree (`1.2b4`, or `1.2` for a final release). Nothing else states it by hand:
 
 - the makefiles read it (`tools/version.mk`) and pass it with `-D` as
   `ZUNE68_EDITION_NUMBER`: the library's `$VER` edition and the About window,

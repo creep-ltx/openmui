@@ -330,10 +330,12 @@ $(BUILD)/trace-config.h: FORCE
 
 # The date in the $VER strings: the day of the build, or ZUNE68_DATE=DD.MM.YYYY.
 # Written only when it changes, so a build on the same day recompiles nothing.
+# The release version stands in it too: a new VERSION recompiles what shows it
+# (the About window's class file kept the old number before).
+BUILD_DATE_H = \#define ZUNE68_LIBRARY_DATE "$(ZUNE68_DATE)" /* $(OPENMUI_VERSION) */
 $(BUILD)/build-date.h: FORCE
 	@mkdir -p $(@D)
-	@printf '#define ZUNE68_LIBRARY_DATE "%s"\n' '$(ZUNE68_DATE)' | cmp -s - $@ || \
-	  printf '#define ZUNE68_LIBRARY_DATE "%s"\n' '$(ZUNE68_DATE)' > $@
+	@printf '%s\n' '$(BUILD_DATE_H)' | cmp -s - $@ || printf '%s\n' '$(BUILD_DATE_H)' > $@
 
 $(BUILD)/cflags: FORCE
 	@$(call record_flags,$(CC) $(CPPFLAGS) $(LIB_CFLAGS) $(LDFLAGS) $(LTO_LDFLAGS))

@@ -11,19 +11,20 @@ MUI 5. Its look and memory use follow MUI 3.8.
 > Zune, the MUI-compatible toolkit of AROS (The AROS Development Team), as
 > ported to AmigaOS 3 by Stefan Reinauer (Zune68).
 
-**Version 1.2b11.** Problem reports: see
+**Version 1.2.** Problem reports: see
 [Reporting a problem](#reporting-a-problem).
 
 ## Memory and speed
 
 Cycle-exact FS-UAE emulation, OS 3.1, 4 MB fast RAM (MUI 5: OS 3.2.1),
-measured 2026-11-23 (Zune68: Beta 5, 2026.11.22). Not measured on a real Amiga.
+OpenMUI 1.2 measured 2026-12-26, the others 2026-11-23 (Zune68: Beta 5,
+2026.11.22). Not measured on a real Amiga.
 
 | | OpenMUI | MUI 3.8 | Zune68 | MUI 5 |
 |---|---:|---:|---:|---:|
-| MUI-Demo, first program | 427.3 KB | 460.3 KB | 672.3 KB | 1,293.7 KB |
-| Each further program | 188.6 KB | 210.6-218.9 KB | 267.9 KB | 427-435 KB |
-| Inserting 1,000 list rows, A1200 | 248 ms | 6,653 ms | 674-683 ms | 20,244-20,302 ms |
+| MUI-Demo, first program | 430.3 KB | 460.3 KB | 672.3 KB | 1,293.7 KB |
+| Each further program | 186.9 KB | 210.6-218.9 KB | 267.9 KB | 427-435 KB |
+| Inserting 1,000 list rows, A1200 | 210 ms | 6,653 ms | 674-683 ms | 20,244-20,302 ms |
 
 Further figures: [README](../README.md#speed).
 
@@ -202,9 +203,11 @@ file's name without `.prefs` is the theme's name in the list. Save, Use and
 Test lay the theme's settings under your own: whatever you set yourself wins,
 and the pages keep showing your own settings. *Stock OpenMUI* takes the theme
 out again. From a MorphOS theme OpenMUI takes what it can draw: colours,
-gradients (their first and last colour), frames without their tint, picture
-frames with their opacity, fonts without their colour. Pictures in
-MorphOS-only formats are left as they are and show as plain backgrounds.
+gradients (their first and last colour), frames with their tint, picture
+frames with their opacity, fonts with their colour, background brightness, and
+the pictures of registers, list cursors and menus. PNG pictures need no
+datatype. Pictures in MorphOS-only formats are left as they are and show as
+plain backgrounds.
 Programs read the result as ordinary settings and pay nothing for themes.
 
 A MorphOS skin brings its pictures along. Copy what it has in
@@ -223,6 +226,10 @@ four-colour Workbench, 320 KB on 640x512 with 256 colours), on a graphics card
 its memory. Meant for fast machines and graphics cards. A class that draws
 outside its draw method may not show its drawing with it on; switch it off if
 a program looks wrong. A window that cannot get the memory draws as before.
+
+**Windows larger than the screen**: OpenMUI first tries smaller fonts and
+spacing, as MUI does. A window that does not fit even then opens with
+scrollbars in its border. (MUI 3.8 does not open it; many programs then quit.)
 
 Test builds kept their settings in `ENVARC:Zune` and `ENV:Zune`. Installing
 over such a build moves them to the new names. If they are still there

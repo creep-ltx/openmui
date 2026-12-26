@@ -6,8 +6,9 @@ Scope
 OpenMUI targets AmigaOS 3.1 or newer, a 68000 and no FPU. The priority is
 the behaviour of MUI 3.8 and 3.9 programs. Bundled classes are separate
 libraries. Rawimage.mcc and Pixmap.mui provide the image classes used by
-the built-in preferences pages. Not provided: muiscreen.library, AROS
-module ports and MUI features that no known application needs.
+the built-in preferences pages. muiscreen.library is OpenMUI's own. Not
+provided: AROS module ports and MUI features that no known application
+needs.
 
 Version policy
 --------------
@@ -40,9 +41,9 @@ composited transparent windows.
 
 As in MUI 5, String implements the Textinput interface: marks, clipboard
 and edit methods, numeric input and the Textinput attributes.
-Textinput.mcc and Textinputscroll.mcc 29 are thin wrappers. A multiline
-String edits lines: Return inserts a newline and the cursor keys move
-between lines. Textinputscroll shows no scrollbars.
+Textinput.mcc and Textinputscroll.mcc 29 edit a text of several lines as
+the original's do: it wraps, scrolls with scrollbars beside it, grows as
+needed and can be edited in the editor of ENV:EDITOR.
 
 Not implemented: Screenmodepanel, Slave, undocumented preferences
 classes, complete theme compatibility. Native ASL handles unsupported

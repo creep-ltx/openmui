@@ -165,6 +165,14 @@ class ReleaseTests(unittest.TestCase):
         icon = subprocess.check_output(['lha', 'pq', str(archive), 'OpenMUI/Libs.info'])
         self.assertEqual(icon, (ROOT / 'dist/Libs.info').read_bytes())
 
+    def test_binary_of_another_release_is_refused(self):
+        self.library('muimaster.library', '35.6', stage=' OpenMUI 0.9b9')
+        self.library('Tools/OpenMUISwitch', '1.0', stage=' OpenMUI 0.9b9')
+        release.release(self.build, self.output, 'lha', full=False)
+        self.library('Tools/OpenMUISwitch', '1.0', stage=' OpenMUI 0.9b8')
+        with self.assertRaisesRegex(ValueError, 'says OpenMUI 0.9b8'):
+            release.release(self.build, self.output, 'lha', full=False)
+
     def test_strip_failure_preserves_previous_release(self):
         archive = self.output / 'Zune68-2026.10.12-amigaos3-m68k.lha'
         archive.write_bytes(b'previous release')

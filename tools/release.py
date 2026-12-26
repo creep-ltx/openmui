@@ -265,6 +265,23 @@ def strip_binaries(package, strip):
             subprocess.run([strip, '--strip-all', str(path)], check=True)
 
 
+def check_edition(package, line):
+    """Every binary that names an OpenMUI release must name the library's
+    (line, "OpenMUI 1.2"): a file left from an earlier build would show the
+    old number."""
+    pattern = re.compile(rb'OpenMUI (\d+\.\d+(?:b\d+)?)(?![\w.])')
+    for path in sorted(package.rglob('*')):
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        if data[:4] != struct.pack('>I', 1011):
+            continue
+        for found in pattern.findall(data):
+            if f'OpenMUI {found.decode()}' != line:
+                raise ValueError(f'{path.relative_to(package)}: says OpenMUI '
+                                 f'{found.decode()}, the library {line}; build it again')
+
+
 def release(build_dir, output_dir, lha, full=True, strip='m68k-amigaos-strip'):
     build_dir, output_dir = build_dir.resolve(), output_dir.resolve()
     version, date, line = identity(build_dir)
@@ -369,6 +386,7 @@ def release(build_dir, output_dir, lha, full=True, strip='m68k-amigaos-strip'):
             strip_binaries(package, stripper)
             if moved:
                 moved.rename(package / 'Extras')
+        check_edition(package, line)
         if full:
             # Ship corresponding sources, including the native build adapters.
             source = stage / 'Source'

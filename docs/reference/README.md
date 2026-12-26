@@ -3,7 +3,7 @@
 The reference for programs and classes written for OpenMUI's `muimaster.library`. The
 [developer guide](../developer-guide.md) is the overview (what is supported, how the identity works,
 building, tests, the clean-room rule); this is the detail. Content is derived from OpenMUI's sources
-and from black-box measurement of MUI; nothing has been run on a real Amiga. OpenMUI is not MUI and is
+and from black-box measurement of MUI in emulators. OpenMUI is not MUI and is
 not affiliated with MUI's authors. None of MUI's code is used.
 
 ## Pages
@@ -45,8 +45,8 @@ Counts: 75 classes documented (and one, Scrmodelist, declared but not built),
 - **OpenMUI additions.** Attribute and method names built on `MUIB_ZUNE` (for example
   `MUIA_Gauge_DupInfoText`) are Zune's own extensions inherited from the code OpenMUI started from; they
   are marked `Zune` in the "Since" column. A program that wants to run on real MUI should not use them.
-- **Not provided:** `muiscreen.library` (its headers `libraries/muiscreen.h`,
-  `clib/muiscreen_protos.h` and the `.sfd` are in the SDK, but there is no implementation in the source tree); the private vectors `MUI_Priv1` to `MUI_Priv6`; MUI's private structures beyond what
+- **Public screens:** OpenMUI has its own `muiscreen.library` and PSI ([differences](differences.md#public-screens)).
+- **Not provided:** the private vectors `MUI_Priv1` to `MUI_Priv6`; MUI's private structures beyond what
   programs read through MUI's own macros (see [custom classes](custom-classes.md#the-public-area-data)).
 
 ## Where the headers are

@@ -2,8 +2,7 @@
 
 Part of the [reference](README.md). Sources: the [developer guide](../developer-guide.md) ("Known
 differences from MUI"), the autodoc comments in the sources, the generated class pages and the compatibility
-measurements in `docs/lean/README.md`. All results are from emulators (Amiberry, FS-UAE); nothing is
-measured on a real Amiga. "MUI 3.8" and
+measurements in `docs/lean/README.md`. All results are from emulators (Amiberry, FS-UAE). "MUI 3.8" and
 "MUI 5" mean the real products as measured black-box. This page lists differences; the goal is that a
 program sees none at default settings.
 
@@ -20,7 +19,7 @@ whose "Behave as" says so.
 | `MUI_AllocAslRequest` / `MUI_AslRequest` | every requester is asl.library's, with the program's tags, as MUI 3.8 does | a file or font requester whose tags the MUI panel supports opens as a MUI panel (Filepanel, Fontpanel) in a separate process |
 | Background pattern origin (Area) | 0 | the object's left/top (`_left`, `_top`) |
 | String editing keys | edited directly, as MUI 3.8 | the Textinput notification protocol and key release offered to every handler (MUI 4/5 behaviour; the methods are in the `Zmui45.mui` module) |
-| A window larger than the screen | MUI 3.8's way (moved up, or reopened smaller, or closed) | MUI 5's scrollable contents, only for programs that get MUI 5 |
+| A window larger than the screen | MUI 3.8's way first (moved up, or reopened with smaller fonts and spacing); one that does not fit even then opens with scrollbars in its border (since 1.2; MUI 3.8 does not open it) | MUI 5's scrollable contents |
 | Library version the program reads | 19.35 | 20.6000 (MUI 4) or 21.227 (MUI 5) |
 
 ## Public screens
@@ -75,8 +74,8 @@ they differ:
   3.8's has none. In a program that gets MUI 3.8, a window with menus keeps the right button for its menus
   over a String, as on MUI 3.8 (since round `compat6`, `tests/lean/compat6probe.c rmbtrap`); in a window
   without menus the edit menu opens.
-- **Window sizes**: NFS-GUI's list is 1 pixel off; TinyMeterPrefs' default height; the HTMLtext demo is 1
-  pixel narrower, and its string is not active at the start (MUI 3.8's is). Pointers is 640x244 against
+- **Window sizes**: NFS-GUI's list is 1 pixel off; TinyMeterPrefs' default height; the HTMLtext demo's
+  string is not active at the start (MUI 3.8's is). Pointers is 640x244 against
   640x256. What makes MUI 5 wrap a too-large window (a plain probe window opened clipped, without
   scrollbars) is not known.
 - **Frame specifications**: MUI 3.8 does not parse frame spec strings in `MUIA_Frame`; OpenMUI does for every
@@ -94,18 +93,18 @@ they differ:
 
 ## Size and speed
 
-Emulator figures (FS-UAE, `opbench`, `memtally`); real-hardware speed has not been measured.
+Emulator figures (FS-UAE, `opbench`, `measure.sh`), 1.2 of 2026-12-26 unless dated otherwise.
 
-- The library file is 232,844 bytes (stripped, 1.1); class files in `LIBS:OpenMUI` carry the rarely used
-  classes. The first MUI-Demo program uses 427,288 bytes against MUI 3.8's 460,296, each further
-  program 188.6 KB against 210.6-218.9 KB (2026-11-23).
+- The library file is 231,648 bytes (stripped); class files in `LIBS:OpenMUI` carry the rarely used
+  classes. The first MUI-Demo program uses 430,320 bytes against MUI 3.8's 460,296, each further
+  program 186.9 KB against 210.6-218.9 KB.
 - Instance data per object (`tests/native/instsizes.c`): Area 108 bytes as MUI 3.8's; Text 34 against
   16, Image 20 against 16, Rectangle 4 against 6, Group 36 against 42, Prop 116 against 56, List 324
   against 390, Window 480 against 590.
 - A settings file is read by the first program and shared (`ENV:OpenMUI/global.prefs`, checked by date,
   size and key at each program's start); MUI 3.8 was not measured for that.
-- Creating an application with its windows takes 0.81-0.82 of MUI 3.8's time (A1200 and A600 emulation, 2026-11-19).
-  MUI 3.8 pools its objects; a pool in OpenMUI cost 0.8 to 23 KB per program and was removed.
+- Creating an application with its windows takes 0.72-0.74 of MUI 3.8's time (A1200 and A600 emulation).
+  Objects and notifications come from one memory pool of the library since 1.2.
 
 ## Identity and the library
 

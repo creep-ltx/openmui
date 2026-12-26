@@ -87,27 +87,27 @@ SYS:OpenMUI/Data/OpenMUISwitch MUI|OPENMUI|UNINSTALL|STATUS.
 Performance
 -----------
 Cycle-exact FS-UAE emulation of an A1200 (68EC020), OS 3.1, 4 MB fast
-RAM; MUI 5 on OS 3.2.1. Measured 2026-11-23, in one session, with the
-build after that day's second round (OpenMUI's memory: 2026-11-25);
-Zune68 is Beta 5 (2026.11.22) as released. Not measured on a real
-Amiga.
+RAM; MUI 5 on OS 3.2.1. OpenMUI 1.2 measured 2026-12-26, the others
+2026-11-23; Zune68 is Beta 5 (2026.11.22) as released. Not measured on
+a real Amiga; 1.2 has been run on one (A1200, PiStorm32 with Emu68,
+OS 3.2).
 
                           OpenMUI   MUI 3.8     Zune68     MUI 5
- MUI-Demo, first program  423.5 KB  460.3 KB    672.3 KB   1,293.7 KB
- each further program     187.3 KB  211-219 KB  267.9 KB   427-435 KB
+ MUI-Demo, first program  430.3 KB  460.3 KB    672.3 KB   1,293.7 KB
+ each further program     186.9 KB  211-219 KB  267.9 KB   427-435 KB
 
  ms per operation (A1200) OpenMUI   MUI 3.8     Zune68
- application, empty       9.6-9.8    92          14.4-14.7
- application + windows    177-180    236-237     264-265
- window open + close      400-401    521-522     601-604
- button click             16.1       23          18.0
+ application, empty       9.3-9.4    92          14.4-14.7
+ application + windows    168        236-237     264-265
+ window open + close      373        521-522     601-604
+ button click             15.7       23          18.0
  string, one key          6.6        7.5-8.0     10.8
- list insert, one row     7.3        10.3        34-35
- list insert, 1,000 rows  248        6,653       674-683
+ list insert, one row     7.2        10.3        34-35
+ list insert, 1,000 rows  210        6,653       674-683
 
 OpenMUI takes no more than MUI 3.8's time in all 26 common operations
 on an A1200 and an A600 (menu open + close 0.99 on both, list insert
-of one row 0.89 on the A600), and less than MUI 5's in all 27. Zune68
+of one row 0.88 on the A600), and less than MUI 5's in all 27. Zune68
 takes less than MUI 3.8's in 7 of 26 on the A1200 and less than MUI 5's
 in 24 of 27; it takes more time than OpenMUI in every operation on the
 A1200 and in all but one on the A600 (menu open + close, which stops

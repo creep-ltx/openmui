@@ -1800,6 +1800,51 @@ Checked against the sources:
   start-up code and fixes; it shows no code taken from Mushin into Zune68 or OpenMUI. It cannot rule out that
   ideas or bug reports were exchanged, and it cannot see anything not in the public history.
 
+## Measurement of 2026-12-26: OpenMUI 1.2
+
+The 1.2 build (library 254,288 bytes, 231,648 stripped; 62 files in `LIBS:OpenMUI`, 343,476 bytes stripped) with the
+method of 2026-11-25: `opbench`, medians of 9, cycle-exact FS-UAE in warp mode, two instances of 1.2 on each
+machine, one of MUI 3.8 (A1200, A1200/030) and of MUI 5 (OS 3.2.1) as controls. Most controls are within 2 % of
+the 2026-11-25 columns; the largest differences are iconify and the empty application on the 030 (14 and 7 %
+faster) and the full redraw (7 %, MUI 3.8's faster boot, seen before) and window resize on the A1200. So those
+columns (MUI 3.8 on the A600, Zune68 Beta 5) still stand. Emulator figures.
+
+| operation | A1200 1.2 | A1200 MUI 3.8 | A1200/030 1.2 | A1200/030 MUI 3.8 | A600 1.2 | OS 3.2.1 1.2 (`v21`) | MUI 5 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| prefs+app (empty) | 9.31-9.45 | 91.5 | 9.67-10.1 | 119.9 | 35.5-37.1 | 10.7-11.0 | 298 |
+| app+windows create | 167.8-168.1 | 234 | 177.3-180.0 | 299 | 687-697 | 176.0-176.1 | 576 |
+| window open+close | 373 | 527 | 390-391 | 599 | 1,289-1,295 | 415-420 | 1,014 |
+| full redraw | 133.6 | 140.9 | 140.0-140.1 | 147.9 | 446-447 | 140.0-140.1 | 206 |
+| relayout | 172.9-173.1 | 197.6 | 181.2-181.7 | 207 | 612-613 | 181.9-182.0 | 317 |
+| slider set | 2.74 | 4.10 | 2.90-2.91 | 4.25 | 10.2 | 3.04 | 6.77 |
+| notify chain | 5.69 | 7.93 | 6.01-6.05 | 8.23 | 21.1 | 6.28 | 12.8 |
+| cycle set | 2.03-2.04 | 2.44 | 2.17-2.20 | 2.57 | 7.93-7.94 | 2.07 | 2.74 |
+| radio set | 8.27-8.29 | 15.6 | 8.85-8.94 | 16.5 | 32.4 | 8.40-8.41 | 11.9 |
+| text set | 2.34-2.35 | 2.50 | 2.40 | 2.56 | 9.22-9.25 | 1.61 | 2.26 |
+| list insert 1 | 7.17 | 10.3 | 7.40-7.58 | 10.6 | 28.5-28.6 | 7.24-7.26 | 22.9 |
+| list insert 100 | 57.7-58.1 | 831 | 59.1-60.0 | 853 | 209 | 57.0-57.2 | 2,041 |
+| list insert 1000 | 210-211 | 6,661 | 219-221 | 6,860 | 858-861 | 210-211 | 20,301 |
+| list active | 18.9 | 21.1 | 19.4-19.7 | 21.8 | 61.0-61.5 | 18.8 | 39.2 |
+| list scroll line | 13.2 | 14.7 | 13.4-13.5 | 15.0 | 37.0-37.3 | 14.6 | 21.2 |
+| list scroll page | 39.7-39.8 | 44.4 | 40.7-41.0 | 46.3 | 136.0 | 40.0 | 56.9 |
+| list sort 1000 | 94.1-95.4 | 658 | 96.4-97.0 | 660 | 382 | 138.0-138.7 | 2,310 |
+| button click | 15.7 | 22.4 | 16.7-16.8 | 23.8 | 63.2-65.0 | 15.8 | 21.2 |
+| string type | 6.58-6.61 | 7.52 | 7.10-7.16 | 8.36 | 26.1 | 7.43-7.49 | 15.3 |
+| string backspace | 6.51-6.52 | 7.43 | 7.01-7.02 | 8.32 | 25.6-25.7 | 7.36-7.37 | 14.8 |
+| menu open+close | 13.1 | 13.2 | 13.7 | 13.8 | 46.0-46.1 | 20.0 | 26.2 |
+| iconify | 75.2-75.5 | 84.1 | 75.6-76.2 | 84.4 | 220-239 | 94.9-98.8 | 195.4 |
+| uniconify | 310-311 | 447 | 324-325 | 479 | 1,118-1,143 | 344-346 | 1,215 |
+| register page | 42.8 | 53.8 | 44.9-45.1 | 55.5 | 146.8-146.9 | 45.1 | 88.7 |
+| popup open+close | 94.6-94.8 | 119.9 | 98.4-98.5 | 119.9 | 339-341 | 103.5-103.7 | 540 |
+| window resize | 220 | 280 | 220 | 230 | 581-590 | 170.1 | 290 |
+| menu shown+close | 13.0-13.1 | 13.3 | 13.7 | 13.9 | 46.0-50.5 | 120.0-120.6 | 120.0 |
+| menu select | 46.2-46.9 | 46.5 | 48.2-48.5 | 47.9 | 157.8-158.4 | 120.0 | 119.3 |
+| text shorten set | - | - | - | - | - | 3.15-3.16 | 4.69 |
+
+Memory (MUI-Demo cold, `measure.sh`, A1200, OS 3.1, FS-UAE, bytes): 1.2, two instances: first program 430,320, each
+further 186,848-186,912; MUI 3.8 in the same session: 460,296 and 210,632-218,824. The first program takes 6.8 KB
+more than on 2026-11-25: 1.2b5's memory pool (about 5 KB for the first program) and the additions since.
+
 ## Tools
 
 - `tests/lean/scripts/`: `build.sh`, `measure.sh`, `libonly.sh`, `libsopen.sh`,

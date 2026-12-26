@@ -6,6 +6,35 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2 (2026-12-26)
+
+1.2b11 as a release. For everything new since 1.1, read 1.2b1 to 1.2b11 below.
+In short:
+
+- **Faster**: rounded frames and the Up Rough themes up to four times, settings
+  with MUI's own pictures, programs' logos, big list inserts, Clock, and
+  applications started when memory is in many pieces.
+- **Windows larger than the screen** open with scrollbars instead of not at all,
+  for MUI 3 programs too.
+- **UP-MCC 5.3.0**, in a build for the 68000 and one for the 68020; UP-MCC in 1.0
+  and 1.1 crashed a 68000.
+- **NList 0.128, TextEditor 15.56 and BetterString 11.36**, with OpenMUI's own
+  fixes. One of them stops a freeze that is in the original NList too.
+- **Textinput with several lines** works as the original's.
+- **Many fixes** for crashes, hangs, memory shortage, the installer and the
+  settings program, and closer behaviour to MUI 3.8, 4 and 5.
+
+### Fixed
+
+- The About window said 1.2b9 in 1.2b10 and 1.2b11: a new version number did
+  not rebuild it. It does now, and a package with a binary that names another
+  release is refused.
+
+### Changed
+
+- The documentation: speed and memory measured again with this version, and
+  statements that were no longer true corrected.
+
 ## 1.2b11 (2026-12-26, test build)
 
 ### Fixed
