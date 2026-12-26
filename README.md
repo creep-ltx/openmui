@@ -140,8 +140,9 @@ behaviour):
 - **Bundled MUI classes** with their preference pages: NList, NListtree,
   TextEditor, BetterString, TheBar, Busy, Listtree and others.
 - **Options in the same installer**: Spot's
-  [UP-MCC](https://github.com/spotUP/up-mcc) 5.1.6 (eleven flat-look classes,
-  `up-mcc.library`, the Inter font, Dark and Light themes; MIT) and the Up
+  [UP-MCC](https://github.com/spotUP/up-mcc) 5.3.0 (eleven flat-look classes,
+  `up-mcc.library`, the Inter font, Dark and Light themes; MIT), in a build for
+  the 68000 and one for the 68020 of which the installer picks yours, and the Up
   Rough Dark and Light themes for the preferences program, beside the
   bundled classes and the translations; all chosen unless you untick them.
 - **Installer** that leaves a real MUI alone, keeps every file it replaces and

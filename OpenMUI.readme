@@ -34,9 +34,10 @@ Contents
 - Catalogs for 22 languages, an SDK with examples, the user guide,
   developer guide, programmer reference and changelog (Docs/OpenMUI), and
   the full source.
-- Spot's UP-MCC 5.1.6: eleven flat-look MUI classes, UP-MCC.mcp,
-  up-mcc.library, the Inter font and UP-MCC's Dark and Light themes. It
-  also works with a real MUI.
+- Spot's UP-MCC 5.3.0: eleven flat-look MUI classes, UP-MCC.mcp,
+  up-mcc.library, the Inter font and UP-MCC's Dark and Light themes, in a
+  build for the 68000 and one for the 68020; the installer picks the one
+  for your processor. It also works with a real MUI.
 - The Up Rough Dark and Light themes (and Lowres variants for 640x256
   screens) for the Theme cycle of OpenMUI's preferences.
 

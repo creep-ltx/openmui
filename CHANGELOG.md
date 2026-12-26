@@ -16,8 +16,21 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   ms), 40 letters that scroll their line 860 ms instead of 1,940 (1,080)
   (A1200, `tests/lean/probe/tikeys.c`).
 
+### Changed
+
+- UP-MCC 5.3.0 by Spot (5.1.6 before), an installer option: pictures with a
+  transparent colour are drawn whole at 256 colours on AGA; windows and panels
+  have a 1-pixel edge at 16 to 256 colours and at 15 bits or more; the accent
+  colour shows on screens of 8 colours or fewer; a square frame paints only its
+  border; a window with a list no longer closes and reopens in a loop on a
+  256-line screen; the line under a list's header lies below the letters.
+
 ### Fixed
 
+- UP-MCC runs on a 68000 and 68010. It was 68020 code, but the installer put it
+  on any Amiga, so a program opening a UP- class crashed there (reported by
+  creep). The archive now has a 68000 and a 68020 build and the installer picks
+  the one for the processor.
 - Textinput: the upper part of a last line that does not fit is shown, as in
   the original, and the cursor on a wide letter at the right edge leaves
   nothing behind (`tests/lean/probe/tipart.c`: 1,200 rounds of random editing

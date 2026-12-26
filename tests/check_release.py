@@ -255,11 +255,13 @@ class ReleaseTests(unittest.TestCase):
         # the one installer, from the package's Extras drawer, in their own
         # record (SYS:OpenMUI/Extras)
         self.assertFalse(hasattr(release, 'extras_archive_name'))
-        script = release.install_script([], extras=['Libs/up-mcc.library'])
+        script = release.install_script([], extras=['68000/Libs/up-mcc.library',
+                                                     '68020/Libs/up-mcc.library'])
         for text in ('(askoptions', '(set #upmcc (bitand #opts 4))',
                      '(set #xhome (tackon #home "Extras"))',
-                     '(tackon #extras "Libs/up-mcc.library")',
-                     '"Extras/Libs/up-mcc.library"'):
+                     '(tackon #upbuild "Libs/up-mcc.library")',
+                     '(getversion (tackon #package "Extras/68000/Libs/up-mcc.library"))',
+                     '(getversion (tackon #package "Extras/68020/Libs/up-mcc.library"))'):
             self.assertIn(text, script)
         for text in ('; COMPONENT_', '; ====', '[EDITION]', 'Install-Extras'):
             self.assertNotIn(text, script)

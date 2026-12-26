@@ -63,8 +63,10 @@ Options (one question; all are chosen unless you untick them):
   Bundled MUI classes    Libs/MUI/* above (without it only Rawimage.mcc,
                          which OpenMUI's settings program uses)
   Translations           the catalogs above
-  UP-MCC classes         Extras/Libs/MUI/UP-#?.mc? -> LIBS:MUI (unless
-                         yours is the same or newer), up-mcc.library ->
+  UP-MCC classes         UP-MCC 5.3.0, from Extras/68000 on a 68000 or
+                         68010 and from Extras/68020 on a 68020 or better:
+                         Libs/MUI/UP-#?.mc? -> LIBS:MUI (unless yours is
+                         the same or newer), Libs/up-mcc.library ->
                          LIBS: (the same), Inter-Regular.ttf -> FONTS: and
                          UP-MCC's Dark and Light themes -> ENVARC:UP-MCC
                          (only where you have no file of that name)
