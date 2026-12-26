@@ -6,6 +6,16 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2b11 (2026-12-26, test build)
+
+### Fixed
+
+- NList.mcc 20.148: a program that saves the state of a list without multi
+  selection could freeze the machine or overwrite memory when its window closed.
+  The number of selected rows was never set for such a list, and what was left in
+  memory was taken for it. In the original NList 0.128 too. Found with NList-Demo
+  on a 68030 with Zorro III memory, where it froze at every quit.
+
 ## 1.2b10 (2026-12-26, test build)
 
 ### Fixed
