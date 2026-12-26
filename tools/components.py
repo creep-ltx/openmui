@@ -38,10 +38,12 @@ CLASS_FILES = (*PLUGINS.values(), *IMAGE_CLASSES)
 # record SYS:OpenMUI/Extras): what OpenMUI itself does not need. Staged by
 # sdk() into Extras/ of the build, laid out as in the package's Extras drawer
 # (release.py).
-# - Spot's UP-MCC 5.1.6 (MIT; github.com/spotUP/up-mcc), eleven of its
-#   classes (vendor/upmcc, ORIGIN): its classes into Libs/MUI, up-mcc.library into
-#   Libs, the Inter font into Fonts, its themes into Themes/UP-MCC, its
-#   documents into Docs/UP-MCC and its headers into SDK/include.
+# - Spot's UP-MCC 5.3.0 (MIT; github.com/spotUP/up-mcc), eleven of its
+#   classes (vendor/upmcc, ORIGIN) in its two builds, for the 68000 into
+#   68000/Libs and for the 68020 into 68020/Libs (classes in Libs/MUI,
+#   up-mcc.library in Libs; the installer picks one by the processor), the
+#   Inter font into Fonts, its themes into Themes/UP-MCC, its documents into
+#   Docs/UP-MCC and its headers into SDK/include.
 # - Themes for the preferences program's Theme cycle (workbench/prefs/Zune/
 #   themes.h; the cycle itself is OpenMUI's): Up Rough Dark and Light
 #   (and their Lowres variants),
@@ -52,9 +54,14 @@ UPMCC = ROOT / 'vendor/upmcc'
 UPMCC_CLASSES = ('UP-Balance.mcc', 'UP-Button.mcc', 'UP-Cycle.mcc', 'UP-Field.mcc',
                  'UP-List.mcc', 'UP-Panel.mcc', 'UP-Progress.mcc', 'UP-Scroller.mcc',
                  'UP-Slider.mcc', 'UP-Tabs.mcc', 'UP-Text.mcc', 'UP-MCC.mcp')
+# its build per processor: (Libs in the Extras package, Libs in vendor/upmcc)
+UPMCC_BUILDS = (('68000/Libs/', '000/Libs/'), ('68020/Libs/', '020/Libs/'))
+UPMCC_LIBS = tuple(libs for libs, _ in UPMCC_BUILDS)
 # (path in the Extras package, its source in vendor/upmcc)
-UPMCC_FILES = (*(('Libs/MUI/' + n, 'Libs/mui/' + n) for n in UPMCC_CLASSES),
-               ('Libs/up-mcc.library', 'Libs/up-mcc.library'),
+UPMCC_FILES = (*((libs + 'MUI/' + n, source + 'mui/' + n)
+                 for libs, source in UPMCC_BUILDS for n in UPMCC_CLASSES),
+               *((libs + 'up-mcc.library', source + 'up-mcc.library')
+                 for libs, source in UPMCC_BUILDS),
                ('Fonts/Inter-Regular.ttf', 'Fonts/Inter-Regular.ttf'),
                ('Themes/UP-MCC/Dark.theme', 'Themes/Dark.theme'),
                ('Themes/UP-MCC/Light.theme', 'Themes/Light.theme'))

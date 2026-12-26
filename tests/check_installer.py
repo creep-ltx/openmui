@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from release import (component_files, builtin_class_files, install_script,
                      package_path, HOME_PROJECTS, extras_files)
+from components import UPMCC_CLASSES
 
 # Installer 43.3's functions and statements used by the script (from the
 # Installer 43 documentation; anything else is a typo or needs 44+)
@@ -23,7 +24,7 @@ BUILTINS = {
     'set', 'if', 'while', 'foreach', 'procedure', 'cat', 'tackon', 'exists',
     'getversion', 'getsize', 'getassign', 'getenv', 'expandpath', 'pathonly', 'fileonly',
     'substr', 'strlen', 'abort', 'exit', 'message', 'welcome', 'working',
-    'complete', 'askbool', 'copyfiles', 'makedir', 'textfile', 'run',
+    'complete', 'askbool', 'database', 'copyfiles', 'makedir', 'textfile', 'run',
     'onerror', 'and', 'or', 'not', 'bitand', '=', '<>', '<', '>', '<=', '>=',
     '+', '-', '*', '/',
     # parameters
@@ -133,12 +134,27 @@ def main():
             problems.append(f'the script names {name}, which the package does not have')
     # the options' files, from the package's Extras drawer
     for name in set(re.findall(r'\(tackon #extras "([^"]+)"\)', script)):
-        if name not in set(efiles) | {'Libs/MUI'}:
+        if name not in efiles:
             problems.append(f'the script names Extras/{name}, which the package does not have')
     for name in efiles:
-        if name.startswith(('Themes/', 'Fonts/')) or name == 'Libs/up-mcc.library':
+        if name.startswith(('Themes/', 'Fonts/')):
             if f'(tackon #extras "{name}")' not in script:
                 problems.append(f'Extras/{name} is in the package but never installed')
+    # UP-MCC's 68020 build (vendor/upmcc/020, bfextu and friends) crashes a
+    # 68000: both builds are in the package, and the script takes the 68020
+    # one only for a processor named as a 68020 or better
+    for cpu in ('68000', '68020'):
+        for name in [*('MUI/' + n for n in UPMCC_CLASSES), 'up-mcc.library']:
+            if f'{cpu}/Libs/{name}' not in efiles:
+                problems.append(f'Extras/{cpu}/Libs/{name} is not in the package')
+    for line in ('(set #cpu (database "cpu"))',
+                 '(set #upbuild (tackon #extras '
+                 '(if (or (or (= #cpu "68020") (= #cpu "68030")) '
+                 '(or (= #cpu "68040") (= #cpu "68060"))) "68020" "68000")))',
+                 '(set #classsrc (tackon #upbuild "Libs/MUI"))',
+                 '(P_Library (tackon #upbuild "Libs/up-mcc.library") "up-mcc.library")'):
+        if line not in ' '.join(script.split()):
+            problems.append(f'UP-MCC\'s build is not picked by the processor: no {line}')
     # One library: an earlier edition's zunemaster.library is taken away
     # (into the backup, written down), never installed
     if '(P_Retire #libsdir "zunemaster.library")' not in script:

@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from components import CLASS_FILES, EXAMPLES, EXTRAS_FILES, LANGUAGES, UPMCC_FILES, catalog_paths
+from components import CLASS_FILES, EXAMPLES, EXTRAS_FILES, LANGUAGES, UPMCC_LIBS, catalog_paths
 
 LIBRARIES = ('muimaster.library',)
 
@@ -107,7 +107,7 @@ def extras_files(build_dir):
         if not (extras / name).is_file():
             raise ValueError(f'{extras}: missing {name}')
     for name in files:
-        if name.startswith('Libs/'):
+        if name.startswith(UPMCC_LIBS):
             component_version(extras / name)
     return files
 
@@ -140,7 +140,7 @@ def preflight_lines(files):
         lines.append('(if (<> (exists (tackon #package "' + name + '")) 1)\n'
                      '    (abort "The package is incomplete. Extract the complete archive again."))')
         if name == 'Prefs/OpenMUI' or name.startswith(('Libs/MUI/', 'Libs/OpenMUI/',
-                                                       'Extras/Libs/')):
+                                                       *('Extras/' + libs for libs in UPMCC_LIBS))):
             lines.append(f'(if (= (getversion (tackon #package "{name}")) 0)\n'
                          f'    (abort "Cannot read the bundled version of {name}."))')
     return lines
@@ -161,7 +161,7 @@ def install_script(files, class_files=(), edition=None, extras=()):
               if 'Libs/OpenMUI/' + name not in files]
     # the options' files (UP-MCC, the themes) in the package's Extras drawer
     preflight = preflight_lines(files + ['Extras/' + name for name in extras
-                                         if name.startswith(('Libs/', 'Fonts/', 'Themes/'))])
+                                         if name.startswith((*UPMCC_LIBS, 'Fonts/', 'Themes/'))])
     lines = []
     directories = set()
     for name in files:
@@ -334,7 +334,7 @@ def release(build_dir, output_dir, lha, full=True, strip='m68k-amigaos-strip'):
             target = package / 'Extras' / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(build_dir / 'Extras' / name, target)
-            if name.startswith('Libs/'):
+            if name.startswith(UPMCC_LIBS):
                 target.chmod(0o755)
         for name in files:
             target = package / package_path(name)
@@ -350,10 +350,13 @@ def release(build_dir, output_dir, lha, full=True, strip='m68k-amigaos-strip'):
             shutil.copyfile(ROOT / 'dist' / (name + '.info'),
                             package / (name + '.info'))
         if extras:
-            for name in ('Libs', 'Docs', 'SDK'):
+            for name in ('Docs', 'SDK'):
                 shutil.copyfile(ROOT / 'dist' / (name + '.info'),
                                 package / 'Extras' / (name + '.info'))
-            for name in ('Extras', 'Extras/Fonts', 'Extras/Themes'):
+            for libs in UPMCC_LIBS:
+                shutil.copyfile(ROOT / 'dist/Libs.info',
+                                package / 'Extras' / (libs.rstrip('/') + '.info'))
+            for name in ('Extras', 'Extras/68000', 'Extras/68020', 'Extras/Fonts', 'Extras/Themes'):
                 (package / (name + '.info')).write_bytes(make_icon(
                     ROOT / 'dist/OpenMUI.info', WBDRAWER,
                     (NO_ICON_POSITION, NO_ICON_POSITION)))

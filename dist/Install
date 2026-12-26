@@ -20,12 +20,14 @@
 ; - options (one question, all chosen by default): the bundled MUI classes
 ;   (without it only Rawimage.mcc, which the preferences program uses); the
 ;   translations;
-;   Spot's UP-MCC (its classes into LIBS:MUI unless the user has the same
-;   or a newer one, as for the bundled classes; up-mcc.library into LIBS:
-;   unless the same or newer is there; its font and themes only where the
-;   user has none of that name); the Up Rough themes for the preferences
-;   program into ENVARC:OpenMUI/Themes (over older copies, kept in the
-;   backup), none chosen. UP-MCC and the themes are written down in their
+;   Spot's UP-MCC, in the build for this Amiga's processor (the package has
+;   one for the 68000 and one for the 68020; its classes into LIBS:MUI
+;   unless the user has the same or a newer one, as for the bundled classes;
+;   up-mcc.library into LIBS: unless the same or newer is there; its font and
+;   themes only where the user has none of that name); the Up Rough themes
+;   for the preferences program into ENVARC:OpenMUI/Themes (over older
+;   copies, kept in the backup), none chosen. UP-MCC and the themes are
+;   written down in their
 ;   own record, SYS:OpenMUI/Extras/Data: "Use real MUI" leaves them (UP-MCC
 ;   works with a real MUI too), Uninstall removes them with OpenMUI (the
 ;   switch removes that record first). From 03.12.2026 to 1.1 they came in
@@ -471,7 +473,8 @@
 ; ---- check the package ----
 (if (or
         (<> (exists (tackon #package "Libs/muimaster.library")) 1)
-        (<> (exists (tackon #extras "Libs/up-mcc.library")) 1)
+        (<> (exists (tackon #extras "68000/Libs/up-mcc.library")) 1)
+        (<> (exists (tackon #extras "68020/Libs/up-mcc.library")) 1)
         (<> (exists #tool) 1)
     )
     (abort "The package is incomplete. Extract the complete archive again.")
@@ -817,12 +820,20 @@
 (if #upmcc
     (
         (working "Installing UP-MCC...")
-        (set #classsrc (tackon #extras "Libs/MUI"))
+        ; the 68020 build has bit field and long multiply instructions,
+        ; which crash a 68000 or 68010; the 68000 build runs on every
+        ; processor, so one not named here gets that
+        (set #cpu (database "cpu"))
+        (set #upbuild (tackon #extras
+            (if (or (or (= #cpu "68020") (= #cpu "68030"))
+                    (or (= #cpu "68040") (= #cpu "68060")))
+                "68020" "68000")))
+        (set #classsrc (tackon #upbuild "Libs/MUI"))
         (P_MakeDir #libsmui)
         (foreach #classsrc "#?.mc(c|p)"
             (P_Class @each-name)
         )
-        (P_Library (tackon #extras "Libs/up-mcc.library") "up-mcc.library")
+        (P_Library (tackon #upbuild "Libs/up-mcc.library") "up-mcc.library")
         (P_Keep (tackon #extras "Fonts/Inter-Regular.ttf") (expandpath "FONTS:")
             "Inter-Regular.ttf")
         (P_MakeDir "ENVARC:UP-MCC")
