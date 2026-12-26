@@ -169,7 +169,7 @@ MUI's 27 demo windows are pixel-identical to MUI 3.8. Results:
 [developer guide](docs/developer-guide.md#known-differences-from-mui) and
 [docs/reference/differences.md](docs/reference/differences.md).
 
-![IBrowse 3.0 running on the Zune68 base, next to Zune Prefs](iBrowse.png)
+![OpenMUI 1.2: the settings program with its About window](docs/openmui-prefs.png)
 
 ## Building
 
