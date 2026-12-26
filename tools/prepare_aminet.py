@@ -24,9 +24,21 @@ def check_readme(readme, version):
         raise ValueError('expected Aminet category util/libs')
 
 
+def release_date(release_dir, tag):
+    """The date of the one archive a version tag (v1.2, v1.2b3) names"""
+    dates = [m.group(1) for p in release_dir.glob(f'OpenMUI-{tag[1:]}-*.lha')
+             if (m := re.fullmatch(re.escape(f'OpenMUI-{tag[1:]}-') +
+                 r'([0-9]{4}\.[0-9]{2}\.[0-9]{2})-amigaos3-m68k\.lha', p.name))]
+    if len(dates) != 1:
+        raise ValueError(f'{len(dates)} archives of the release {tag}, expected one')
+    return dates[0]
+
+
 def prepare(release_dir, output_dir, tag):
+    if re.fullmatch(r'v[0-9]+\.[0-9]+(?:b[0-9]+)?', tag):
+        tag = 'v' + release_date(release_dir, tag)
     if not re.fullmatch(r'v[0-9]{4}\.[0-9]{2}\.[0-9]{2}', tag):
-        raise ValueError('expected a release date tag such as v2026.10.12')
+        raise ValueError('expected a version tag such as v1.2 or a release date tag such as v2026.10.12')
     version = tag[1:]
     archive = release_dir / f'Zune68-{version}-amigaos3-m68k.lha'
     editions = sorted(p for p in [*release_dir.glob(f'Zune68k-*-{version}-amigaos3-m68k.lha'),
