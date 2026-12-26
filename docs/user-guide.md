@@ -114,10 +114,12 @@ One question, all options chosen unless you untick them:
   MUI programs need them. Without this option only `Rawimage.mcc`, which
   OpenMUI's preferences program uses, is installed.
 - **Translations**: the catalogs for 22 languages (`LOCALE:Catalogs`).
-- **UP-MCC classes**: Spot's [UP-MCC](https://github.com/spotUP/up-mcc) 5.1.6,
+- **UP-MCC classes**: Spot's [UP-MCC](https://github.com/spotUP/up-mcc) 5.3.0,
   eleven flat-look classes and their preference page (`LIBS:MUI`),
   `up-mcc.library` (`LIBS:`), the Inter font (`FONTS:`) and UP-MCC's Dark and
-  Light themes (`ENVARC:UP-MCC`). Programs written for UP-MCC need them.
+  Light themes (`ENVARC:UP-MCC`). Programs written for UP-MCC need them. The
+  archive has a build for the 68000 and 68010 and one for the 68020 and better;
+  the installer picks the one for your processor.
 - **Up Rough themes**: *Up Rough Dark* and *Up Rough Light* (and *Lowres*
   variants of both for AGA/ECS screens) for the Theme cycle on the System page
   (`ENVARC:OpenMUI/Themes`). No theme is chosen for you.

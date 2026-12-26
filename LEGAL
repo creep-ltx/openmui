@@ -74,11 +74,12 @@ components' sources.
 The following components, in the package's Extras drawer (an installer
 option; paths below are in that drawer), are distributed under the terms of
 the MIT License, as specified in the file "vendor/upmcc/Docs/LICENSE"
-(Extras/Docs/UP-MCC/LICENSE in the package); they are UP-MCC 5.1.6 by Spot
+(Extras/Docs/UP-MCC/LICENSE in the package); they are UP-MCC 5.3.0 by Spot
 (spotUP), shipped as released (https://github.com/spotUP/up-mcc,
 vendor/upmcc/ORIGIN):
 
-+ Libs/MUI/UP-#?.mc? Libs/up-mcc.library [vendor/upmcc]
++ 68000/Libs/MUI/UP-#?.mc? 68000/Libs/up-mcc.library [vendor/upmcc/000]
++ 68020/Libs/MUI/UP-#?.mc? 68020/Libs/up-mcc.library [vendor/upmcc/020]
 
 The themes Up Rough Dark and Light and their Lowres variants, made by Spot from UP-MCC's Dark.theme and
 Light.theme (theme2prefs.py, https://github.com/spotUP/makerelease), also in
