@@ -247,6 +247,8 @@ class ReleaseTests(unittest.TestCase):
         archive.write_bytes(b'archive fixture')
         archive.with_suffix('.readme').write_text(
             'Type: util/libs\nVersion: 2026.12.26 - OpenMUI 1.2\n\nBody\n')
+        # a test build of the same day beside it
+        (self.output / 'OpenMUI-1.2b9-2026.12.26-amigaos3-m68k.lha').write_bytes(b'beta')
         destination = self.root / 'aminet'
         prepare(self.output, destination, 'v1.2')
         self.assertEqual((destination / 'OpenMUI.lha').read_bytes(), b'archive fixture')

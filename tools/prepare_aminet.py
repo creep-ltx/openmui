@@ -35,14 +35,16 @@ def release_date(release_dir, tag):
 
 
 def prepare(release_dir, output_dir, tag):
+    edition = '*'
     if re.fullmatch(r'v[0-9]+\.[0-9]+(?:b[0-9]+)?', tag):
+        edition = tag[1:]
         tag = 'v' + release_date(release_dir, tag)
     if not re.fullmatch(r'v[0-9]{4}\.[0-9]{2}\.[0-9]{2}', tag):
         raise ValueError('expected a version tag such as v1.2 or a release date tag such as v2026.10.12')
     version = tag[1:]
     archive = release_dir / f'Zune68-{version}-amigaos3-m68k.lha'
     editions = sorted(p for p in [*release_dir.glob(f'Zune68k-*-{version}-amigaos3-m68k.lha'),
-                                  *release_dir.glob(f'OpenMUI-*-{version}-amigaos3-m68k.lha')]
+                                  *release_dir.glob(f'OpenMUI-{edition}-{version}-amigaos3-m68k.lha')]
                       if not p.name.startswith(('OpenMUI-Extras-', 'Zune68k-Extras-')))
     extras = sorted(release_dir.glob(f'*-Extras-*{version}-amigaos3-m68k.lha'))
     if not archive.is_file() and len(editions) == 1:
