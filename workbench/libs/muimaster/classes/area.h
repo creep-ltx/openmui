@@ -674,6 +674,8 @@ struct MUI_AreaData
 _Static_assert(offsetof(struct MUI_AreaData, mad_InnerLeft) == 88, "InnerLeft");
 _Static_assert(offsetof(struct MUI_AreaData, mad_InnerBottom) == 91, "InnerBottom");
 _Static_assert(offsetof(struct MUI_AreaData, mad_ControlChar) == 96, "ControlChar");
+/* Wasabi (wasabid 0.11b5 on) reads it there to tell buttons from labels */
+_Static_assert(offsetof(struct MUI_AreaData, mad_InputMode) == 105, "InputMode");
 _Static_assert(sizeof(struct MUI_AreaData) == 108, "Area data size");
 #endif
 
