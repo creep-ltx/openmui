@@ -1845,6 +1845,54 @@ Memory (MUI-Demo cold, `measure.sh`, A1200, OS 3.1, FS-UAE, bytes): 1.2, two ins
 further 186,848-186,912; MUI 3.8 in the same session: 460,296 and 210,632-218,824. The first program takes 6.8 KB
 more than on 2026-11-25: 1.2b5's memory pool (about 5 KB for the first program) and the additions since.
 
+## Zune68 Beta 7 (2026.12.19) against OpenMUI 1.2, 2026-12-27
+
+opbench, ms per operation, cycle-exact FS-UAE (emulator figures), first of two instances of Beta 7; Beta 5, OpenMUI 1.2 and
+MUI 3.8 on the A1200 are controls from the same session, the other OpenMUI and MUI 5 columns are from 2026-12-26.
+
+| Operation | Beta 7 | Beta 5 | OpenMUI 1.2 | MUI 3.8 | A600 Beta 7 | A600 OpenMUI | OS 3.2 Beta 7 | OS 3.2 OpenMUI | OS 3.2 MUI 5 |
+|---|---|---|---|---|---|---|---|---|---|
+| prefs+app (empty) | 16.0 | 14.5 | 9.36 | 91.8 | 68.4 | 37.1 | 17.7 | 10.7 | 298 |
+| app+windows create | 256 | 255 | 167 | 234 | 1,071 | 697 | 266 | 176 | 576 |
+| window open+close | 580 | 602 | 375 | 520 | 2,141 | 1,295 | 621 | 420 | 1,014 |
+| full redraw | 148 | 153 | 134 | 141 | 514 | 447 | 153 | 140 | 206 |
+| relayout | 296 | 300 | 173 | 197 | 1,142 | 613 | 304 | 182 | 317 |
+| slider set | 2.86 | 4.44 | 2.74 | 4.09 | 10.6 | 10.2 | 2.99 | 3.04 | 6.77 |
+| notify chain | 5.91 | 9.09 | 5.68 | 7.93 | 21.7 | 21.1 | 6.17 | 6.28 | 12.8 |
+| cycle set | 4.49 | 4.65 | 2.03 | 2.43 | 19.2 | 7.94 | 4.04 | 2.07 | 2.74 |
+| radio set | 19.0 | 21.5 | 8.27 | 15.6 | 74.4 | 32.4 | 19.3 | 8.40 | 11.9 |
+| text set | 2.39 | 2.40 | 2.34 | 2.50 | 9.41 | 9.25 | 1.67 | 1.61 | 2.26 |
+| list insert 1 | 34.1 | 34.4 | 7.16 | 10.3 | 126 | 28.5 | 34.1 | 7.26 | 22.9 |
+| list insert 100 | 103 | 104 | 57.3 | 830 | 416 | 209 | 104 | 57.2 | 2,041 |
+| list insert 1000 | 637 | 639 | 210 | 6,662 | 2,741 | 861 | 652 | 210 | 20,301 |
+| list active | 23.1 | 23.2 | 18.8 | 21.1 | 75.8 | 61.5 | 21.6 | 18.8 | 39.2 |
+| list scroll line | 17.9 | 17.9 | 13.2 | 14.6 | 55.4 | 37.3 | 17.0 | 14.6 | 21.2 |
+| list scroll page | 42.3 | 42.3 | 39.7 | 44.4 | 148 | 136 | 41.0 | 40.0 | 56.9 |
+| list sort 1000 | 109 | 110 | 95.7 | 658 | 433 | 382 | 151 | 139 | 2,310 |
+| button click | 18.1 | 18.1 | 15.7 | 22.3 | 74.9 | 65.0 | 18.1 | 15.8 | 21.2 |
+| string type | 10.9 | 10.8 | 6.59 | 7.76 | 44.4 | 26.1 | 10.9 | 7.43 | 15.3 |
+| string backspace | 10.6 | 10.4 | 6.49 | 7.66 | 43.1 | 25.6 | 10.6 | 7.36 | 14.8 |
+| menu open+close | 20.0 | 20.0 | 13.5 | 13.2 | 39.8 | 46.1 | 20.0 | 20.0 | 26.2 |
+| iconify | 83.1 | 83.1 | 75.0 | 84.1 | 268 | 239 | 101 | 98.8 | 195 |
+| uniconify | 989 | 996 | 309 | 448 | 4,003 | 1,118 | 1,037 | 344 | 1,215 |
+| register page | 57.7 | 58.7 | 42.8 | 53.6 | 219 | 147 | 53.7 | 45.1 | 88.7 |
+| popup open+close | 140 | 140 | 94.5 | 120 | 477 | 341 | 140 | 104 | 540 |
+| window resize | 360 | 360 | 220 | 230 | 800 | 590 | 240 | 170 | 290 |
+| menu shown+close | 120 | 120 | 13.0 | 13.2 | 120 | 50.5 | 120 | 121 | 120 |
+| menu select | 120 | 120 | 46.1 | 45.6 | 245 | 158 | 121 | 120 | 119 |
+| text shorten set | - | - | - | - | - | - | 3.21 | 3.16 | 4.69 |
+
+Geometric mean of the times, Beta 7 / OpenMUI 1.2: A1200 1.70, A1200 with 030 1.73, A600 1.59, OS 3.2.1 1.41. Beta 7 / MUI 3.8
+(A1200) 0.99: 9 operations faster, 18 slower by more than 3%. Beta 7 / MUI 5 0.51. Beta 7 / Beta 5 0.96 (slider set and
+notify chain 0.64-0.65, radio set 0.88).
+
+Memory (MUI-Demo cold, `measure.sh`, bytes; first program / each further): Beta 7 682,952 / 268,352 (two instances the same),
+Beta 5 672,304 / 267,872-267,936, OpenMUI 1.2 430,320 / 186,912, MUI 3.8 460,296 / 210,696-218,824.
+
+List dragging: in MUI 3.8's DragnDrop demo an entry of "Available Fields" can be dragged to "Visible Fields" with Beta 7
+(their 064f1b44) and not with OpenMUI 1.2, with the same mouse events: list.c sets MUIA_Draggable but never calls
+MUIM_DoDrag. MUI 3.8 itself does not react to these injected moves (IECLASS_POINTERPOS), so it was no control here.
+
 ## Tools
 
 - `tests/lean/scripts/`: `build.sh`, `measure.sh`, `libonly.sh`, `libsopen.sh`,
