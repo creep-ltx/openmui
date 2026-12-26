@@ -6,7 +6,18 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.2b9 (not finished, test build)
+## 1.2b10 (2026-12-26, test build)
+
+### Fixed
+
+- Settings program: the window no longer shrinks, for good, when a page of fixed
+  height is shown (UP-MCC, Busy, Listtree).
+- A window without a `MUIA_Window_ID` opens at the size its program asks for
+  every time, also from its icon. It kept the size the user or its contents had
+  given it before: a window that once became small stayed small
+  (`tests/lean/probe/reopen.c`: 75 of 76 cases as in MUI 3.8, 27 before).
+
+## 1.2b9 (2026-12-26, test build)
 
 ### Faster
 
@@ -31,8 +42,6 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   on any Amiga, so a program opening a UP- class crashed there (reported by
   creep). The archive now has a 68000 and a 68020 build and the installer picks
   the one for the processor.
-- Settings program: the window no longer shrinks, for good, when a page of fixed
-  height is shown (UP-MCC, Busy, Listtree).
 - Textinput: the upper part of a last line that does not fit is shown, as in
   the original, and the cursor on a wide letter at the right edge leaves
   nothing behind (`tests/lean/probe/tipart.c`: 1,200 rounds of random editing

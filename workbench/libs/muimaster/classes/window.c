@@ -5286,6 +5286,11 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
     }
     if (data->wd_RenderInfo.mri_Fallback > MGI_FALLBACK(muiGlobalInfo(obj)))
         MGI_FALLBACK(muiGlobalInfo(obj)) = data->wd_RenderInfo.mri_Fallback;
+    /* Without an ID every opening takes the size the program asked for,
+     * not the one the user or the contents gave the window last time, as in
+     * MUI 3.8 and MUI 5 (tests/lean/probe/reopen.c) */
+    if (!data->wd_ID)
+        data->wd_Width = data->wd_Height = 0;
     WindowSelectDimensions(data);
 
     /* Decide which menustrip should be used */
