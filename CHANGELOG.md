@@ -31,6 +31,13 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   scrollbar on that axis.
 - `MUIA_MinWidth` and `MUIA_MinHeight` (MUI 4/5), used by BeeBase and MUIbase.
 
+### Fixed
+
+- **The mouse wheel works on OS 3.2.** Intuition there keeps the wheel's keys and
+  sends a message of its own, which OpenMUI never asked for: the wheel did nothing
+  in any program, lists (List, NList) and TextEditor included. OS 3.1 to 3.9 were
+  not affected.
+
 ## 1.2.1 (2026-12-27)
 
 ### Fixed
