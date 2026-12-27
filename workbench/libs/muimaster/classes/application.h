@@ -242,6 +242,8 @@ struct MUIP_Application_UpdateMenus
     (MUIB_MUI|0x00425ee5)   /* MUI: V10 i.. BOOL              */
 #define MUIA_Application_UsedClasses \
     (MUIB_MUI|0x0042e9a7)   /* MUI undoc: V20 i.. STRPTR [] */
+#define MUIA_Application_UseScreenNotify \
+    (MUIB_MUI|0x00420861)   /* MUI: V20 i.. BOOL              */
 #define MUIA_Application_UseRexx \
     (MUIB_MUI|0x00422387)   /* MUI: V10 i.. BOOL              */
 #define MUIA_Application_SetWinPos \

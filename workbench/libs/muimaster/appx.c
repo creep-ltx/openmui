@@ -640,3 +640,128 @@ struct Screen *zune_app_pubscreen(CONST_STRPTR name)
     return LockPubScreen((STRPTR)name);
 }
 
+/* Workbench's screen closes (another program calls CloseWorkBench(), or
+ * the screen mode, font or palette settings changed) and is back: the
+ * windows on it close and open again, as on MUI 3.8 and MUI 5 with Stefan
+ * Becker's screennotify.library (Aminet: util/libs) installed. Without it
+ * the screen cannot close while the program has a window there. */
+struct app_screennotify
+{
+    struct MsgPort port;        /* first: data->app_ScreenPort */
+    struct Library *base;
+    APTR client;
+};
+
+/* the library's message (its own header is not needed for this) */
+struct app_screenmsg
+{
+    struct Message msg;
+    ULONG type;
+    ULONG value;                /* FALSE: closing, TRUE: open again */
+};
+
+static APTR sn_add(struct Library *base, struct MsgPort *port)
+{
+    register APTR res __asm("d0");
+    register struct Library *a6 __asm("a6") = base;
+    register struct MsgPort *a0 __asm("a0") = port;
+    register LONG d0 __asm("d0") = 0;
+
+    __asm volatile ("jsr a6@(-54:W)" : "=r" (res), "+r" (a0)
+        : "r" (a6), "r" (d0) : "d1", "a1", "cc", "memory");
+    return res;
+}
+
+static BOOL sn_rem(struct Library *base, APTR client)
+{
+    register ULONG res __asm("d0");
+    register struct Library *a6 __asm("a6") = base;
+    register APTR a0 __asm("a0") = client;
+
+    __asm volatile ("jsr a6@(-60:W)" : "=r" (res), "+r" (a0)
+        : "r" (a6) : "d1", "a1", "cc", "memory");
+    return (UWORD)res != 0;
+}
+
+/* The windows on Workbench's screen hidden. Closing one may add or remove
+ * others, so the walk starts again after each (a closed one has no screen;
+ * n: in case a program's class keeps its window open). */
+static void sn_hide(struct MUI_ApplicationData *data)
+{
+    struct MinList *wins = app_windows(data);
+    Object *state, *win;
+    struct Screen *scr;
+    WORD n = 200;
+
+again:
+    if (!wins || !n--)
+        return;
+    state = (Object *)wins->mlh_Head;
+    while ((win = NextObject(&state)))
+    {
+        scr = (struct Screen *)XGET(win, MUIA_Window_Screen);
+        if (scr && (scr->Flags & SCREENTYPE) == WBENCHSCREEN)
+        {
+            set(win, MUIA_ShowMe, FALSE);
+            goto again;
+        }
+    }
+}
+
+BOOL zune_app_screennotify(struct MUI_ApplicationData *data, Object *obj,
+    APTR what)
+{
+    struct app_screennotify *sn = (APTR)data->app_ScreenPort;
+    struct app_screenmsg *m;
+
+    if (what == ZUNE_SN_INPUT)
+    {
+        while ((m = (APTR)GetMsg(&sn->port)))
+        {
+            BOOL back = m->value != 0;
+
+            /* the windows go before the answer, and come back after it:
+             * OpenWorkBench() waits for the answers. An iconified
+             * program's come back when it does. */
+            if (!back)
+                sn_hide(data);
+            ReplyMsg(&m->msg);
+            if (back && !data->app_Iconified)
+                set(obj, MUIA_ShowMe, TRUE);
+        }
+        return TRUE;
+    }
+    if (what == ZUNE_SN_STOP)
+    {
+        /* refused while a notice is on its way: answer it, try again */
+        for (;;)
+        {
+            while ((m = (APTR)GetMsg(&sn->port)))
+                ReplyMsg(&m->msg);
+            if (sn_rem(sn->base, sn->client))
+                break;
+            Delay(2);
+        }
+        data->app_ScreenPort = NULL;
+        CloseLibrary(sn->base);
+        FreeVec(sn);
+        return TRUE;
+    }
+
+    if (!(sn = AllocVec(sizeof(*sn), MEMF_PUBLIC | MEMF_CLEAR)))
+        return FALSE;
+    /* one signal for all the application's own ports */
+    sn->port.mp_Node.ln_Type = NT_MSGPORT;
+    sn->port.mp_Flags = PA_SIGNAL;
+    sn->port.mp_SigBit = data->app_GlobalInfo.mgi_WindowsPort->mp_SigBit;
+    sn->port.mp_SigTask = data->app_GlobalInfo.mgi_WindowsPort->mp_SigTask;
+    NewList(&sn->port.mp_MsgList);
+    sn->base = what;
+    if (!(sn->client = sn_add(sn->base, &sn->port)))
+    {
+        FreeVec(sn);
+        return FALSE;
+    }
+    data->app_ScreenPort = &sn->port;
+    return TRUE;
+}

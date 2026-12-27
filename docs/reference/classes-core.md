@@ -144,6 +144,7 @@ Own the application window family, optional menustrip, configuration object, mes
 | `MUIA_Application_Title` | V4 | i.g | STRPTR | Store the application title string. |
 | `MUIA_Application_UseCommodities` | V10 | i.. | BOOL | Request a Commodities broker and message port when commodities.library is available. |
 | `MUIA_Application_UseRexx` | V10 | i.. | BOOL | Request a public Rexx message port named from the uppercased actual Base, made by OM_NEW. |
+| `MUIA_Application_UseScreenNotify` | V20 | i.. | BOOL | Close and reopen the windows when Workbench's screen closes and is back; needs `screennotify.library` installed. Default TRUE. |
 | `MUIA_Application_UsedClasses` |  | i* |  | For each class name, call MUI_GetClass and, if it succeeds, MUI_FreeClass. |
 | `MUIA_Application_Version` |  | i* |  | Store the supplied version pointer. *This differs from the header comment that promises generation when the attribute is unspecified.* |
 | `MUIA_Application_Version_Date` |  |  |  | Store the application version date string. |
@@ -332,6 +333,8 @@ Provide the base visual-object implementation for layout limits, frame/backgroun
 | `MUIA_RightEdge` | V4 | ..g | LONG | Return left + width - 1 from the object layout box. |
 | `MUIA_Selected` | V4 | isg | BOOL | Store selection state, initially FALSE. |
 | `MUIA_ShortHelp` | V11 | isg | STRPTR | Store a borrowed NUL-terminated help string, initially NULL. |
+| `MUIA_MinHeight` | V20 | i.. | LONG | The least height in pixels, frame included. |
+| `MUIA_MinWidth` | V20 | i.. | LONG | The least width in pixels, frame included. |
 | `MUIA_ShowMe` | V4 | isg | BOOL | Store whether the object should be shown; default TRUE. |
 | `MUIA_ShowSelState` | V4 | i.. | BOOL | Enable selected background and frame-state inversion; default TRUE. *Selected background is prepared during setup only when InputMode is not None, and is drawn only for an object with its own Background; others keep the inherited background.* |
 | `MUIA_TextColor` |  | g* |  |  |

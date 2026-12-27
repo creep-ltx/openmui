@@ -470,6 +470,26 @@ static BOOL winpos_grow(struct MUI_ApplicationData *data, ULONG cap)
 *       Commands later does not create a missing port.
 *
 */
+/****** Application.mui/MUIA_Application_UseScreenNotify ************
+*
+*   NAME
+*       MUIA_Application_UseScreenNotify
+*
+*   FUNCTION
+*       Close the windows on Workbench's screen when that screen is about to
+*       close (CloseWorkBench()) and open them again when it is back.
+*       Default TRUE.
+*
+*   INPUTS
+*       BOOL; initialize only.
+*
+*   NOTES
+*       Works only with screennotify.library installed (Aminet: util/libs),
+*       from the first MUIM_Application_NewInput on. A program that calls
+*       CloseWorkBench() itself must pass FALSE: the call waits for the
+*       program's own answer.
+*
+*/
 /****** Application.mui/MUIA_Application_Commands ************
 *
 *   NAME
@@ -1271,6 +1291,8 @@ static __attribute__((noinline)) void Application_SetupConfigNotify(
  * they start at the first MUIM_Application_NewInput rather than at
  * construction; create/dispose cycles and MUI_Request-only uses then pay
  * nothing. MUI 3.8 starts no notification at all. */
+static BOOL screennotify_missing;
+
 static void Application_StartNotifications(struct IClass *cl, Object *obj)
 {
     struct MUI_ApplicationData *data = INST_DATA(cl, obj);
@@ -1283,6 +1305,19 @@ static void Application_StartNotifications(struct IClass *cl, Object *obj)
     if (data->app_CfgNotifyName
         && zune_file_written_since(data->app_CfgNotifyName, &data->app_Created))
         Application_ReloadConfigdata(cl, obj);
+    /* Workbench's notices that its screen closes and is back, if
+     * screennotify.library is installed (looked for once: a library that
+     * is not there costs a search of LIBS:). From here on only, as a
+     * program that does not wait for input would never answer one. */
+    if (!data->app_NoScreenNotify && !screennotify_missing)
+    {
+        struct Library *base = OpenLibrary("screennotify.library", 1);
+
+        if (!base)
+            screennotify_missing = TRUE;
+        else if (!zune_app_screennotify(data, obj, base))
+            CloseLibrary(base);
+    }
 }
 
 /* The application's base name (AppBaseName: the given one, or a unique
@@ -1647,6 +1682,9 @@ static IPTR Application__OM_NEW(struct IClass *cl, Object *obj,
     data->app_UseRexx =
         GetTagData(MUIA_Application_UseRexx, TRUE, msg->ops_AttrList) ? TRUE : FALSE;
 
+    data->app_NoScreenNotify =
+        !GetTagData(MUIA_Application_UseScreenNotify, TRUE, msg->ops_AttrList);
+
     /* MUIA_Application_Version made of Version_Number and the others
      * (AROS's attributes, the module) */
     if (data->app_Version == NULL
@@ -1814,6 +1852,9 @@ static IPTR Application__OM_DISPOSE(struct IClass *cl, Object *obj,
         MUI_DisposeObject(data->app_GlobalInfo.mgi_Configdata);
     data->app_GlobalInfo.mgi_Configdata = NULL;
     data->app_GlobalInfo.mgi_Prefs = NULL;
+
+    if (data->app_ScreenPort)
+        zune_app_screennotify(data, obj, ZUNE_SN_STOP);
 
     /* commodities */
     if (data->app_Broker)
@@ -2592,6 +2633,9 @@ static __attribute__((noinline)) void app_other_ports(struct IClass *cl,
     if (APP_PORT_SIGNALLED(data->app_CfgNotifyPort, signal)
         && app_drain(data->app_CfgNotifyPort))
         Application_ReloadConfigdata(cl, obj);
+
+    if (APP_PORT_SIGNALLED(data->app_ScreenPort, signal))
+        zune_app_screennotify(data, obj, ZUNE_SN_INPUT);
 
     if (APP_PORT_SIGNALLED(data->app_AppPort, signal))
         while ((m = GetMsg(data->app_AppPort)))

@@ -6,7 +6,7 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.3b1 (not released yet)
+## 1.3b1 (2026-12-27, not released yet)
 
 ### New
 
@@ -21,6 +21,10 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   menu; a word at a time while typing, the last 16 states. Not in password
   fields; the history ends when the program sets another text. The Textinput
   methods `DoUndo` and `DoRedo` (MUI 4/5) do the same.
+- **Workbench can reset its screen while programs run**: their windows close and
+  come back afterwards, as with MUI 3.8 and MUI 5, if `screennotify.library` is
+  installed (Stefan Becker's, on Aminet in util/libs; not part of OpenMUI).
+  Programs turn it off with `MUIA_Application_UseScreenNotify` FALSE.
 - `MUIA_Virtgroup_Input`: FALSE turns scrolling with the mouse buttons off
   (HTMLview and Busy's settings page ask for it).
 - `MUIA_Scrollgroup_NoHorizBar` and `MUIA_Scrollgroup_NoVertBar` (MUI 4/5): no

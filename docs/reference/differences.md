@@ -68,7 +68,7 @@ they differ:
   its minimum takes the odd pixel (101/42/42 of 185; OpenMUI 100/42/43). In round 5 six suite windows had
   moved a little away from MUI 3.8 (YAM 2.5's message list one pixel shorter, NFS-GUI, IBrowse 2.5,
   MultiRen, RO, TheBar demo 9) and one demopix window (Subtask), while 13 came nearer.
-- **Strings and the right button**: OpenMUI's String has an edit menu of its own (Cut, Copy, Paste); MUI
+- **Strings and the right button**: OpenMUI's String has an edit menu of its own (Undo, Redo, Cut, Copy, Paste); MUI
   3.8's has none. In a program that gets MUI 3.8, a window with menus keeps the right button for its menus
   over a String, as on MUI 3.8 (since round `compat6`, `tests/lean/compat6probe.c rmbtrap`); in a window
   without menus the edit menu opens.

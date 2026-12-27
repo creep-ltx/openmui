@@ -67,9 +67,7 @@
 *       instead of laying bars beside the content. Those gadgets must be
 *       supplied by the enclosing window; this class does not request window
 *       border scrollers itself.
-*       FreeHoriz, FreeVert, NoHorizBar and NoVertBar are declared but not
-*       implemented. Adding unrelated children or replacing the internal
-*       layout hook does not extend the fixed-child layout algorithm. Retain the
+*       Adding unrelated children or replacing the internal layout hook does not extend the fixed-child layout algorithm. Retain the
 *       constructed tree and internal callback targets throughout its lifetime.
 *
 *   BUGS

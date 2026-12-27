@@ -101,6 +101,9 @@ struct MUI_ApplicationData
      * the free memory list (last: the fields before keep their places) */
     struct timerequest_ext  *app_SpareTimer;
     STRPTR                  app_IconifyTitle;
+    /* Workbench's screen notices (appx.c), NULL without them */
+    struct MsgPort          *app_ScreenPort;
+    BOOL                    app_NoScreenNotify;
 };
 
 #define WINPOS(data) ((struct windowpos *)((data)->app_WinPos + 1))

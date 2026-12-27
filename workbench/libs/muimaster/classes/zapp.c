@@ -9,11 +9,13 @@
 #define zune_app_appmsg zmod_app_appmsg
 #define zune_app_version zmod_app_version
 #define zune_app_pubscreen zmod_app_pubscreen
+#define zune_app_screennotify zmod_app_screennotify
 #include "../appx.c"
 
 static const struct ZuneAppModule app_module = {
     zmod_app_method, zmod_app_rexx, zmod_app_iconify, (APTR)zmod_app_cxmsg,
-    zmod_app_appmsg, zmod_app_version, zmod_app_pubscreen
+    zmod_app_appmsg, zmod_app_version, zmod_app_pubscreen,
+    zmod_app_screennotify
 };
 
 BOOPSI_DISPATCHER(IPTR, Zapp_Dispatcher, cl, obj, msg)

@@ -1580,7 +1580,8 @@ MUI 3.8 and MUI 5 with `tests/lean/m45probe.c`:
 
 - **MUIA_Application_UseScreenNotify** (LumiZip, [I..]): FALSE asks MUI not to close and reopen the
   windows when the Workbench screen closes. Zune never does that (no screen notification on OS 3.x
-  here), so a program gets what FALSE asks for; nothing was added.
+  here), so a program gets what FALSE asks for; nothing was added. (Since 1.3b1 it does, with
+  `screennotify.library` installed, and the attribute is followed.)
 - **Not done**: MUIM_Mccprefs_RegisterGadget's popup menu (Reset to defaults / Last saved /
   Restore on mcp gadgets: needs the prefs program's dataspaces; the method still answers 0, which
   the mcps ignore); FrameDynamic's hover; Title's white inactive tabs and the frame round the

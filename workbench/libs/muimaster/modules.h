@@ -466,6 +466,7 @@ struct ZuneAppModule
         struct AppMessage *);
     void (*version)(struct MUI_ApplicationData *);
     struct Screen *(*pubscreen)(CONST_STRPTR);
+    BOOL (*screennotify)(struct MUI_ApplicationData *, Object *, APTR);
 };
 /* the methods: 0 without the module */
 IPTR zune_app_method(struct IClass *cl, Object *obj, Msg msg);
@@ -483,6 +484,13 @@ void zune_app_version(struct MUI_ApplicationData *data);
 /* the settings' public screen locked: opened through muiscreen.library
  * if it is not open, or «Frontmost» (NULL without the module) */
 struct Screen *zune_app_pubscreen(CONST_STRPTR name);
+/* Workbench's notices that its screen closes and is back: what is
+ * screennotify.library's base (start: TRUE if the module keeps it) or one
+ * of these */
+#define ZUNE_SN_STOP  ((APTR)0)
+#define ZUNE_SN_INPUT ((APTR)1)
+BOOL zune_app_screennotify(struct MUI_ApplicationData *data, Object *obj,
+    APTR what);
 IPTR zune_configdata_set(Object *obj, Msg msg, const struct ZuneCfgTables *t);
 
 /* String's rarely used parts (stringx.c, classes/string_private.h) */

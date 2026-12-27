@@ -17,6 +17,10 @@ EXCLUDED = ('CHANGELOG.md', 'docs/lean/', 'docs/production.md', 'docs/stats/',
 MENTION = re.compile(rb'(?<!-)OpenMUI (\d+\.\d+(?:\.\d+|b\d+)?)(?![\w.]*\d)')
 # A bugfix release X.Y.Z may still quote what X.Y measured
 ALLOWED = {VERSION, re.sub(r'^(\d+\.\d+)\.\d+$', r'\1', VERSION)}
+# A beta may still quote what the last X.Y release measured
+if 'b' in VERSION:
+    ALLOWED.update(re.findall(r'^## (\d+\.\d+) \(', (ROOT / 'CHANGELOG.md')
+                              .read_text(), re.M)[:1])
 DOCLINE = re.compile(r'^\*\*Version (\S+?)\.\*\*', re.M)
 
 

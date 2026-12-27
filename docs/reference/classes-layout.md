@@ -72,7 +72,7 @@ Create a Group with virtual-content layout enabled.
 | Attribute | Since | ISG | Type | Meaning, default |
 |---|---|---|---|---|
 | `MUIA_Virtgroup_Height` |  |  |  | Return the computed virtual content height, excluding this Group's outer Area contribution. |
-| `MUIA_Virtgroup_Input` |  |  |  | Declared initialization flag without an implementation in the Virtgroup/Group classes. |
+| `MUIA_Virtgroup_Input` |  |  |  | Initialization only, default TRUE. FALSE: the mouse buttons do not scroll the group; the wheel does. |
 | `MUIA_Virtgroup_Left` |  |  |  | Set or query the horizontal offset into virtual content. |
 | `MUIA_Virtgroup_MinHeight` |  |  |  |  |
 | `MUIA_Virtgroup_MinWidth` |  |  |  |  |
@@ -91,19 +91,17 @@ Also handled by the dispatcher: `OM_NEW`, `OM_SET`, `MUIM_Zune_Layout`.
 
 Wrap virtual contents with horizontal and vertical Scrollbar objects and a corner Scrollbutton.
 
-Difference: FreeHoriz, FreeVert, NoHorizBar and NoVertBar are declared but not implemented.
-
 ### Attributes
 
 | Attribute | Since | ISG | Type | Meaning, default |
 |---|---|---|---|---|
 | `MUIA_Scrollgroup_AutoBars` |  | isg* |  | Show only the in-content bars the contents need. |
 | `MUIA_Scrollgroup_Contents` |  | ig* |  | Supply the virtual content tree to be adopted by the internal Group. |
-| `MUIA_Scrollgroup_FreeHoriz` |  | i* |  | Declared attribute without a local implementation in Scrollgroup. |
-| `MUIA_Scrollgroup_FreeVert` |  | i* |  | Declared attribute without a local implementation in Scrollgroup. |
+| `MUIA_Scrollgroup_FreeHoriz` |  | i* |  | FALSE: the contents do not scroll horizontally (no scrollbar there, their whole minimum size is asked for). Default TRUE. |
+| `MUIA_Scrollgroup_FreeVert` |  | i* |  | FALSE: the contents do not scroll vertically (no scrollbar there, their whole minimum size is asked for). Default TRUE. |
 | `MUIA_Scrollgroup_HorizBar` |  | g* |  | Return the internally created horizontal Scrollbar object. |
-| `MUIA_Scrollgroup_NoHorizBar` |  |  |  | Declared attribute without a local implementation in Scrollgroup. |
-| `MUIA_Scrollgroup_NoVertBar` |  |  |  | Declared attribute without a local implementation in Scrollgroup. |
+| `MUIA_Scrollgroup_NoHorizBar` |  |  |  | TRUE: no horizontal scrollbar, and no room for one. |
+| `MUIA_Scrollgroup_NoVertBar` |  |  |  | TRUE: no vertical scrollbar, and no room for one. |
 | `MUIA_Scrollgroup_UseWinBorder` |  | i* |  | Choose bottom and right window-border scrolling when nonzero. Default FALSE. |
 | `MUIA_Scrollgroup_VertBar` |  | g* |  | Return the internally created vertical Scrollbar object. |
 
