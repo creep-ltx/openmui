@@ -33,6 +33,10 @@ struct MUIP_Pixmap_DrawSection
     (MUIB_MUI | 0x00421fef)   /* V20 isg ULONG             */
 #define MUIA_Pixmap_CLUT \
     (MUIB_MUI | 0x0042042a)   /* V20 isg ULONG *           */
+#define MUIA_Pixmap_CLUTSize \
+    (MUIB_MUI | 0x0042bde3)   /* V20 isg ULONG             */
+#define MUIA_Pixmap_TransparencyThreshold \
+    (MUIB_MUI | 0x0042437c)   /* V20 isg UBYTE             */
 #define MUIA_Pixmap_CompressedSize \
     (MUIB_MUI | 0x0042e7e4)   /* V20 isg ULONG             */
 #define MUIA_Pixmap_Compression \

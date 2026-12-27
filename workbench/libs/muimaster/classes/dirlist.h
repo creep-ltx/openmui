@@ -22,7 +22,33 @@ struct MUIP_Dirlist_ReRead
     STACKED ULONG MethodID;
 };
 
+#define MUIM_Dirlist_Rename         (MUIB_MUI | 0x0042d336)       /* MUI: V21 */
+#define MUIM_Dirlist_SetComment     (MUIB_MUI | 0x0042b378)       /* MUI: V21 */
+#define MUIM_Dirlist_SetProtection  (MUIB_MUI | 0x004202bb)       /* MUI: V21 */
+struct MUIP_Dirlist_Rename
+{
+    STACKED ULONG MethodID;
+    STACKED LONG row;
+    STACKED CONST_STRPTR newname;
+};
+struct MUIP_Dirlist_SetComment
+{
+    STACKED ULONG MethodID;
+    STACKED LONG row;
+    STACKED CONST_STRPTR comment;
+};
+struct MUIP_Dirlist_SetProtection
+{
+    STACKED ULONG MethodID;
+    STACKED LONG row;
+    STACKED ULONG flags;
+};
+
 /*** Attributes *************************************************************/
+#define MUIA_Dirlist_ExAllType \
+    (MUIB_MUI | 0x0042cd7c)       /* MUI: V20 i.g ULONG         */
+#define MUIA_Dirlist_Pattern \
+    (MUIB_MUI | 0x0042c761)       /* MUI: V20 is. STRPTR        */
 #define MUIA_Dirlist_AcceptPattern \
     (MUIB_MUI | 0x0042760a)       /* MUI: V4  is. STRPTR        */
 #define MUIA_Dirlist_Directory \

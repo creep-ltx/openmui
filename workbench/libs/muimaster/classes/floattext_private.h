@@ -13,6 +13,7 @@ struct Floattext_DATA
     STRPTR       text;
     BOOL         justify;
     BOOL         typesetting;
+    BOOL         keepstyles;    /* MUIA_Floattext_KeepStyles */
     STRPTR       skipchars;
     ULONG        tabsize;
     ULONG        oldwidth;

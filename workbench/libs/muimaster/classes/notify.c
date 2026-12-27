@@ -361,6 +361,10 @@ struct NotifyList
     ? ((sizeof(struct NotifyNodeIX) + 3) & ~3) : sizeof(struct NotifyNode))
 #define NN_PARAMS(n) ((IPTR *)((UBYTE *)(n) + NN_HEADSIZE(n)))
 
+/* A program asked for MUIA_DoubleClick (MUI 5): from then on the windows
+ * look for double clicks (Window's HandleInputEvent) */
+UBYTE zune_doubleclicks;
+
 static ULONG NNodeSize(struct NotifyNode *nnode)
 {
     ULONG words = nnode->nn_NumParams + 1;
@@ -753,6 +757,7 @@ IPTR Notify__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
     struct MUI_NotifyData *data = INST_DATA(cl, obj);
     struct TagItem *tags = msg->ops_AttrList;
     BOOL no_notify = FALSE;
+    ULONG no_method = 0;
     struct TagItem *tag;
     struct NotifyList *list;
     struct NotifyWalk walk;
@@ -783,6 +788,10 @@ IPTR Notify__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_NoNotify:
             if (tag->ti_Data == TRUE)
                 no_notify = TRUE;
+            break;
+
+        case MUIA_NoNotifyMethod:   /* MUI 5: for this call */
+            no_method = tag->ti_Data;
             break;
 
         case MUIA_ObjectID:
@@ -817,7 +826,8 @@ IPTR Notify__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             NNode node = walk.next;
             walk.next = node == walk.last ? NULL :
                 (NNode)node->nn_Node.mln_Succ;
-            check_notify(node, obj, tag);
+            if (!no_method || NN_PARAMS(node)[0] != no_method)
+                check_notify(node, obj, tag);
         }
     }
     list->walk = walk.previous;
@@ -1268,6 +1278,8 @@ IPTR Notify__MUIM_Notify(struct IClass *cl, Object *obj,
     }
 
     nnode = CreateNNode(data, msg);
+    if (msg->TrigAttr == MUIA_DoubleClick)
+        zune_doubleclicks = TRUE;
     if (NULL == nnode)
         return FALSE;
 

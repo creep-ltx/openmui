@@ -56,6 +56,7 @@ Display a Zune image specification or a borrowed classic Intuition Image.
 | `MUIA_Image_CopySpec` |  |  |  |  |
 | `MUIA_Image_FontMatch` | V4 | i.. | BOOL | Enable font-based sizing of both dimensions. |
 | `MUIA_Image_FontMatchHeight` | V4 | i.. | BOOL | Enable font-based sizing of the height. |
+| `MUIA_Image_FontMatchString` | V20 | is. | CONST_STRPTR | The string whose width a font-matched image is scaled by, instead of a letter's. Borrowed. Only in a program that gets MUI 4 or 5. |
 | `MUIA_Image_FontMatchWidth` | V4 | i.. | BOOL | Enable font-based sizing of the width. |
 | `MUIA_Image_FreeHoriz` | V4 | i.. | BOOL | Allow image width to use the backend size range. |
 | `MUIA_Image_FreeVert` | V4 | i.. | BOOL | Allow image height to use the backend size range. |
@@ -243,6 +244,7 @@ Display a filled progress bar with optional formatted text.
 | `MUIA_Gauge_Divide` | V4 | isg | LONG | Set or retrieve the divisor applied to Current. Default 1. *A changed divisor requests reformatting and redraw; an unchanged tag is ignored for superclass notification processing.* |
 | `MUIA_Gauge_DupInfoText` | Zune | i.. | BOOL | Choose whether Gauge owns a copy of InfoText. |
 | `MUIA_Gauge_Horiz` | V4 | i.. | BOOL | Select the bar orientation during construction. Default FALSE for vertical; TRUE selects horizontal. |
+| `MUIA_Gauge_InfoRate` | V4 | isg | LONG | Draw the info text anew only at every (n+1)th change of the value, for a gauge that is set often. Default 0: always. |
 | `MUIA_Gauge_InfoText` | V7 | isg | STRPTR | Provide the format string used to display Current. Default NULL. |
 | `MUIA_Gauge_Max` | V4 | isg | LONG | Set or retrieve the upper bound and fill denominator. Default 100. |
 

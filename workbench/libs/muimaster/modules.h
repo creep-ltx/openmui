@@ -390,12 +390,18 @@ struct ZuneMui45Module
     IPTR (*area_aros)(struct IClass *, Object *, Msg);
     void (*text_effect)(struct ZText *, struct ZTextChunk *, Object *,
         struct RastPort *, LONG, LONG);
+    void (*double_click)(Object *, struct IntuiMessage *);
 };
+/* double_click: Window's button events once a program asked for
+ * MUIA_DoubleClick (mui45.c): the objects under the pointer are told */
+void zune_window_double_click(Object *win, struct IntuiMessage *imsg);
 /* text_effect: a text chunk with MUI 4/5's colours or effects
  * (texteffect45.c); nothing drawn without the module */
 void zune_text_effect45(struct ZText *text, struct ZTextChunk *chunk,
     Object *obj, struct RastPort *rp, LONG x, LONG right);
-/* area_aros: Area's MUIM_DrawBackgroundBuffered,
+/* area_aros: Area's MUIM_Text, MUIM_TextDim, MUIM_DrawBackgroundParent,
+ * MUIM_ContextMenuAdd and List's MUIM_List_QueryColumnWidth (MUI 4/5), and
+ * MUIM_DrawBackgroundBuffered,
  * MUIM_QueryFrameCharacteristics and MUIM_CreateFrameClippingRegion
  * (mui45.c), which only AROS programs send; 0 without the module */
 IPTR zune_area_aros45(struct IClass *cl, Object *obj, Msg msg);

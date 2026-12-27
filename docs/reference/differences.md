@@ -42,17 +42,17 @@ they differ:
 | Name | Status |
 |---|---|
 | `MUIC_Scrmodelist` | declared in `classes/list.h`; no class of that name is built |
-| `MUIA_Window_FancyDrawing` | declared in `window.h`, not implemented by Window (its autodoc says so) |
 | `MUIA_Window_UseLeftBorderScroller` | the left border's scroller; together with `MUIA_Window_UseRightBorderScroller` only the right one is made (MUI 3.8 makes both) |
 | `MUIM_Application_Iconify` | declared, not handled by the Application dispatcher |
 | `MUIA_DoubleBuffer`, `MUIA_ExportID` | declared in `area.h`, not implemented by Area |
 | `MUIA_Prop_DoSmooth`, `MUIA_Prop_Slider` | declared, no consumer in Prop |
 | `MUIA_Popstring_Button` replacement | "button replacement is not implemented" (its autodoc) |
-| `MUIA_Penadjust_PSIMode`, `MUIA_Coloradjust_ModeID` | declared, no local implementation |
 | `MUIA_List_Prop_*`, `MUIA_List_HorizProp_*` | not handled |
 | `MUIA_Textdata_SourceEncoding` | not handled |
 | `MUIA_Panel_*` (the collapsible panel's attributes) | not handled: `Panel.mui` in OpenMUI is MUI 4/5's requester-panel base (`MUIM_Panel_Run`); the AROS collapsible Panel, PanelGroup, PanelTitle and DragHandle sources are in the tree but not built |
 | RegisterGadget's popup menu (MUI 4/5) | not done (docs/lean/README.md, "Left open") |
+| `MUIA_Pixmap_TransparencyThreshold` not set | half-transparent pixels are dithered on a palette screen; MUI 5 cuts them at half (0x80). Set, it works as MUI 5's |
+| `MUIA_Floattext_KeepStyles` | a style is written once per line; MUI 5 repeats it for every paragraph before. The text looks the same |
 | Busy's MUI 5 look (grey with blue blocks) | not done |
 | Popscreen's `WindowHook` | not set (MUI 3.8 sets it) |
 | The custom frames (settings `FST_CUSTOM1` to `16`, pictures loaded per window) | drawn (added in 1.0, see the changelog) |

@@ -17,6 +17,8 @@
 #define MUIA_Image_BuiltinSpec 0x8042b907 /* V21 i.. ULONG */
 #define MUIA_Image_FontMatch \
     (MUIB_MUI | 0x0042815d)       /* MUI: V4  i.. BOOL                */
+#define MUIA_Image_FontMatchString \
+    (MUIB_MUI | 0x004263c1)      /* V20 is. CONST_STRPTR */
 #define MUIA_Image_FontMatchHeight \
     (MUIB_MUI | 0x00429f26)       /* MUI: V4  i.. BOOL                */
 #define MUIA_Image_FontMatchWidth \

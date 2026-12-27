@@ -21,6 +21,7 @@ struct Coloradjust_DATA
     /* after the fields tests/check_coloradjust.py reads at fixed offsets */
     Object         *popup, *palette;   /* the popup under the gradient slider, its palette */
     struct Hook     palhook, openhook;
+    IPTR            modeid;            /* MUIA_Coloradjust_ModeID, kept only */
     ULONG           palpens;           /* colour fields in the palette (made at Setup) */
 };
 

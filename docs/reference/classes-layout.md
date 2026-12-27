@@ -28,7 +28,9 @@ Own an ordered set of Area-compatible children in a list of its own, as MUI does
 | `MUIA_Group_ChildList` | V4 | ..g | struct List | Return the borrowed child list owned by the group. |
 | `MUIA_Group_Columns` | V4 | is. | LONG | Request a grid columns count, converted to at least one, and clear the other dimension to zero so min/max calculation derives it from the total child count. |
 | `MUIA_Group_Forward` | V11 | .s. | BOOL | Control whether this OM_SET forwards its filtered tag list to children. |
+| `MUIA_Group_ForwardDepth` | V20 | .s. | ULONG | How many levels of groups below this one get the call's other attributes: 0 none, 1 the group's own children. Without it, all. |
 | `MUIA_Group_Horiz` | V4 | i.. | BOOL | Select horizontal one-dimensional layout when true; default FALSE selects vertical. |
+| `MUIA_Group_HorizCenter` | V20 | isg | LONG | Where a child narrower than its room goes: MUIV_Group_HorizCenter_Left, _Center (default) or _Right. |
 | `MUIA_Group_HorizSpacing` | V4 | isg | LONG | Store the horizontal gap between children or grid cells. |
 | `MUIA_Group_LayoutHook` | V11 | i.. | struct Hook | Borrow a custom layout hook used when PageMode is FALSE. *The MUILM_MINMAX return value is ignored and the MUILM_LAYOUT return value becomes the Layout result; returning MUILM_UNKNOWN does not request built-in fallback.* |
 | `MUIA_Group_PageMode` | V5 | i.. | BOOL | Enable page-group layout, default FALSE. |
@@ -37,6 +39,7 @@ Own an ordered set of Area-compatible children in a list of its own, as MUI does
 | `MUIA_Group_SameSize` | V4 | i.. | BOOL | Enable both same-width and same-height constraints in built-in min/max/layout calculations. |
 | `MUIA_Group_SameWidth` | V4 | i.. | BOOL | Enable same-width constraints in built-in min/max/layout calculations. |
 | `MUIA_Group_Spacing` | V4 | is. | LONG | Set both horizontal and vertical gaps and mark both as explicit. |
+| `MUIA_Group_VertCenter` | V20 | isg | LONG | Where a child lower than its room goes: MUIV_Group_VertCenter_Top, _Center (default) or _Bottom. |
 | `MUIA_Group_VertSpacing` | V4 | isg | LONG | Store the vertical gap between children or grid cells. |
 | `MUIA_Group_Virtual` |  | i* |  | Enable virtual-content layout, clipping and edge autoscroll; default FALSE. |
 

@@ -1260,6 +1260,8 @@ static __attribute__((noinline)) void area_set_plain(Object *obj,
         break;
     case MUIA_FrameVisible:     /* MUI 4/5: in the module; MUI 3.8 */
     case MUIA_FrameDynamic:     /* does not know them */
+    case MUIA_ContextMenuHook:
+    case MUIA_Image_FontMatchString:
         if (!ZUNE_MUI38())
             zune_area_mui45(obj, tag->ti_Tag, v, NULL);
         break;
@@ -1462,6 +1464,8 @@ static IPTR Area__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_KnowsDisabled:
         case MUIA_FrameVisible:
         case MUIA_FrameDynamic:
+        case MUIA_ContextMenuHook:
+        case MUIA_Image_FontMatchString:
         case MUIA_Font:
         case MUIA_HorizDisappear:
         case MUIA_VertDisappear:
@@ -1843,6 +1847,8 @@ static IPTR Area__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_KnowsDisabled:
         case MUIA_FrameVisible:
         case MUIA_FrameDynamic:
+        case MUIA_ContextMenuHook:
+        case MUIA_Image_FontMatchString:
         case MUIA_Font:
         case MUIA_HorizDisappear:
         case MUIA_VertDisappear:
@@ -2040,6 +2046,8 @@ static IPTR Area__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
 
     case MUIA_FrameVisible:     /* MUI 4/5: in the module; MUI 3.8 */
     case MUIA_FrameDynamic:     /* does not know them */
+    case MUIA_ContextMenuHook:
+    case MUIA_DoubleClick:
         if (ZUNE_MUI38())
             break;
         return zune_area_mui45(obj, msg->opg_AttrID, 0, msg->opg_Storage);
@@ -3692,6 +3700,9 @@ static IPTR Area__MUIM_Hide(struct IClass *cl, Object *obj,
     if (data->mad_Live && AREA_CONTEXTZMENU(data->mad_Live)) {
         zune_close_menu(data->mad_Live->x->ContextZMenu);
         data->mad_Live->x->ContextZMenu = NULL;
+        if (data->mad_Live->x->ContextStrip)
+            MUI_DisposeObject(data->mad_Live->x->ContextStrip);
+        data->mad_Live->x->ContextStrip = NULL;
     }
 
     return TRUE;
@@ -4916,8 +4927,13 @@ BOOPSI_DISPATCHER(IPTR, Area_Dispatcher, cl, obj, msg)
     case MUIM_DrawBackgroundBuffered:
     case MUIM_QueryFrameCharacteristics:
     case MUIM_CreateFrameClippingRegion:
-        /* AROS's own methods, which no MUI program sends: in the MUI 4/5
-         * module */
+        /* AROS's own methods, which no MUI program sends */
+    case MUIM_ContextMenuAdd:
+    case MUIM_DrawBackgroundParent:
+    case MUIM_List_QueryColumnWidth:
+    case MUIM_Text:
+    case MUIM_TextDim:
+        /* and MUI 4/5's: in the module */
         method = (APTR)zune_area_aros45; break;
     default:
         return DoSuperMethodA(cl, obj, msg);

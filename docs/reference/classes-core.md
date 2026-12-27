@@ -27,6 +27,7 @@ Provide attributes, synchronous notifications, user-data matching, and utility m
 | `MUIA_HelpLine` | V4 | isg | LONG | Store a help-line value; the initial value is zero. |
 | `MUIA_HelpNode` | V4 | isg | STRPTR | Store a borrowed help-node string pointer; the initial value is NULL. |
 | `MUIA_NoNotify` | V7 | .s. | BOOL | Suppress this OM_SET call's entire notification pass if any supplied MUIA_NoNotify tag has the value TRUE. |
+| `MUIA_NoNotifyMethod` | V20 | .s. | ULONG | A method ID: this OM_SET call runs no notification that sends this method; the others run. |
 | `MUIA_ObjectID` | V11 | isg | ULONG | Store an object identifier; the initial value is zero. |
 | `MUIA_Parent` | V11 | ..g | Object | Return the stored parent pointer, initially NULL. |
 | `MUIA_Revision` | V4 | ..g | LONG | Return the revision of the library given to MUI_CreateCustomClass() for the object's nearest custom class created with one. |
@@ -85,6 +86,7 @@ Maintain an ordered list of owned child objects.
 |---|---|---|---|---|
 | `MUIM_Family_AddHead` | V8 | Object *obj | yes | Attach child as the first child of the family. |
 | `MUIM_Family_AddTail` | V8 | Object *obj | yes | Attach child as the last child of the family. |
+| `MUIM_Family_DoChildMethods` | V20 | ULONG method; ... | yes | Send the method that follows to every child, in order. Returns TRUE. |
 | `MUIM_Family_GetChild` | V20 | LONG nr; Object *ref | yes | Return a borrowed immediate-child pointer selected by position or by a reference child. |
 | `MUIM_Family_Insert` | V8 | Object *obj; Object *pred | yes | Attach child immediately after pred in the family list. |
 | `MUIM_Family_Remove` | V8 | Object *obj | yes | Send DisconnectParent, clear the child's stored parent, then send OM_REMOVE to unlink it. |
@@ -214,8 +216,9 @@ Difference: Event data is borrowed only for the call.
 | `MUIA_Window_DepthGadget` | V4 | i.. | BOOL | Set or clear WFLG_DEPTHGADGET for native window creation. |
 | `MUIA_Window_DisableKeys` | V15 | isg | ULONG undoc | Store a bit mask, initially zero, tested as 1 shifted by the matched MUIKEY value before Window performs built-in keyboard actions. |
 | `MUIA_Window_DragBar` | V4 | i.. | BOOL | Set or clear WFLG_DRAGBAR for native window creation. |
+| `MUIA_Window_DrawInfo` | V20 | ..g | struct DrawInfo | The DrawInfo of the window's screen, NULL while the window is closed. |
 | `MUIA_Window_EraseArea` |  |  |  | Set the flag used when redrawing the window background. |
-| `MUIA_Window_FancyDrawing` | V8 | isg | BOOL | Declared in window.h, but not implemented by Window. |
+| `MUIA_Window_FancyDrawing` | V8 | isg | BOOL | Not needed: drawing outside MUIM_Draw works without it, so it is not looked at. |
 | `MUIA_Window_Height` | V4 | i.g | LONG | Request the window height. |
 | `MUIA_Window_ID` | V4 | isg | ULONG | Store the identifier used to find application window-position records. |
 | `MUIA_Window_InputEvent` | V4 | ..g | struct InputEvent | Before raw-key dispatch, set this tag to a temporary InputEvent containing the raw key, qualifiers, timestamp and event-address information. |
@@ -295,12 +298,14 @@ Provide the base visual-object implementation for layout limits, frame/backgroun
 | `MUIA_Background` | V4 | is. | LONG | Duplicate a supported MUII background/pattern identifier or a readable NUL-terminated image-specification string into owned storage. |
 | `MUIA_BottomEdge` | V4 | ..g | LONG | Return top + height - 1 from the object layout box. |
 | `MUIA_ContextMenu` | V11 | isg | Object | Store a borrowed context-menu object, initially NULL. |
+| `MUIA_ContextMenuHook` | V20 | isg | struct Hook | With MUIA_ContextMenu TRUE: called with the object (A2) and a struct MUIP_ContextMenuBuild (A1), returns the menu strip to show, which stays the program's, or NULL. Only in a program that gets MUI 4 or 5. |
 | `MUIA_ContextMenuTrigger` | V11 | ..g | Object | ContextMenuChoice sets this tag to the chosen menu item for Notify delivery. |
 | `MUIA_ControlChar` | V4 | isg | char | Store a keyboard shortcut, initially zero. |
 | `MUIA_CustomBackfill` |  | isg* |  | When TRUE, background fills of this object call MUIM_CustomBackfill instead of drawing the background. |
 | `MUIA_CycleChain` | V11 | isg | LONG | Enable membership in the Window focus cycle chain, initially FALSE. |
 | `MUIA_Disabled` | V4 | isg | BOOL | Set or clear the independent high-bit disabled flag. |
 | `MUIA_DoubleBuffer` | V20 | isg | BOOL | Declared in area.h but not implemented by Area. |
+| `MUIA_DoubleClick` | V20 | ..g | BOOL | Set to TRUE when the object, or one inside it, is clicked twice, whether it takes input or not. For notifications; a get answers FALSE. |
 | `MUIA_Draggable` | V11 | isg | BOOL | Enable the default motion handler to start dragging; default FALSE. |
 | `MUIA_Dropable` | V11 | isg | BOOL | Allow this object to be considered by the private drop-target query; default TRUE. |
 | `MUIA_ExportID` |  |  |  | Declared in area.h but not implemented by Area. |
@@ -353,7 +358,8 @@ Provide the base visual-object implementation for layout limits, frame/backgroun
 |---|---|---|---|---|
 | `MUIM_AskMinMax` | V4 | struct MUI_MinMax *MinMaxInfo | yes | Recompute frame/title/inner offsets, point the message's MinMaxInfo at the object's own min/max storage and overwrite all six fields there with the frame-and-spacing contribution, never less than ... |
 | `MUIM_Cleanup` | V4 | (none) | yes | Unregister shortcuts, timer and event handlers, clear window focus if this is active, clean prepared backgrounds and clear RenderInfo. |
-| `MUIM_ContextMenuBuild` | V11 | LONG mx; LONG my | yes | Return the currently stored ContextMenu pointer unchanged. |
+| `MUIM_ContextMenuAdd` | V20 | Object *menustrip; LONG mx; LONG my; LONG *mxp; LONG *myp | in a module | Sent with a new menu strip when MUIA_ContextMenu is TRUE: a subclass adds its menus to it and passes the method on, Area passes it to the parent. *mxp and *myp move the menu. The strip is disposed after use. |
+| `MUIM_ContextMenuBuild` | V11 | LONG mx; LONG my | yes | Return the stored ContextMenu pointer unchanged. A result of TRUE (MUI 5) asks MUIA_ContextMenuHook, or without one sends MUIM_ContextMenuAdd; MUIV_ContextMenuBuild_Default and NULL show no menu. |
 | `MUIM_ContextMenuChoice` | V11 | Object *item | yes | Set ContextMenuTrigger to the selected item for synchronous notification. |
 | `MUIM_CreateBubble` | V18 | LONG x; LONG y; char *txt; ULONG flags | yes | Create and display a nonactivating borderless help window on the object's screen. |
 | `MUIM_CreateDragImage` | V18 | LONG touchx; LONG touchy; ULONG flags | yes | Allocate a MUI_DragImage and bitmap, copy the displayed object pixels, and draw the configured drag frame around them. |
@@ -373,6 +379,7 @@ Provide the base visual-object implementation for layout limits, frame/backgroun
 | `MUIM_Draw` | V4 | ULONG flags | yes | Consume the instance drawing flags, promote DRAWALL to DRAWOBJECT, write the resulting flags into the method message and clear the stored drawing flags. |
 | `MUIM_DrawBackground` | V11 | LONG left; LONG top; LONG width; LONG height; LONG xoffset; LONG yoffset; LONG flags | yes | With CustomBackfill set, and outside this object's own CustomBackfill call, pass the rectangle to MUIM_CustomBackfill. |
 | `MUIM_DrawBackgroundBuffered` |  | struct RastPort *rp; LONG left; LONG top; LONG width; LONG height; LONG xoffset; LONG yoffset; LONG flags | yes |  |
+| `MUIM_DrawBackgroundParent` | V20 | LONG left; LONG top; LONG width; LONG height; LONG brightness; LONG xoffset; LONG yoffset; LONG flags | in a module | Fill the rectangle with the parent's background, on a true-colour screen brighter (to 100) or darker (to -100). A palette screen shows it unchanged, as on MUI 5. |
 | `MUIM_DrawParentBackground` |  | LONG left; LONG top; LONG width; LONG height; LONG xoffset; LONG yoffset; LONG flags | yes | Forward the rectangle to the parent's DrawBackground, or to the owning Window background when no parent exists. |
 | `MUIM_FindAreaObject` |  |  | yes |  |
 | `MUIM_GoActive` |  | (none) | yes | Draw the keyboard-focus outline when drawable. |
@@ -385,6 +392,8 @@ Provide the base visual-object implementation for layout limits, frame/backgroun
 | `MUIM_Relayout` |  | ULONG flags | yes |  |
 | `MUIM_Setup` | V4 | struct MUI_RenderInfo *RenderInfo | yes | Store the borrowed render environment, resolve frame spacing/font, prepare backgrounds and register input/shortcut handlers. |
 | `MUIM_Show` | V4 | (none) | yes | Show prepared background images after the native window is open and layout is known. |
+| `MUIM_Text` | V20 | LONG left; LONG top; LONG width; LONG height; CONST_STRPTR text; LONG len; CONST_STRPTR preparse; LONG ulchar | in a module | Draw len characters (-1: all) of a text in the object's font inside the rectangle; the text engine's sequences work in the text and the preparse string, ulchar is underlined. |
+| `MUIM_TextDim` | V20 | CONST_STRPTR text; LONG len; CONST_STRPTR preparse; ULONG flags | in a module | The size of such a text: DIM2WIDTH() and DIM2HEIGHT() of the result. From MUIM_AskMinMax on; 0 before MUIM_Setup. |
 | `MUIM_Timer` |  |  | yes |  |
 | `MUIM_UnknownDropDestination` |  | struct IntuiMessage *imsg | yes | Do nothing when Window reports a released drag without an accepted target. |
 | `MUIM_UpdateInnerSizes` |  |  | yes |  |

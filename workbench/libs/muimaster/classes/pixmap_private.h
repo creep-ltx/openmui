@@ -30,6 +30,9 @@ struct Pixmap_DATA
     /* the dithered image of the last setup, its pens given back: the
      * next setup uses it again if the same pens come back (KEEP_PIXELS) */
     BOOL kept;
+    UWORD clutSize;             /* MUIA_Pixmap_CLUTSize; 0: 256 */
+    UWORD threshold;            /* MUIA_Pixmap_TransparencyThreshold + 1;
+                                 * 0: not set, the alpha is dithered */
 };
 
 #endif /* _PIXMAP_PRIVATE_H_ */

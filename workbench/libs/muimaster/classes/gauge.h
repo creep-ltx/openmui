@@ -19,6 +19,8 @@
     (MUIB_MUI | 0x0042d8df)       /* MUI: V4  isg LONG    */
 #define MUIA_Gauge_Horiz \
     (MUIB_MUI | 0x004232dd)       /* MUI: V4  i.. BOOL    */
+#define MUIA_Gauge_InfoRate \
+    (MUIB_MUI | 0x004253c8)       /* MUI: V4  isg LONG    */
 #define MUIA_Gauge_InfoText \
     (MUIB_MUI | 0x0042bf15)       /* MUI: V7  isg STRPTR  */
 #define MUIA_Gauge_Max \

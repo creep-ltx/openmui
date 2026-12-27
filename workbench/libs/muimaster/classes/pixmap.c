@@ -162,6 +162,12 @@ IPTR Pixmap__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             case MUIA_Pixmap_Alpha:
                 data->alpha = tag->ti_Data;
                 break;
+            case MUIA_Pixmap_CLUTSize:
+                data->clutSize = MIN(tag->ti_Data, 256);
+                break;
+            case MUIA_Pixmap_TransparencyThreshold:
+                data->threshold = (UBYTE)tag->ti_Data + 1;
+                break;
             case MUIA_Pixmap_Compression:
                 data->compression = tag->ti_Data;
                 break;
@@ -291,6 +297,7 @@ static BOOL DitherImage(struct IClass *cl, Object *obj)
     ULONG rowsize = (data->width + 15) & ~15UL;
     /* The last colours matched against the CLUT, by a hash of the colour:
      * the search is 256 colours with three multiplies each */
+    const LONG clutsize = data->clutSize ? data->clutSize : 256;
     struct { ULONG rgb; WORD index; } match[64];
     ULONG lastkey = ~0UL, lastindex = 0;
     BOOL ok = FALSE;
@@ -333,6 +340,8 @@ static BOOL DitherImage(struct IClass *cl, Object *obj)
             if (data->format == MUIV_Pixmap_Format_CLUT8)
             {
                 index = *source++;
+                if (data->clut && index >= clutsize)
+                    index = 0;
                 rgb = colors[index];
             }
             else
@@ -350,7 +359,7 @@ static BOOL DitherImage(struct IClass *cl, Object *obj)
                     else
                     {
                         index = 0;
-                        for (i = 0; i < 256; i++)
+                        for (i = 0; i < clutsize; i++)
                         {
                             LONG dr = (LONG)((colors[i] >> 16) & 255) - red;
                             LONG dg = (LONG)((colors[i] >> 8) & 255) - green;
@@ -383,7 +392,8 @@ static BOOL DitherImage(struct IClass *cl, Object *obj)
                 alpha = (alpha * (data->alpha >> 24) + 127) / 255;
             if (mask)
             {
-                if (alpha <= coverage[(y & 3) * 4 + (x & 3)] * 16 + 7)
+                if (data->threshold ? alpha + 1 < data->threshold
+                    : alpha <= coverage[(y & 3) * 4 + (x & 3)] * 16 + 7)
                     continue;
                 mask[x >> 3] |= 0x80 >> (x & 7);
             }
@@ -790,6 +800,14 @@ IPTR Pixmap__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             data->alpha = tag->ti_Data;
             refresh = TRUE;
             break;
+        case MUIA_Pixmap_CLUTSize:
+            data->clutSize = MIN(tag->ti_Data, 256);
+            refresh = TRUE;
+            break;
+        case MUIA_Pixmap_TransparencyThreshold:
+            data->threshold = (UBYTE)tag->ti_Data + 1;
+            refresh = TRUE;
+            break;
         case MUIA_Pixmap_Compression:
             data->compression = tag->ti_Data;
             decompress = TRUE;
@@ -849,6 +867,14 @@ IPTR Pixmap__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
 
     case MUIA_Pixmap_CLUT:
         *store = (IPTR) data->clut;
+        return TRUE;
+
+    case MUIA_Pixmap_CLUTSize:
+        *store = data->clutSize ? data->clutSize : 256;
+        return TRUE;
+
+    case MUIA_Pixmap_TransparencyThreshold:
+        *store = data->threshold ? data->threshold - 1 : 0x80;
         return TRUE;
 
     case MUIA_Pixmap_Alpha:

@@ -24,6 +24,8 @@ struct MUIP_Family_Reorder { STACKED ULONG MethodID; STACKED Object *after; STAC
 #define MUIM_Family_Remove     (MUIB_MUI | 0x0042f8a9)    /* MUI: V8  */
 #define MUIM_Family_Sort       (MUIB_MUI | 0x00421c49)    /* MUI: V8  */
 #define MUIM_Family_Transfer   (MUIB_MUI | 0x0042c14a)    /* MUI: V8  */
+#define MUIM_Family_DoChildMethods \
+    (MUIB_MUI|0x00429a3c) /* MUI: V20 */
 #define MUIM_Family_GetChild   (MUIB_MUI | 0x0042c556)    /* MUI: V20 */
 
 struct MUIP_Family_AddHead

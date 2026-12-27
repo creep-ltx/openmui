@@ -29,6 +29,7 @@
 #include "mui.h"
 #include "muimaster_intern.h"
 #include "support.h"
+#include "modules.h"
 #include "imspec.h"
 
 // FIXME: quick hack to not draw the background for gradients. It should really be generalized
@@ -697,8 +698,13 @@ IPTR Image__MUIM_AskMinMax(struct IClass *cl, Object *obj, struct MUIP_AskMinMax
          * mark is 13 pixels high under a 15-pixel font) */
         if (data->flags & MIF_FONTMATCHWIDTH)
         {
+            struct MUI_AreaRare *rare = muiAreaData(obj)->mad_Rare;
+            IPTR width = _font(obj)->tf_XSize;
+
+            if (rare && rare->FontMatchString)  /* MUI 5: its width */
+                zune_area_mui45(obj, MUIA_Image_FontMatchString, 0, &width);
             msg->MinMaxInfo->MinWidth = base_w
-                + minmax.DefWidth * _font(obj)->tf_XSize / 8;
+                + minmax.DefWidth * (LONG)width / 8;
             msg->MinMaxInfo->DefWidth = msg->MinMaxInfo->MinWidth;
             msg->MinMaxInfo->MaxWidth = msg->MinMaxInfo->MinWidth;
         }

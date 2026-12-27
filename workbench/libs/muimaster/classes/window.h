@@ -240,6 +240,8 @@ struct MUIP_Window_SetMenuState
     (MUIB_MUI | 0x004294d7)       /* MUI: V4  isg Object *            */
 #define MUIA_Window_DepthGadget \
     (MUIB_MUI | 0x00421923)       /* MUI: V4  i.. BOOL                */
+#define MUIA_Window_DrawInfo \
+    (MUIB_MUI|0x00423726) /* MUI: V20 ..g struct DrawInfo * */
 #define MUIA_Window_DisableKeys \
     (MUIB_MUI | 0x00424c36) /* MUI: V15 isg ULONG */        /* undoc */
 #define MUIA_Window_DragBar \

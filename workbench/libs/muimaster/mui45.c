@@ -1,7 +1,7 @@
 /* MUI 4/5 attributes of the core classes that MUI 3 programs never use
  * (Area's frame attributes, String's kept Textinput values and 64-bit
- * integer, its multiline drawing and MUI 5's placeholder) and String's
- * Textinput methods.
+ * integer, its multiline drawing and MUI 5's placeholder), Area's MUI 5
+ * methods, MUIA_DoubleClick and String's Textinput methods.
  * Built as the module Zmui45.mui (modules.h, classes/zmui45.c): a MUI 3
  * program never loads it, and the library keeps only the recognition of
  * the attributes and a call (modules.c). */
@@ -24,9 +24,182 @@
 #include "frame.h"
 #include "imspec.h"
 #include "classes/string_private.h"
+#include "textengine.h"
+#include "classes/list_private.h"
+#include <proto/cybergraphics.h>
+#include <cybergraphx/cybergraphics.h>
 #include "frameclip.c"
 
 extern struct Library *MUIMasterBase;
+
+/* MUI 5's text methods: the text's first len characters (-1: all) for the
+ * text engine; ulchar is the character to underline, or 0 */
+static ZText *area_text(Object *obj, CONST_STRPTR text, LONG len,
+    CONST_STRPTR preparse, LONG ulchar)
+{
+    ZText *zt;
+    STRPTR copy = NULL;
+
+    if (!text || !(_flags(obj) & MADF_SETUP))
+        return NULL;
+    if (len >= 0 && len < (LONG)strlen(text))
+    {
+        if (!(copy = AllocVec(len + 1, MEMF_ANY)))
+            return NULL;
+        CopyMem((APTR)text, copy, len);
+        copy[len] = 0;
+        text = copy;
+    }
+    zt = zune_text_new(preparse, text,
+        ulchar ? ZTEXT_ARG_HICHAR : ZTEXT_ARG_NONE, (TEXT)ulchar);
+    FreeVec(copy);
+    if (zt)
+        zune_text_get_bounds(zt, obj);
+    return zt;
+}
+
+/* MUIM_TextDim: the width, the height in the upper word */
+static ULONG area_text_dim(Object *obj, CONST_STRPTR text, LONG len,
+    CONST_STRPTR preparse)
+{
+    ZText *zt = area_text(obj, text, len, preparse, 0);
+    ULONG dim = 0;
+
+    if (zt)
+    {
+        dim = ((ULONG)(UWORD)zt->height << 16) | (UWORD)zt->width;
+        zune_text_destroy(zt);
+    }
+    return dim;
+}
+
+/* MUIM_Text: in the middle of the rectangle's height, clipped to it when
+ * it is larger */
+static void area_text_draw(Object *obj, struct MUIP_Text *m)
+{
+    ZText *zt;
+    APTR clip = NULL;
+    BOOL clipped;
+
+    if (!(_flags(obj) & MADF_CANDRAW) || m->width <= 0 || m->height <= 0
+        || !(zt = area_text(obj, m->text, m->len, m->preparse, m->ulchar)))
+        return;
+    clipped = zt->width > m->width || zt->height > m->height;
+    if (clipped)
+        clip = MUI_AddClipping(muiRenderInfo(obj), m->left, m->top,
+            m->width, m->height);
+    SetFont(_rp(obj), _font(obj));
+    SetAPen(_rp(obj), _pens(obj)[MPEN_TEXT]);
+    zune_text_draw(zt, obj, m->left, m->left + m->width - 1,
+        m->top + (m->height - zt->height) / 2);
+    if (clipped)
+        MUI_RemoveClipping(muiRenderInfo(obj), clip);
+    zune_text_destroy(zt);
+}
+
+/* MUIM_DrawBackgroundParent: the parent's background, on a true-colour
+ * screen brighter (to 100: white) or darker (to -100: black). A palette
+ * screen shows it as it is, as MUI 5 does. */
+static void area_parent_background(Object *obj,
+    struct MUIP_DrawBackgroundParent *m)
+{
+    LONG x, y, n = m->brightness;
+    UBYTE *row;
+
+    DoMethod(obj, MUIM_DrawParentBackground, m->left, m->top, m->width,
+        m->height, m->xoffset, m->yoffset, 0);
+    ZUNE_MODULE_REFRESH();      /* CyberGfxBase, opened after the load */
+    if (!n || m->width <= 0 || m->width > 16383 || !CyberGfxBase
+        || !(_flags(obj) & MADF_CANDRAW)
+        || !GetCyberMapAttr(_rp(obj)->BitMap, CYBRMATTR_ISCYBERGFX)
+        || GetCyberMapAttr(_rp(obj)->BitMap, CYBRMATTR_DEPTH) < 15
+        || !(row = AllocVec(m->width * 3, MEMF_ANY)))
+        return;
+    n = n > 100 ? 100 : n < -100 ? -100 : n;
+    n = n * 256 / 100;
+    for (y = m->top; y < m->top + m->height; y++)
+    {
+        ReadPixelArray(row, 0, 0, m->width * 3, _rp(obj), m->left, y,
+            m->width, 1, RECTFMT_RGB);
+        for (x = 0; x < m->width * 3; x++)
+            row[x] += (WORD)((n > 0 ? 255 - row[x] : row[x]) * (WORD)n) >> 8;
+        WritePixelArray(row, 0, 0, m->width * 3, _rp(obj), m->left, y,
+            m->width, 1, RECTFMT_RGB);
+    }
+    FreeVec(row);
+}
+
+/* MUIM_List_QueryColumnWidth, of a List or a Listview: -1 for a column
+ * that is not shown, -2 for one the format does not have */
+static LONG area_column_width(Object *obj, LONG column)
+{
+    struct MUI_ListData *data;
+    struct IClass *c;
+    Object *list = NULL;
+
+    get(obj, MUIA_Listview_List, &list);
+    for (c = list ? OCLASS(list) : NULL; c; c = c->cl_Super)
+        if (c->cl_ID && !strcmp(c->cl_ID, MUIC_List))
+            break;
+    if (!c)
+        return -2;
+    data = INST_DATA(c, list);
+    if (column < 0 || column >= data->columns)
+        return -2;
+    return data->ci[column].hidden || data->ci[column].layout_hidden ? -1
+        : data->format_layout ? data->ci[column].layout_width
+        : data->ci[column].entries_width;
+}
+
+/* MUIA_DoubleClick (MUI 5): the second press of a double click tells the
+ * object under the pointer, whether it takes input or not, and those it is
+ * in. Window calls this for its button events once a program has asked for
+ * the attribute. */
+void zune_window_double_click(Object *win, struct IntuiMessage *imsg)
+{
+    static Object *last;
+    static ULONG seconds, micros;
+    Object *obj = NULL, *next = NULL;
+    BOOL twice;
+
+    if (imsg->Code != SELECTDOWN)
+        return;
+    get(win, MUIA_Window_RootObject, &next);
+    while (next)
+    {
+        struct MinList *list = NULL;
+        Object *state, *child;
+
+        obj = next;
+        next = NULL;
+        if ((_flags(obj) & MADF_ISVIRTUALGROUP)
+            && !_isinobject(obj, imsg->MouseX, imsg->MouseY))
+            break;
+        get(obj, MUIA_Group_ChildList, &list);
+        for (state = list ? (Object *)list->mlh_Head : NULL;
+            state && (child = NextObject(&state)); )
+            if ((_flags(child) & (MADF_CANDRAW | MADF_SHOWME))
+                    == (MADF_CANDRAW | MADF_SHOWME)
+                && imsg->MouseX >= _left(child)
+                && imsg->MouseX <= _right(child)
+                && imsg->MouseY >= _top(child)
+                && imsg->MouseY <= _bottom(child))
+                next = child;
+    }
+    twice = obj && obj == last
+        && DoubleClick(seconds, micros, imsg->Seconds, imsg->Micros);
+    last = twice ? NULL : obj;
+    seconds = imsg->Seconds;
+    micros = imsg->Micros;
+    while (twice && obj && obj != win)
+    {
+        next = _parent(obj);
+        if (!muiAreaData(obj)->mad_DisableCount)
+            SetAttrs(obj, MUIA_Group_Forward, FALSE, MUIA_DoubleClick, TRUE,
+                TAG_DONE);
+        obj = next;
+    }
+}
 
 /* Area's MUIA_FrameVisible and MUIA_FrameDynamic (ISG BOOL, TRUE and
  * FALSE by default, as MUI 5 answers them; MUI 3.8 does not know them).
@@ -39,9 +212,32 @@ extern struct Library *MUIMasterBase;
 IPTR zune_area_mui45(Object *obj, ULONG attr, IPTR value, IPTR *store)
 {
     struct MUI_AreaData *data = muiAreaData(obj);
+    struct MUI_AreaRare *rare;
     BOOL visible = attr == MUIA_FrameVisible;
     ULONG bit = visible ? MADF2_FRAMEOFF : MADF2_FRAMEDYNAMIC;
 
+    switch (attr)
+    {
+    case MUIA_DoubleClick:      /* only its notifications say something */
+        *store = FALSE;
+        return TRUE;
+    case MUIA_ContextMenuHook:
+        rare = data->mad_Rare;
+        if (store)
+            *store = rare ? (IPTR)rare->ContextMenuHook : 0;
+        else if ((value || rare) && (rare = zune_area_rare(data)))
+            rare->ContextMenuHook = (struct Hook *)value;
+        return TRUE;
+    case MUIA_Image_FontMatchString:
+        /* get: its width, for Image's MUIM_AskMinMax */
+        rare = data->mad_Rare;
+        if (store)
+            *store = DIM2WIDTH(area_text_dim(obj, rare->FontMatchString, -1,
+                NULL));
+        else if ((value || rare) && (rare = zune_area_rare(data)))
+            rare->FontMatchString = (CONST_STRPTR)value;
+        return TRUE;
+    }
     if (store)
     {
         BOOL on = !!(data->mad_Flags2 & bit);
@@ -82,6 +278,26 @@ IPTR zune_area_aros45(struct IClass *cl, Object *obj, Msg msg)
     struct MUI_FrameSpec_intern tempframe;
     const struct MUI_FrameSpec_intern *frame;
 
+    switch (msg->MethodID)
+    {
+    case MUIM_TextDim:
+    {
+        struct MUIP_TextDim *m = (APTR)msg;
+
+        return area_text_dim(obj, m->text, m->len, m->preparse);
+    }
+    case MUIM_Text:
+        area_text_draw(obj, (APTR)msg);
+        return 0;
+    case MUIM_DrawBackgroundParent:
+        area_parent_background(obj, (APTR)msg);
+        return 0;
+    case MUIM_ContextMenuAdd:   /* the parent's items come after */
+        return _parent(obj) ? DoMethodA(_parent(obj), msg) : 0;
+    case MUIM_List_QueryColumnWidth:
+        return area_column_width(obj,
+            ((struct MUIP_List_QueryColumnWidth *)msg)->colnr);
+    }
     if (msg->MethodID == MUIM_DrawBackgroundBuffered)
     {
         struct MUIP_DrawBackgroundBuffered *m = (APTR)msg;

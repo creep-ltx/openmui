@@ -25,6 +25,8 @@ struct MUIP_Floattext_Append
 /*** Attributes *************************************************************/
 #define MUIA_Floattext_Justify \
     (MUIB_MUI | 0x0042dc03)  /* MUI: V4  isg BOOL   */
+#define MUIA_Floattext_KeepStyles \
+    (MUIB_MUI | 0x00427b9f)  /* MUI: V20 i.. BOOL   */
 #define MUIA_Floattext_SkipChars \
     (MUIB_MUI | 0x00425c7d)  /* MUI: V4  is. STRPTR */
 #define MUIA_Floattext_TabSize \

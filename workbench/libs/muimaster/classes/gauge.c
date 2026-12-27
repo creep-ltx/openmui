@@ -282,6 +282,9 @@ IPTR Gauge__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Gauge_Horiz:
             data->horiz = tag->ti_Data;
             break;
+        case MUIA_Gauge_InfoRate:
+            data->inforate = tag->ti_Data;
+            break;
         case MUIA_Gauge_InfoText:
             data->info = (STRPTR) tag->ti_Data;
             break;
@@ -371,6 +374,11 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             }
             break;
 
+        case MUIA_Gauge_InfoRate:
+            data->inforate = tag->ti_Data;
+            data->infocount = 0;
+            break;
+
         case MUIA_Gauge_InfoText:
             if (!data->info || !tag->ti_Data
                 || strcmp(data->info, (STRPTR) tag->ti_Data))
@@ -411,8 +419,15 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
     if (data->current > data->max)
         data->current = data->max;
 
+    /* MUIA_Gauge_InfoRate n: a new value shows in the text only every
+     * (n+1)th time; a new text always */
+    if (info_changed && !(need_redraw & 2) && data->inforate > 0
+        && ++data->infocount <= data->inforate)
+        info_changed = 0;
+
     if (info_changed)
     {
+        data->infocount = 0;
         Gauge_Format(data);
     }
 
@@ -447,6 +462,10 @@ IPTR Gauge__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
 
     case MUIA_Gauge_Divide:
         *store = data->divide;
+        break;
+
+    case MUIA_Gauge_InfoRate:
+        *store = data->inforate;
         break;
 
     case MUIA_Gauge_InfoText:

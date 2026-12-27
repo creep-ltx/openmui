@@ -77,6 +77,14 @@ struct MUIP_Relayout { STACKED ULONG MethodID; STACKED ULONG flags; };
     (MUIB_MUI | 0x00422c0c)       /* Undoc */
 #define MUIM_HandleEvent \
     (MUIB_MUI | 0x00426d66) /* MUI: V16 */        /* For Custom Classes only */
+#define MUIM_ContextMenuAdd \
+    (MUIB_MUI | 0x0042df9e) /* MUI: V20 */
+#define MUIM_DrawBackgroundParent \
+    (MUIB_MUI | 0x004240e7) /* MUI: V20 */
+#define MUIM_Text \
+    (MUIB_MUI | 0x0042ee70) /* MUI: V20 */
+#define MUIM_TextDim \
+    (MUIB_MUI | 0x00422ad7) /* MUI: V20 */
 #define MUIM_HandleInput \
     (MUIB_MUI | 0x00422a1a) /* MUI: V4  */        /* For Custom Classes only */
 #define MUIM_Hide \
@@ -103,6 +111,58 @@ struct MUIP_ContextMenuBuild
     STACKED LONG mx;
     STACKED LONG my;
 };
+
+/* A result of MUIM_ContextMenuBuild: MUI makes the menu */
+#define MUIV_ContextMenuBuild_Default 0xffffffff
+
+struct MUIP_ContextMenuAdd
+{
+    STACKED ULONG MethodID;
+    STACKED Object *menustrip;
+    STACKED LONG mx;
+    STACKED LONG my;
+    STACKED LONG *mxp;
+    STACKED LONG *myp;
+};
+
+struct MUIP_DrawBackgroundParent
+{
+    STACKED ULONG MethodID;
+    STACKED LONG left;
+    STACKED LONG top;
+    STACKED LONG width;
+    STACKED LONG height;
+    STACKED LONG brightness;
+    STACKED LONG xoffset;
+    STACKED LONG yoffset;
+    STACKED LONG flags;
+};
+
+struct MUIP_Text
+{
+    STACKED ULONG MethodID;
+    STACKED LONG left;
+    STACKED LONG top;
+    STACKED LONG width;
+    STACKED LONG height;
+    STACKED CONST_STRPTR text;
+    STACKED LONG len;
+    STACKED CONST_STRPTR preparse;
+    STACKED LONG ulchar;
+};
+
+struct MUIP_TextDim
+{
+    STACKED ULONG MethodID;
+    STACKED CONST_STRPTR text;
+    STACKED LONG len;
+    STACKED CONST_STRPTR preparse;
+    STACKED ULONG flags;
+};
+#ifndef DIM2WIDTH
+#define DIM2WIDTH(dim)  ((LONG)((dim) & 0xffff))
+#define DIM2HEIGHT(dim) ((LONG)(((ULONG)(dim) >> 16) & 0xffff))
+#endif
 
 struct MUIP_ContextMenuChoice
 {
@@ -475,6 +535,10 @@ struct MUIP_CreateFrameClippingRegion
  * buttons set it) */
 #define MUIA_FrameDynamic \
     (MUIB_MUI | 0x004223c9)     /* MUI: V20 isg BOOL */
+#define MUIA_ContextMenuHook \
+    (MUIB_MUI | 0x00427c6e)     /* MUI: V20 isg struct Hook * */
+#define MUIA_DoubleClick \
+    (MUIB_MUI | 0x0042f057)     /* MUI: V20 ..g BOOL */
 #define MUIA_FrameVisible \
     (MUIB_MUI | 0x00426498)     /* MUI: V20 isg BOOL */
 #define MUIA_KnowsDisabled \
@@ -566,6 +630,7 @@ struct MUI_AreaLiveX
     struct MUI_EventHandlerNode hiehn;  /* to simulate MUIM_HandleInput */
     struct MUI_InputHandlerNode Timer;  /* MUIA_Timer */
     struct ZMenu *ContextZMenu;         /* the open context menu */
+    Object *ContextStrip;               /* made for it (MUIM_ContextMenuAdd) */
 };
 
 /* Per-object state of an object that reacts to input, made at its first
@@ -585,7 +650,8 @@ struct MUI_AreaLive
 
 /* Attributes few objects set, made when one is: MUIA_FixWidthTxt,
  * MUIA_FixHeightTxt, MUIA_ContextMenu, MUIA_PointerType, MUI 4's
- * MUIA_MinWidth and MUIA_MinHeight */
+ * MUIA_MinWidth, MUIA_MinHeight, MUIA_ContextMenuHook and
+ * MUIA_Image_FontMatchString */
 struct MUI_AreaRare
 {
     CONST_STRPTR HardWidthTxt;
@@ -596,6 +662,8 @@ struct MUI_AreaRare
     WORD MaxWidth;              /* MUIA_MaxWidth, with MADF_MAXWIDTH */
     WORD MinHeight;             /* MUIA_MinHeight, MUIA_MinWidth; 0: none */
     WORD MinWidth;
+    struct Hook *ContextMenuHook;   /* MUI 5 */
+    CONST_STRPTR FontMatchString;   /* MUI 5, Image's */
 };
 #define AREA_SELBACK(d) ((d)->mad_Live ? (d)->mad_Live->SelBack : NULL)
 #define AREA_CONTEXTMENU(d) ((d)->mad_Rare ? (d)->mad_Rare->ContextMenu : NULL)

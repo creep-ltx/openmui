@@ -291,6 +291,19 @@ static void SetText(struct IClass *cl, Object *obj,
     DoMethod(obj, MUIM_List_Redraw, MUIV_List_Redraw_All);
 }
 
+/* Is the style of this letter given again from p on, or ended by a \33n? */
+static BOOL LaterStyle(const UBYTE *p, UBYTE letter)
+{
+    if (letter == 'n')
+        return TRUE;
+    for (; *p; p++)
+        if (*p == '\33' && (*++p == letter || *p == 'n'))
+            return TRUE;
+        else if (!*p)
+            break;
+    return FALSE;
+}
+
 static void SetTextLines(struct IClass *cl, Object *obj,
     struct Floattext_DATA *data)
 {
@@ -300,7 +313,8 @@ static void SetTextLines(struct IClass *cl, Object *obj,
     ULONG i, count, pos, line_size = 0, space_count = 0, extra_space_count,
         space_width, full_passes = 0, partial_left = 0, line_len,
         stripped_pos,
-        stripped_count, stripped_size = 0, control_count, old_control_count,
+        stripped_count, stripped_size = 0, control_count = 0,
+        old_control_count = 0,
         tab_count, consumed;
     UBYTE *text, *p, *q, *r, c, *line = NULL, *old_line,
         *stripped_text = NULL;
@@ -398,11 +412,15 @@ static void SetTextLines(struct IClass *cl, Object *obj,
                 stripped_len = MyStrLen(stripped_text);
 
                 /* Reuse old line buffer, but don't carry over control codes
-                 * into new paragraph */
+                 * into new paragraph (unless MUIA_Floattext_KeepStyles
+                 * asks for it) */
 
-                if (line != NULL)
-                    line[0] = '\0';
-                old_control_count = control_count = 0;
+                if (!data->keepstyles)
+                {
+                    if (line != NULL)
+                        line[0] = '\0';
+                    old_control_count = control_count = 0;
+                }
 
                 /* Divide this paragraph into lines */
 
@@ -547,8 +565,18 @@ static void SetTextLines(struct IClass *cl, Object *obj,
                     {
                         for (p = old_line; *p != '\0'; p++)
                         {
-                            if (*p == '\33')
+                            if (*p == '\33' && p[1])
                             {
+                                /* styles kept over paragraphs: each only
+                                 * once, the last time it comes, or every
+                                 * line would be longer than the one before;
+                                 * none from before a \33n (as MUI 5) */
+                                if (data->keepstyles
+                                    && LaterStyle(p + 2, p[1]))
+                                {
+                                    p++;
+                                    continue;
+                                }
                                 *q++ = *p++;
                                 *q++ = *p;
                             }
@@ -689,6 +717,10 @@ IPTR Floattext__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     {
         switch (tag->ti_Tag)
         {
+        case MUIA_Floattext_KeepStyles:
+            data->keepstyles = tag->ti_Data != 0;
+            break;
+
         case MUIA_Floattext_Justify:
             data->justify = tag->ti_Data;
             break;

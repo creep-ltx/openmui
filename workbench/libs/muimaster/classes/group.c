@@ -188,6 +188,10 @@ _Static_assert(offsetof(struct MUI_MinMax, MinHeight)
 #define GROUP_XFULL       (1<<15)   /* x has room for the GroupVirtual */
 #define GROUP_LAYOUTHOOK  (1UL<<16) /* x->layout_hook is set */
 #define GROUP_NOINPUT     (1UL<<17) /* MUIA_Virtgroup_Input FALSE */
+/* bits 18-19, 20-21: MUIA_Group_HorizCenter, VertCenter; 0 centred */
+#define GROUP_ALIGN_START(a) ((a) ? 1UL << 20 : 1UL << 18)
+#define GROUP_ALIGN_END(a)   ((a) ? 2UL << 20 : 2UL << 18)
+#define GROUP_ALIGN(a)       (GROUP_ALIGN_START(a) | GROUP_ALIGN_END(a))
 #define GROUP_NEST_ONE    (1UL<<24) /* bits 24-31: InitChanges inside the first */
 #define GROUP_UPDATE      (GROUP_UPDATE_PAGE | GROUP_UPDATE_SCROLL)
 
@@ -1092,6 +1096,37 @@ IPTR Group__MUIM_Show(struct IClass *cl, Object *obj,
 IPTR Group__MUIM_Hide(struct IClass *cl, Object *obj,
     struct MUIP_Hide *msg);
 static ULONG Group_DispatchMsg(struct IClass *cl, Object *obj, Msg msg);
+
+/* Where a child goes in room more than its size along axis a (0 x, 1 y):
+ * the middle, or what MUIA_Group_HorizCenter or VertCenter says */
+static __attribute__((noinline)) LONG group_align(
+    const struct MUI_GroupData *data, LONG room, LONG a)
+{
+    if (!(data->flags & (GROUP_ALIGN(0) | GROUP_ALIGN(1)))
+        || !(data->flags & GROUP_ALIGN(a)))
+        return room / 2;
+    return data->flags & GROUP_ALIGN_END(a) ? room : 0;
+}
+
+/* MUIA_Group_HorizCenter (axis 0) and VertCenter (axis 1), MUI 5: where a
+ * child smaller than its room goes. TRUE when changed. */
+static __attribute__((noinline)) BOOL group_set_align(
+    struct MUI_GroupData *data, LONG a, LONG v)
+{
+    ULONG old = data->flags;
+
+    data->flags = (old & ~GROUP_ALIGN(a))
+        | (v == MUIV_Group_HorizCenter_Left ? GROUP_ALIGN_START(a)
+            : v == MUIV_Group_HorizCenter_Right ? GROUP_ALIGN_END(a) : 0);
+    return data->flags != old;
+}
+
+static IPTR group_get_align(const struct MUI_GroupData *data, LONG a)
+{
+    return !(data->flags & GROUP_ALIGN(a)) ? MUIV_Group_HorizCenter_Center
+        : data->flags & GROUP_ALIGN_END(a) ? MUIV_Group_HorizCenter_Right
+        : MUIV_Group_HorizCenter_Left;
+}
 extern const struct __MUIBuiltinClass _MUI_Group_desc;
 
 /* Family_Reorder: move the NULL-terminated array behind after (NULL: to
@@ -1173,8 +1208,8 @@ static __attribute__((noinline)) BOOL group_page_laid_out(Object *obj,
     h = MIN(_mheight(obj), _maxheight(child));
     return w >= _minwidth(child) && h >= _minheight(child)
         && _width(child) == w && _height(child) == h
-        && _left(child) == _mleft(obj) + (_mwidth(obj) - w) / 2
-        && _top(child) == _mtop(obj) + (_mheight(obj) - h) / 2;
+        && _left(child) == _mleft(obj) + group_align(data, _mwidth(obj) - w, 0)
+        && _top(child) == _mtop(obj) + group_align(data, _mheight(obj) - h, 1);
 }
 
 /* A page switch: the shown pages hidden, not the title (Show leaves a
@@ -1443,6 +1478,11 @@ IPTR Group__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Virtgroup_Input:
             _handle_bool_tag(data->flags, !v, GROUP_NOINPUT);
             break;
+
+        case MUIA_Group_HorizCenter:
+        case MUIA_Group_VertCenter:
+            group_set_align(data, tag->ti_Tag == MUIA_Group_VertCenter, v);
+            break;
         }
     }
 
@@ -1622,8 +1662,13 @@ static __attribute__((noinline)) BOOL group_forward_filter(struct opSet *msg,
     {
         ULONG id = tag->ti_Tag;
 
-        if (id == MUIA_NoNotify)
+        if (id == MUIA_NoNotify || id == MUIA_Group_ForwardDepth)
             continue;
+        if (id == MUIA_Group_HorizCenter || id == MUIA_Group_VertCenter)
+        {
+            tag->ti_Tag = TAG_IGNORE;
+            continue;
+        }
         if (id == MUIA_Disabled)
         {
             nestedAttrs[0].ti_Data = tag->ti_Data;
@@ -1708,6 +1753,7 @@ IPTR Group__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
     struct MUI_GroupData *data = GDATA(cl, obj);
     struct TagItem *tags = msg->ops_AttrList;
     struct TagItem *disableTag = NULL;
+    struct TagItem *depthTag = NULL;
     struct TagItem *tag;
     BOOL forward = TRUE;
     BOOL need_recalc = FALSE;
@@ -1748,6 +1794,15 @@ IPTR Group__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             if (data->flags & GROUP_PAGEMODE)
                 tag->ti_Data = data->active_page;
             break;
+        case MUIA_Group_ForwardDepth:   /* MUI 5: the levels below */
+            depthTag = tag;
+            break;
+        case MUIA_Group_HorizCenter:
+        case MUIA_Group_VertCenter:
+            if (group_set_align(data, tag->ti_Tag == MUIA_Group_VertCenter,
+                    v))
+                need_recalc = TRUE;
+            break;
         case MUIA_Group_Forward:
             forward = v;
             break;
@@ -1782,6 +1837,13 @@ IPTR Group__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
     if (disableTag)
         disableTag->ti_Tag = MUIA_Disabled;
 
+    /* the children see one level less; put back for the next group */
+    if (forward && depthTag && !depthTag->ti_Data--)
+    {
+        forward = FALSE;
+        depthTag->ti_Data = 0;
+        depthTag = NULL;
+    }
     if (forward)
     {
         struct TagItem *attrsOrig = msg->ops_AttrList;
@@ -1793,6 +1855,8 @@ IPTR Group__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         if (group_forward_filter(msg, nestedAttrs))
             Group_DispatchMsg(cl, obj, (Msg) msg);
         msg->ops_AttrList = attrsOrig;
+        if (depthTag)
+            depthTag->ti_Data++;
     }
 
     if (disableTag)
@@ -1841,6 +1905,8 @@ IPTR Group__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
     case MUIA_Group_HorizSpacing: v = data->horiz_spacing; break;
     case MUIA_Group_VertSpacing: v = data->vert_spacing; break;
     case MUIA_Group_ChildCount: v = data->num_children; break;
+    case MUIA_Group_HorizCenter: v = group_get_align(data, 0); break;
+    case MUIA_Group_VertCenter: v = group_get_align(data, 1); break;
     case MUIA_Virtgroup_Left: v = GV(data)->virt_offx; break;
     case MUIA_Virtgroup_Top: v = GV(data)->virt_offy; break;
     case MUIA_Virtgroup_Width: v = GV(data)->virt_mwidth; break;
@@ -4023,7 +4089,7 @@ static void group_layout_1d(struct MUI_GroupData *data, Object *obj)
             continue;
         m = AXP(child, 1 - a);
         size = MIN(MAX(box[1 - a], m[AX_MIN]), m[AX_MAX]);
-        off = (box[1 - a] - size) / 2;
+        off = group_align(data, box[1 - a] - size, 1 - a);
         m = AXP(child, a);
         if (!(a ? MUI_Layout(child, off, pos, size, m[AX_SIZE], 0)
             : MUI_Layout(child, pos, off, m[AX_SIZE], size, 0)))
@@ -4119,8 +4185,8 @@ static void group_layout_2d(struct MUI_GroupData *data, Object *obj)
             /* centred if the cell is larger than the child's maximum */
             cw = MAX(MIN(_maxwidth(child), col->dim), _minwidth(child));
             ch = MAX(MIN(_maxheight(child), row->dim), _minheight(child));
-            if (!MUI_Layout(child, left + (col->dim - cw) / 2,
-                    top + (row->dim - ch) / 2, cw, ch, 0))
+            if (!MUI_Layout(child, left + group_align(data, col->dim - cw, 0),
+                    top + group_align(data, row->dim - ch, 1), cw, ch, 0))
                 return;
             left += data->horiz_spacing + col->dim;
             col++;
@@ -4172,11 +4238,11 @@ static void group_layout_pagemode(struct MUI_GroupData *data, Object *obj)
         int h = MIN(layout_height, _maxheight(child));
 
         if (child == title)
-            MUI_Layout(child, (layout_width - w) / 2,
+            MUI_Layout(child, group_align(data, layout_width - w, 0),
                 ytitle, w, yoffset, 0);
         else
-            MUI_Layout(child, (layout_width - w) / 2,
-                ypage + (layout_height - h) / 2, w, h, 0);
+            MUI_Layout(child, group_align(data, layout_width - w, 0),
+                ypage + group_align(data, layout_height - h, 1), w, h, 0);
     }
 }
 
@@ -4774,10 +4840,12 @@ static const struct { ULONG id; APTR method; } group_methods[] =
     { MUIM_DeleteBubble, (APTR)DoSuperMethodA },
     { MUIM_DoDrag, (APTR)DoSuperMethodA },
     { MUIM_CreateBubble, (APTR)DoSuperMethodA },
+    { MUIM_TextDim, (APTR)DoSuperMethodA },
     { MUIM_GoInactive, (APTR)DoSuperMethodA },
     { MUIM_DeleteDragImage, (APTR)DoSuperMethodA },
     { MUIM_AskMinMax, (APTR)Group__MUIM_AskMinMax },
     { MUIM_DrawBackground, (APTR)Group__MUIM_DrawBackground },
+    { MUIM_DrawBackgroundParent, (APTR)DoSuperMethodA },
     { MUIM_GoActive, (APTR)DoSuperMethodA },
     { MUIM_Group_Insert, (APTR)group_add },
     { MUIM_DragFinish, (APTR)DoSuperMethodA },
@@ -4807,10 +4875,13 @@ static const struct { ULONG id; APTR method; } group_methods[] =
     { MUIM_Group_AddTail, (APTR)group_add },
     { MUIM_Cleanup, (APTR)Group__MUIM_Cleanup },
     { MUIM_Virtgroup_EndPaint, (APTR)Group__MUIM_Virtgroup_EndPaint },
+    { MUIM_ContextMenuAdd, (APTR)DoSuperMethodA },
+    { MUIM_List_QueryColumnWidth, (APTR)DoSuperMethodA },
     { MUIM_Group_AddHead, (APTR)group_add },
     { MUIM_Group_ExitChange2, (APTR)Group__MUIM_ExitChange2 },
     { MUIM_CreateDragImage, (APTR)DoSuperMethodA },
     { MUIM_GetUData, (APTR)Group__MUIM_GetUData },
+    { MUIM_Text, (APTR)DoSuperMethodA },
     { MUIM_Hide, (APTR)Group__MUIM_Hide },
     { MUIM_Group_Remove, (APTR)Group__MUIM_Remove },
     { MUIM_Group_MoveMember, (APTR)GroupMoveMember },
@@ -4830,11 +4901,13 @@ GM_LT(OM_REMMEMBER, MUIM_DragQuery); GM_LT(MUIM_DragQuery, MUIM_FindObject);
 GM_LT(MUIM_FindObject, MUIM_Group_InitChange);
 GM_LT(MUIM_Group_InitChange, MUIM_Export);
 GM_LT(MUIM_Export, MUIM_DeleteBubble); GM_LT(MUIM_DeleteBubble, MUIM_DoDrag);
-GM_LT(MUIM_DoDrag, MUIM_CreateBubble); GM_LT(MUIM_CreateBubble, MUIM_GoInactive);
+GM_LT(MUIM_DoDrag, MUIM_CreateBubble); GM_LT(MUIM_CreateBubble, MUIM_TextDim);
+GM_LT(MUIM_TextDim, MUIM_GoInactive);
 GM_LT(MUIM_GoInactive, MUIM_DeleteDragImage);
 GM_LT(MUIM_DeleteDragImage, MUIM_AskMinMax);
 GM_LT(MUIM_AskMinMax, MUIM_DrawBackground);
-GM_LT(MUIM_DrawBackground, MUIM_GoActive);
+GM_LT(MUIM_DrawBackground, MUIM_DrawBackgroundParent);
+GM_LT(MUIM_DrawBackgroundParent, MUIM_GoActive);
 GM_LT(MUIM_GoActive, MUIM_Group_Insert); GM_LT(MUIM_Group_Insert, MUIM_DragFinish);
 GM_LT(MUIM_DragFinish, MUIM_Set); GM_LT(MUIM_Set, MUIM_Virtgroup_BeginPaint);
 GM_LT(MUIM_Virtgroup_BeginPaint, MUIM_Group_Reorder);
@@ -4853,10 +4926,13 @@ GM_LT(MUIM_DeleteShortHelp, MUIM_GlobalSetup);
 GM_LT(MUIM_GlobalSetup, MUIM_Group_AddTail);
 GM_LT(MUIM_Group_AddTail, MUIM_Cleanup);
 GM_LT(MUIM_Cleanup, MUIM_Virtgroup_EndPaint);
-GM_LT(MUIM_Virtgroup_EndPaint, MUIM_Group_AddHead);
+GM_LT(MUIM_Virtgroup_EndPaint, MUIM_ContextMenuAdd);
+GM_LT(MUIM_ContextMenuAdd, MUIM_List_QueryColumnWidth);
+GM_LT(MUIM_List_QueryColumnWidth, MUIM_Group_AddHead);
 GM_LT(MUIM_Group_AddHead, MUIM_Group_ExitChange2);
 GM_LT(MUIM_Group_ExitChange2, MUIM_CreateDragImage);
-GM_LT(MUIM_CreateDragImage, MUIM_GetUData); GM_LT(MUIM_GetUData, MUIM_Hide);
+GM_LT(MUIM_CreateDragImage, MUIM_GetUData); GM_LT(MUIM_GetUData, MUIM_Text);
+GM_LT(MUIM_Text, MUIM_Hide);
 GM_LT(MUIM_Hide, MUIM_Group_Remove); GM_LT(MUIM_Group_Remove, MUIM_Group_MoveMember);
 GM_LT(MUIM_Group_MoveMember, MUIM_Zune_Layout);
 GM_LT(MUIM_Zune_Layout, MUIM_DrawParentBackground);

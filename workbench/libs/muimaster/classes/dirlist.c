@@ -188,6 +188,7 @@ IPTR Dirlist__OM_DISPOSE(struct IClass *cl, Object *obj, Msg msg)
     struct Dirlist_DATA *data = INST_DATA(cl, obj);
 
     FreeVec(data->path);
+    FreeVec(data->pattern);
 
     return DoSuperMethodA(cl, obj, msg);
 }
@@ -235,6 +236,8 @@ static void ReadDirectory(Object *obj, struct Dirlist_DATA *data)
                         ead.ed_Mins = fib->fib_Date.ds_Minute;
                         ead.ed_Ticks = fib->fib_Date.ds_Tick;
                         ead.ed_Comment = fib->fib_Comment;
+                        ead.ed_OwnerUID = fib->fib_OwnerUID;
+                        ead.ed_OwnerGID = fib->fib_OwnerGID;
 
                         if (!CallHookPkt(data->filterhook, obj, &ead))
                             continue;
@@ -279,6 +282,11 @@ static void ReadDirectory(Object *obj, struct Dirlist_DATA *data)
                                         fib->fib_FileName))
                                     continue;
                             }
+
+                            if (data->pattern
+                                && !MatchPatternNoCase(data->pattern,
+                                    fib->fib_FileName))
+                                continue;
                         }
 
                     } /* standard filters */
@@ -331,6 +339,24 @@ static void ReadDirectory(Object *obj, struct Dirlist_DATA *data)
     }
 }
 
+/* MUIA_Dirlist_Pattern (MUI 4/5): a pattern as the user writes it, not a
+ * parsed one as AcceptPattern; kept parsed. One that cannot be parsed
+ * matches everything. */
+static void Dirlist_SetPattern(struct Dirlist_DATA *data, CONST_STRPTR text)
+{
+    LONG size;
+
+    FreeVec(data->pattern);
+    data->pattern = NULL;
+    if (text && *text
+        && (data->pattern = AllocVec(size = strlen(text) * 2 + 2, MEMF_ANY))
+        && ParsePatternNoCase(text, data->pattern, size) < 0)
+    {
+        FreeVec(data->pattern);
+        data->pattern = NULL;
+    }
+}
+
 IPTR Dirlist__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 {
     struct Dirlist_DATA *data = INST_DATA(cl, obj);
@@ -380,6 +406,10 @@ IPTR Dirlist__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 
         case MUIA_Dirlist_RejectPattern:
             data->rejectpattern = (STRPTR) tidata;
+            break;
+
+        case MUIA_Dirlist_Pattern:
+            Dirlist_SetPattern(data, (STRPTR) tidata);
             break;
 
         case MUIA_Dirlist_SortDirs:
@@ -494,6 +524,11 @@ IPTR Dirlist__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         STORE = data->numdrawers;
         return 1;
 
+    case MUIA_Dirlist_ExAllType:
+        /* the filter hook always gets everything up to the owner */
+        STORE = ED_OWNER;
+        return 1;
+
     case MUIA_Dirlist_Path:
         if (data->path)
         {
@@ -586,6 +621,48 @@ IPTR Dirlist__MUIM_Dirlist_ReRead(struct IClass *cl, Object *obj,
 }
 
 
+/* MUIM_Dirlist_Rename, SetComment and SetProtection (MUI 4/5): change the
+ * file or drawer of a row on disk, then in the list. Return 0, or the
+ * reason in an IoErr() code. */
+static IPTR Dirlist_Change(struct IClass *cl, Object *obj,
+    struct MUIP_Dirlist_Rename *msg)
+{
+    struct Dirlist_DATA *data = INST_DATA(cl, obj);
+    struct FileInfoBlock *fib = NULL;
+    CONST_STRPTR text = msg->newname;
+    BPTR lock, old;
+    BOOL ok;
+    LONG error;
+
+    DoMethod(obj, MUIM_List_GetEntry, msg->row, (IPTR)&fib);
+    if (!fib || !data->directory
+        || (!text && msg->MethodID != MUIM_Dirlist_SetProtection))
+        return ERROR_OBJECT_NOT_FOUND;
+    if (!(lock = Lock(data->directory, SHARED_LOCK)))
+        return IoErr();
+    old = CurrentDir(lock);
+    if (msg->MethodID == MUIM_Dirlist_Rename)
+        ok = Rename(fib->fib_FileName, text);
+    else if (msg->MethodID == MUIM_Dirlist_SetComment)
+        ok = SetComment(fib->fib_FileName, text);
+    else
+        ok = SetProtection(fib->fib_FileName, (LONG)text);
+    error = ok ? 0 : IoErr();
+    CurrentDir(old);
+    UnLock(lock);
+    if (!ok)
+        return error ? error : ERROR_ACTION_NOT_KNOWN;
+    if (msg->MethodID == MUIM_Dirlist_Rename)
+        strncpy(fib->fib_FileName, FilePart(text),
+            sizeof(fib->fib_FileName) - 1);
+    else if (msg->MethodID == MUIM_Dirlist_SetComment)
+        strncpy(fib->fib_Comment, text, sizeof(fib->fib_Comment) - 1);
+    else
+        fib->fib_Protection = (LONG)text;
+    DoMethod(obj, MUIM_List_Redraw, msg->row);
+    return 0;
+}
+
 #ifndef MUIV_Dirlist_SortDirs_First
 #define MUIV_Dirlist_SortDirs_First 0
 #define MUIV_Dirlist_SortDirs_Last 1
@@ -647,6 +724,10 @@ BOOPSI_DISPATCHER(IPTR, Dirlist_Dispatcher, cl, obj, msg)
     case MUIM_Dirlist_ReRead:
         return Dirlist__MUIM_Dirlist_ReRead(cl, obj,
             (struct MUIP_Dirlist_ReRead *)msg);
+    case MUIM_Dirlist_Rename:
+    case MUIM_Dirlist_SetComment:
+    case MUIM_Dirlist_SetProtection:
+        return Dirlist_Change(cl, obj, (APTR)msg);
     case MUIM_List_Compare:
         return Dirlist__MUIM_List_Compare(cl, obj,
             (struct MUIP_List_Compare *)msg);

@@ -3700,6 +3700,12 @@ static void HandleInputEvent(Object *win, struct MUI_WindowData *data,
             AROS_ATOMIC_AND(iWin->Flags, ~WFLG_RMBTRAP);
         }
     }
+    else if (zune_doubleclicks && mask == IDCMP_MOUSEBUTTONS)
+    {
+        zune_window_double_click(win, event);
+        if (!cursor.next)
+            goto finished;
+    }
 
     for (cursor.next = data->wd_EHList.mlh_Head;
         (mn = NextEventHandler(&cursor)); )
@@ -4774,6 +4780,9 @@ IPTR Window__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         break;
     case MUIA_Window_Window:
         v = (IPTR)data->wd_RenderInfo.mri_Window;
+        break;
+    case MUIA_Window_DrawInfo:
+        v = (IPTR)data->wd_RenderInfo.mri_DrawInfo;
         break;
     case MUIA_Window_Screen:
         v = (IPTR)data->wd_RenderInfo.mri_Screen;

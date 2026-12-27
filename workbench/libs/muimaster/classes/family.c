@@ -846,6 +846,16 @@ BOOPSI_DISPATCHER(IPTR, Family_Dispatcher, cl, obj, msg)
 
     case MUIM_Family_GetChild:
         return Family__MUIM_GetChild(cl, obj, (APTR) msg);
+
+    case MUIM_Family_DoChildMethods:    /* MUI 5: the method that follows */
+    {
+        struct MUI_FamilyData *data = INST_DATA(cl, obj);
+        Object *cstate = (Object *) data->children.lh_Head, *child;
+
+        while ((child = NextObject(&cstate)))
+            DoMethodA(child, msg + 1);
+        return TRUE;
+    }
     }
 
     return (DoSuperMethodA(cl, obj, msg));

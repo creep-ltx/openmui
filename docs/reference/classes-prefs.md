@@ -127,7 +127,7 @@ Difference: Only valid terminated specifications in full 32-byte structures may 
 
 | Attribute | Since | ISG | Type | Meaning, default |
 |---|---|---|---|---|
-| `MUIA_Penadjust_PSIMode` | V11 | i.. | BOOL | Declared constructor option without local implementation. |
+| `MUIA_Penadjust_PSIMode` | V11 | i.. | BOOL | Taken and ignored: MUI 3.8 shows nothing different for it either. |
 | `MUIA_Penadjust_Spec` |  | isg* |  |  |
 
 Also handled by the dispatcher: `OM_NEW`, `OM_SET`, `OM_GET`.
@@ -150,7 +150,7 @@ Difference: Constructor expressions still create Boopsi wrappers under TAG_IGNOR
 |---|---|---|---|---|
 | `MUIA_Coloradjust_Blue` |  | isg* |  | Set or retrieve the stored blue component. Default 0xffffffff. |
 | `MUIA_Coloradjust_Green` |  | isg* |  | Set or retrieve the stored green component. Default 0xffffffff. |
-| `MUIA_Coloradjust_ModeID` |  |  |  | Declared display-mode attribute without local implementation. |
+| `MUIA_Coloradjust_ModeID` | V11 | isg | ULONG | Kept and answered. The colours are not changed by it, as on MUI 5. Default 0. |
 | `MUIA_Coloradjust_RGB` |  | isg* |  | Set or retrieve the stored RGB triplet. Default all 0xffffffff. |
 | `MUIA_Coloradjust_Red` |  | isg* |  | Set or retrieve the stored red component. Default 0xffffffff. |
 

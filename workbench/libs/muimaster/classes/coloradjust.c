@@ -608,6 +608,10 @@ IPTR Coloradjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     {
         switch (tag->ti_Tag)
         {
+        case MUIA_Coloradjust_ModeID:
+            data->modeid = tag->ti_Data;
+            break;
+
         case MUIA_Coloradjust_Red:
             data->rgb[0] = (ULONG) tag->ti_Data;
             break;
@@ -736,6 +740,10 @@ IPTR Coloradjust__OM_SET(struct IClass *cl, Object *obj,
     {
         switch (tag->ti_Tag)
         {
+        case MUIA_Coloradjust_ModeID:
+            data->modeid = tag->ti_Data;
+            break;
+
         case MUIA_Coloradjust_Red:
             data->rgb[0] = (ULONG) tag->ti_Data;
             newcol = TRUE;
@@ -822,6 +830,10 @@ IPTR Coloradjust__OM_GET(struct IClass *cl, Object *obj,
 
     switch (msg->opg_AttrID)
     {
+    case MUIA_Coloradjust_ModeID:
+        *store = data->modeid;
+        return TRUE;
+
     case MUIA_Coloradjust_Red:
         *store = data->rgb[0];
         return TRUE;

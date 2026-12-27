@@ -334,6 +334,8 @@ ZMC_CHECK(ZuneMui45Module, menu_verify, 48);
 #define ZMC_OFS_ZuneMui45Module_area_aros 52
 ZMC_CHECK(ZuneMui45Module, area_aros, 52);
 ZMC_CHECK(ZuneMui45Module, text_effect, 56);
+#define ZMC_OFS_ZuneMui45Module_double_click 60
+ZMC_CHECK(ZuneMui45Module, double_click, 60);
 
 #define ZMC_OFS_ZunePrefsModule_configdata_set 0
 ZMC_CHECK(ZunePrefsModule, configdata_set, 0);
@@ -678,6 +680,7 @@ ZMC(zune_window_case_shortcut, ZMOD_MUI45, ZuneMui45Module, case_shortcut,
 ZMC(zune_window_menu_verify, ZMOD_MUI45, ZuneMui45Module, menu_verify, 3, 0);
 /* MUI 4/5's text colours and effects (texteffect45.c) */
 ZMC(zune_text_effect45, ZMOD_MUI45, ZuneMui45Module, text_effect, 6, 0);
+ZMC(zune_window_double_click, ZMOD_MUI45, ZuneMui45Module, double_click, 2, 0);
 
 /* Configdata's setters (configset.c): the prefs program's; without the
  * module a setting is not changed */

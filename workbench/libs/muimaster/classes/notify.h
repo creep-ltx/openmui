@@ -215,6 +215,8 @@ struct MUIP_DisconnectParent
     (MUIB_MUI | 0x0042a825)  /* MUI: V4  isg LONG                */
 #define MUIA_HelpNode \
     (MUIB_MUI | 0x00420b85)  /* MUI: V4  isg STRPTR              */
+#define MUIA_NoNotifyMethod \
+    (MUIB_MUI|0x00420a74) /* MUI: V20 .s. ULONG */
 #define MUIA_NoNotify \
     (MUIB_MUI | 0x004237f9)  /* MUI: V7  .s. BOOL                */
 #define MUIA_ObjectID \

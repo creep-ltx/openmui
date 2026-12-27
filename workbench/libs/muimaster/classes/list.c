@@ -1963,6 +1963,7 @@ IPTR List__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         STORE = data->doubleclick;
         return 1;
     case MUIA_Listview_SelectChange:
+    case MUIA_List_AgainClick:
         STORE = FALSE;
         return 1;
     case MUIA_Listview_List:
@@ -4878,6 +4879,10 @@ IPTR List__MUIM_HandleEvent(struct IClass *cl, Object *obj,
                         data->click_column = pos.column;
                         List_Tell(cl, obj, MUIA_Listview_ClickColumn,
                             data->click_column);
+                        /* MUI 5: the active line clicked again, also by a
+                         * double click */
+                        if (data->entries_active == pos.entry)
+                            List_Tell(cl, obj, MUIA_List_AgainClick, TRUE);
 
                         /* Handle double clicking */
                         if (data->last_active == pos.entry

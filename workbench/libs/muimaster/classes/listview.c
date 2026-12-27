@@ -148,6 +148,7 @@ IPTR Listview__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
     case MUIA_List_Visible:
     case MUIA_List_Entries:
     case MUIA_List_Quiet:
+    case MUIA_List_AgainClick:
     case MUIA_Listview_ClickColumn:
     case MUIA_Listview_DefClickColumn:
     case MUIA_Listview_DoubleClick:
@@ -172,6 +173,7 @@ static IPTR RedirectNotify(struct IClass *cl, Object *obj, Msg msg,
     switch (attr)
     {
     case MUIA_List_Active:
+    case MUIA_List_AgainClick:
     case MUIA_List_AutoVisible:
     case MUIA_List_CompareHook:
     case MUIA_List_ConstructHook:

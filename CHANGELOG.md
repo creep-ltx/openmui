@@ -6,7 +6,39 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.3b5 (2026-12-27, not released yet)
+## 1.3b6 (2026-12-27, not released yet)
+
+The first of three rounds that add what MUI 4 and 5 have and OpenMUI did not. The
+library grew by 1.3 KB; the rest is in files opened only by a program that uses it.
+
+### New
+
+- **Context menus a program builds when they are needed**: `MUIA_ContextMenuHook` and
+  `MUIM_ContextMenuAdd`, where each object adds its own menus and may move the menu.
+- **Double clicks on any object** (`MUIA_DoubleClick`) and clicks on the list line that
+  is already active (`MUIA_List_AgainClick`).
+- **Groups**: children to the left, right, top or bottom of their room
+  (`MUIA_Group_HorizCenter`, `VertCenter`), and settings passed on to a chosen number of
+  levels (`MUIA_Group_ForwardDepth`).
+- **For classes that draw themselves**: `MUIM_Text`, `MUIM_TextDim` and
+  `MUIM_DrawBackgroundParent` (brighter or darker on true-colour screens).
+- **Dirlist** renames files and sets comments and protection bits, and takes a plain
+  pattern.
+- Smaller ones: `MUIA_Gauge_InfoRate`, `MUIA_Floattext_KeepStyles`,
+  `MUIA_Image_FontMatchString`, `MUIA_NoNotifyMethod`, `MUIA_Window_DrawInfo`,
+  `MUIA_Coloradjust_ModeID`, `MUIA_Pixmap_CLUTSize` and `TransparencyThreshold`,
+  `MUIM_List_QueryColumnWidth`, `MUIM_Family_DoChildMethods`.
+
+Compared with MUI 5 (21.227) by one test program, `tests/lean/newattr16.c`, in the
+emulator.
+
+### Fixed
+
+- An object with `MUIA_ContextMenu` TRUE (MUI 5's way to ask for a menu) used the TRUE
+  as an object when the right button was pressed.
+- Floattext read past the end of a line that ended in a lone escape character.
+
+## 1.3b5 (2026-12-27, not released)
 
 ### New
 

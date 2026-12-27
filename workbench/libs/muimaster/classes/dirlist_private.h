@@ -14,6 +14,7 @@ struct Dirlist_DATA
     STRPTR acceptpattern;
     STRPTR rejectpattern;
     STRPTR directory;
+    STRPTR pattern;             /* MUIA_Dirlist_Pattern, parsed */
     IPTR numbytes;
     ULONG numdrawers;
     ULONG numfiles;    

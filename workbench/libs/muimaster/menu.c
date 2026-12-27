@@ -1798,9 +1798,9 @@ struct ZMenu *zune_open_menu_at(struct Window *wnd, struct NewMenu *newmenu,
         FreeVec(zmenu);
         return NULL;
     }
-    zmenu->mhd.modal = x >= 0 && y >= 0;
+    zmenu->mhd.modal = x >= 0 && y >= 0 && !(y & ZMENU_HELD);
     zmenu->mhd.popupx = x;
-    zmenu->mhd.popupy = y;
+    zmenu->mhd.popupy = (WORD)y;
     {
         struct Menu *entry;
         for (entry = menu; entry; entry = entry->NextMenu)

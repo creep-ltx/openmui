@@ -85,6 +85,18 @@ struct MUIP_Group_DoMethodNoForward
     (MUIB_MUI | 0x00424748)        /* MUI: V4  ..g struct List * */
 #define MUIA_Group_Columns \
     (MUIB_MUI | 0x0042f416)        /* MUI: V4  is. LONG          */
+#define MUIA_Group_ForwardDepth \
+    (MUIB_MUI | 0x00428488)  /* MUI: V20 .s. ULONG */
+#define MUIA_Group_HorizCenter \
+    (MUIB_MUI | 0x0042cc64)  /* MUI: V20 isg LONG */
+#define MUIA_Group_VertCenter \
+    (MUIB_MUI | 0x0042c008)  /* MUI: V20 isg LONG */
+#define MUIV_Group_HorizCenter_Left   0
+#define MUIV_Group_HorizCenter_Center 1
+#define MUIV_Group_HorizCenter_Right  2
+#define MUIV_Group_VertCenter_Top     0
+#define MUIV_Group_VertCenter_Center  1
+#define MUIV_Group_VertCenter_Bottom  2
 #define MUIA_Group_Forward \
     (MUIB_MUI | 0x00421422)        /* MUI: V11 .s. BOOL          */
 #define MUIA_Group_Horiz \

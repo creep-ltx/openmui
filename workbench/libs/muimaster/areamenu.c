@@ -37,6 +37,44 @@ static void areamenu_events(Object *obj, struct MUI_AreaLive *live,
     DoMethod(_win(obj), MUIM_Window_AddEventHandler, (IPTR)&live->ehn);
 }
 
+/* The strip of MUIA_ContextMenu TRUE (MUI 5): MUIA_ContextMenuHook's, or a
+ * new one that the object, and those it is in, put their menus into
+ * (MUIM_ContextMenuAdd; it can move the menu too). NULL: no menu. */
+static Object *areamenu_strip(Object *obj, struct MUI_AreaLiveX *x,
+    LONG *mx, LONG *my)
+{
+    struct Hook *hook = muiAreaData(obj)->mad_Rare->ContextMenuHook;
+    struct List *menus = NULL;
+
+    if (hook)
+    {
+        struct MUIP_ContextMenuBuild build =
+            { MUIM_ContextMenuBuild, *mx, *my };
+
+        return (Object *)CallHookPkt(hook, obj, &build);
+    }
+    if ((x->ContextStrip = MUI_NewObject(MUIC_Menustrip, TAG_DONE)))
+    {
+        DoMethod(obj, MUIM_ContextMenuAdd, (IPTR)x->ContextStrip, *mx, *my,
+            (IPTR)mx, (IPTR)my);
+        get(x->ContextStrip, MUIA_Family_List, &menus);
+        if (menus && !IsListEmpty(menus))
+            return x->ContextStrip;
+    }
+    return NULL;
+}
+
+/* The menu is closed: its own strip goes */
+static void areamenu_free(struct MUI_AreaLiveX *x)
+{
+    if (x->ContextZMenu)
+        zune_close_menu(x->ContextZMenu);
+    x->ContextZMenu = NULL;
+    if (x->ContextStrip)
+        MUI_DisposeObject(x->ContextStrip);
+    x->ContextStrip = NULL;
+}
+
 /* imsg: MENUDOWN over an object with a context menu, MENUUP or a move
  * with the right button held while its menu is open. Returns
  * MUI_EventHandlerRC_Eat. The open menu is kept in the live block's
@@ -52,10 +90,14 @@ IPTR zune_area_menu(Object *obj, struct IntuiMessage *imsg)
         zune_mouse_update(x->ContextZMenu, 0);
     else if (imsg->Code == MENUDOWN)
     {
-        Object *menuobj = (Object *)DoMethod(obj, MUIM_ContextMenuBuild,
-            imsg->MouseX, imsg->MouseY);
+        LONG mx = imsg->MouseX, my = imsg->MouseY;
+        Object *menuobj;
 
-        if (menuobj)
+        areamenu_free(x);
+        menuobj = (Object *)DoMethod(obj, MUIM_ContextMenuBuild, mx, my);
+        if (menuobj == (Object *)TRUE)
+            menuobj = areamenu_strip(obj, x, &mx, &my);
+        if (menuobj && menuobj != (Object *)MUIV_ContextMenuBuild_Default)
         {
             struct NewMenu *newmenu = NULL;
 
@@ -65,9 +107,13 @@ IPTR zune_area_menu(Object *obj, struct IntuiMessage *imsg)
             get(menuobj, MUIA_Menuitem_NewMenu, &newmenu);
             if (newmenu)
             {
-                if (x->ContextZMenu)
-                    zune_close_menu(x->ContextZMenu);
-                x->ContextZMenu = zune_open_menu(_window(obj), newmenu);
+                struct Window *w = _window(obj);
+
+                x->ContextZMenu =
+                    mx == imsg->MouseX && my == imsg->MouseY
+                    ? zune_open_menu(w, newmenu)
+                    : zune_open_menu_at(w, newmenu, w->LeftEdge + mx,
+                        ZMENU_HELD | (UWORD)(w->TopEdge + my));
             }
             /* mouse moves only for a menu that opened: its MENUUP takes
              * them away again (area.c passes MENUUP on only while a menu
@@ -77,6 +123,8 @@ IPTR zune_area_menu(Object *obj, struct IntuiMessage *imsg)
                 areamenu_events(obj, live, live->ehn.ehn_Events
                     | IDCMP_MOUSEMOVE);
         }
+        if (!x->ContextZMenu)
+            areamenu_free(x);
     }
     else
     {
@@ -93,8 +141,7 @@ IPTR zune_area_menu(Object *obj, struct IntuiMessage *imsg)
             set(itemobj, MUIA_Menuitem_Trigger, item);
             DoMethod(obj, MUIM_ContextMenuChoice, (IPTR)itemobj);
         }
-        zune_close_menu(x->ContextZMenu);
-        x->ContextZMenu = NULL;
+        areamenu_free(x);
     }
     return MUI_EventHandlerRC_Eat;
 }

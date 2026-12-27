@@ -85,6 +85,12 @@ struct MUIP_List_EndEdit
 #define MUIM_List_Remove          (MUIB_MUI | 0x0042647e)     /* MUI: V4  */
 #define MUIM_List_Select          (MUIB_MUI | 0x004252d8)     /* MUI: V4  */
 #define MUIM_List_Sort            (MUIB_MUI | 0x00422275)     /* MUI: V4  */
+#define MUIM_List_QueryColumnWidth (MUIB_MUI | 0x0042e09e)    /* MUI: V11 */
+struct MUIP_List_QueryColumnWidth
+{
+    STACKED ULONG MethodID;
+    STACKED LONG colnr;
+};
 #define MUIM_List_TestPos         (MUIB_MUI | 0x00425f48)     /* MUI: V11 */
 
 struct MUIP_List_Clear
@@ -425,6 +431,8 @@ enum
 #define MUIA_List_Input          MUIA_Listview_Input
 #define MUIA_List_MultiSelect    MUIA_Listview_MultiSelect
 #define MUIA_List_ScrollerPos    MUIA_Listview_ScrollerPos
+#define MUIA_List_AgainClick \
+    (MUIB_MUI | 0x004214c2)       /* MUI: V20 i.g BOOL */
 #define MUIA_List_SelectChange   MUIA_Listview_SelectChange
 #define MUIV_List_DragType_None         0
 #define MUIV_List_DragType_Immediate    1

@@ -15,6 +15,8 @@ struct NewMenu *zune_build_submenu(Object *parent);
 struct ZMenu *zune_open_menu(struct Window *wnd, struct NewMenu *newmenu);
 struct ZMenu *zune_open_menu_at(struct Window *wnd, struct NewMenu *newmenu,
     LONG x, LONG y);
+/* in y: at x, y like a menu at the pointer (a button is held), not modal */
+#define ZMENU_HELD 0x10000
 void zune_mouse_update(struct ZMenu *menu, int left_down);
 /* returns the user data of the selected entry */
 int zune_poll_menu(struct ZMenu *menu, struct MenuItem **selected);
