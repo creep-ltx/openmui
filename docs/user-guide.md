@@ -12,7 +12,7 @@ MUI 5. Its look and memory use follow MUI 3.8.
 > ported to AmigaOS 3 by Stefan Reinauer (Zune68), and contains parts of the
 > amigazen project's Mushin.
 
-**Version 1.3b8.** Problem reports: see
+**Version 1.3b9.** Problem reports: see
 [Reporting a problem](#reporting-a-problem).
 
 ## Memory and speed

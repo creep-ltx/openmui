@@ -88,6 +88,27 @@ void ZuneWatchWindow(Object *window, struct ZuneWindowGuard *guard);
 void zune_window_ctxmenus(Object *window __asm("a0"));
 void zune_window_unwrap(Object *win);
 const LONG *zune_group_virt_offset(Object *group);
+
+/* Virtgroup's instance data. pos, oldpos and the two clipdraws are what
+ * a subclass that draws by itself reads while a scroll is drawn; which
+ * clipdraw it reads depends on the library's version (above 19 the BOOL,
+ * else the first bit of a bit field). scroll_parent is ours to read. */
+struct VirtgroupScroll
+{
+    APTR clip;                  /* not used */
+    Object *scroll_parent;
+    LONG pos[2];
+    LONG size[2];               /* not kept */
+    LONG oldpos[2];
+    UBYTE free[2];
+    UWORD pad;
+    LONG mx;                    /* not used */
+    UWORD my;                   /* not used */
+    UWORD clipdraw38;           /* 0x2a: 0x8000 during a scroll's draw */
+    UWORD clipdraw;             /* 0x2c: TRUE during a scroll's draw */
+    UWORD input;
+};
+void zune_group_virt_tell(Object *group, struct VirtgroupScroll *told);
 void zune_window_framedyn(Object *window);
 void zune_window_handler_events(Object *window,
     struct MUI_EventHandlerNode *ehn, ULONG events);

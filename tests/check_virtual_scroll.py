@@ -19,6 +19,7 @@ GROUP_VIRTUAL = G.GROUP_VIRTUAL
 # A virtual group's state is in its extra block (pointer G.EXTRA in Group's
 # data), at G.VIRT; the update state a flag; offsets in group_layout.py.
 CHILDLIST = G.CHILDLIST
+TOLD = G.EXTRA_SIZE - 4         # Virtgroup's instance data (struct VirtgroupScroll)
 OFFX, OFFY, OLDX, OLDY, EXTW, EXTH = G.OFFX, G.OFFY, G.OLDX, G.OLDY, G.EXTW, G.EXTH
 
 
@@ -40,6 +41,7 @@ class ScrollHarness(BackfillHarness):
         self.mem.w32(0x70200 + 24, 0)  # An Area, not a Group.
         self.families = {}
         self.hidden_boxes = []
+        self.told = []
         self.children = [0x7500c, 0x7540c, 0x7580c, 0x75c0c]
         for i, child in enumerate(self.children):
             self.mem.w32(child - 4, 0x70100 if i == 1 else 0x70200)
@@ -88,6 +90,10 @@ class ScrollHarness(BackfillHarness):
         obj = self.mem.r32(self.cpu.r_sp() + 4)
         flags = self.mem.r32(self.cpu.r_sp() + 8)
         self.events.append(('draw', obj, flags))
+        told = self.mem.r32(self.extra + TOLD)
+        if told:
+            self.told.append(struct.unpack('>4x4x2l8x2l4x4x2x2H2x',
+                bytes(self.mem.r_block(told, 0x30))))
 
     def unexpected_method(self):
         raise AssertionError('scroll setter invoked a method/layout hook')
@@ -119,6 +125,18 @@ def check(path):
     h.events.clear()
     h.scroll(50, 70)
     assert not h.events  # No geometry or drawing work for unchanged offsets.
+
+    # A Virtgroup's instance data tells a subclass that draws by itself (as
+    # Voyager's page does) what to move, only while the scroll is drawn.
+    told = 0x76a00
+    h.mem.w_block(told, bytes(0x30))
+    h.mem.w32(h.extra + TOLD, told)
+    h.scroll(60, 65)
+    assert h.told == [(60, 65, 50, 70, 0x8000, 1)], h.told
+    assert not h.mem.r32(told + 0x2a) and not h.mem.r16(told + 0x2e)
+    h.scroll(50, 70)
+    h.events.clear()
+    h.mem.w32(h.extra + TOLD, 0)
 
     h.mem.w32(OBJECT + 64, 0)
     h.mem.w32(DATA + G.FLAGS, h.mem.r32(DATA + G.FLAGS) & ~G.GROUP_UPDATE_SCROLL)

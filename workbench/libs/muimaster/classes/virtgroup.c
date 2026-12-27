@@ -4,6 +4,7 @@
 
 #define MUIMASTER_YES_INLINE_STDARG
 
+#include <stddef.h>
 #include <exec/memory.h>
 #include <intuition/icclass.h>
 #include <intuition/gadgetclass.h>
@@ -194,10 +195,12 @@ extern struct Library *MUIMasterBase;
 #define MUIA_Virtgroup_ScrollParent 0x80420e88UL
 #define MUIM_Scrollgroup_Inform    0x804218a6UL
 
-struct Virtgroup_DATA
-{
-    Object *scroll_parent;
-};
+/* Classes that draw a virtual group by themselves, without Group's
+ * MUIM_Draw, move the pixels of a scroll themselves too, when Virtgroup's
+ * instance data says that this draw is a scroll (struct VirtgroupScroll):
+ * Voyager 3.5's page. The layout is the one in Voyager's published source
+ * (github.com/amigazen/Voyager, Source/htmlview.c). */
+#define Virtgroup_DATA VirtgroupScroll
 
 static IPTR Virtgroup_Set(struct IClass *cl, Object *obj, struct opSet *msg)
 {
@@ -218,6 +221,11 @@ static IPTR Virtgroup_Set(struct IClass *cl, Object *obj, struct opSet *msg)
 
     return DoSuperMethodA(cl, obj, (Msg)msg);
 }
+
+_Static_assert(offsetof(struct Virtgroup_DATA, oldpos) == 0x18
+    && offsetof(struct Virtgroup_DATA, clipdraw38) == 0x2a
+    && offsetof(struct Virtgroup_DATA, clipdraw) == 0x2c,
+    "the layout programs read");
 
 /* Keep the notification message off the ordinary forwarding path's stack. */
 #ifdef ZUNE68_GCC_NATIVE
@@ -259,9 +267,12 @@ Virtgroup_Layout(struct IClass *cl, Object *obj, Msg msg)
  */
 IPTR Virtgroup__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 {
-    return (IPTR)DoSuperNewTags
+    obj = (Object *)DoSuperNewTags
         (cl, obj, NULL,
         MUIA_Group_Virtual, TRUE, TAG_MORE, (IPTR) msg->ops_AttrList);
+    if (obj)
+        zune_group_virt_tell(obj, INST_DATA(cl, obj));
+    return (IPTR)obj;
 }
 
 #if ZUNE_BUILTIN_VIRTGROUP

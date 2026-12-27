@@ -6,6 +6,16 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.3b9 (2026-12-27, not released yet)
+
+### Fixed
+
+- **Voyager's pages scroll as they should.** With the scrollbar's arrows the page stood still
+  and only a strip at its edge was drawn. Voyager draws its page itself, and moves the pixels
+  when MUI's Virtgroup says that it is scrolling; OpenMUI's did not say so. Voyager 3.5.3 now
+  draws the same pixels as with MUI 3.8. A Virtgroup takes 48 bytes more; other groups are as
+  they were.
+
 ## 1.3b8 (2026-12-27, public beta)
 
 Credit where it was missing. The programs work as in 1.3b7.

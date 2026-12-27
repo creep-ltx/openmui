@@ -88,6 +88,7 @@ struct GroupVirtual
     LONG told_mwidth, told_mheight;     /* Size last notified */
     LONG saved_minwidth, saved_minheight;
     APTR paint_clip;            /* previous clipping during virtual painting */
+    struct VirtgroupScroll *told;       /* Virtgroup's instance data, or NULL */
 };
 
 /* What few groups need, in a block of their own (NULL for the others,
@@ -231,6 +232,15 @@ const LONG *zune_group_virt_offset(Object *group)
     struct MUI_GroupData *data = &((struct __dummyGroupData__ *)group)->mgd;
 
     return &GV(data)->virt_offx;    /* and virt_offy after it */
+}
+
+/* Where a scroll is told to the subclasses (virtgroup.c) */
+void zune_group_virt_tell(Object *group, struct VirtgroupScroll *told)
+{
+    struct MUI_GroupData *data = &((struct __dummyGroupData__ *)group)->mgd;
+
+    if (data->flags & GROUP_VIRTUAL)
+        VX(data)->told = told;
 }
 
 static inline __attribute__((always_inline)) Object *group_title(struct MUI_GroupData *data)
@@ -1733,7 +1743,18 @@ static __attribute__((noinline)) void group_virt_scroll(struct IClass *cl,
         Group__MUIM_Hide(cl, obj, NULL);
         Group__MUIM_Show(cl, obj, NULL);
         GROUP_SET_UPDATE(data, GROUP_UPDATE_SCROLL);
+        if (v->told)
+        {
+            v->told->pos[0] = v->virt_offx;
+            v->told->pos[1] = v->virt_offy;
+            v->told->oldpos[0] = v->old_virt_offx;
+            v->told->oldpos[1] = v->old_virt_offy;
+            v->told->clipdraw38 = 0x8000;
+            v->told->clipdraw = TRUE;
+        }
         MUI_Redraw(obj, MADF_DRAWOBJECT);
+        if (v->told)
+            v->told->clipdraw38 = v->told->clipdraw = 0;
     }
     group_virt_settle(data);
 }

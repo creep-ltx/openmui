@@ -90,9 +90,11 @@ Emu68, OS 3.2): 18 of MUI's demos and 14 programs, no crash.
   README).
 - Busy's MUI 5 look (grey with blue blocks) is not done.
 - Popscreen sets no `WindowHook` (MUI 3.8 does).
-- Voyager 3.5.3 can reset the machine after a quit by its close gadget. The
-  write is Voyager's own blit, still running when its own `FreeBitMap`
-  frees the bitmap. Decided as Voyager's bug.
+- Voyager 3.5.3 can reset the machine after a quit by its close gadget, once a
+  page has been loaded. The write is Voyager's own blit, still running when its
+  own `FreeBitMap` frees the page's bitmap. It is Voyager's bug: in the
+  emulator the same quit resets the machine with MUI 3.8 and Zune68 Beta 7 too,
+  and a `WaitBlit()` before the `FreeBitMap` cures it with all three.
 - AmigaGPT keeps MUI 3.8's geometry, because it asks for version 19.
 - RegisterGadget's popup menu (MUI 4/5) is not done.
 

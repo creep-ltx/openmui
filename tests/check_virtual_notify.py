@@ -69,7 +69,7 @@ class VirtualHarness(NotifyHarness):
 
 def check(path):
     h = VirtualHarness(path)
-    assert h.mem.r32(h.symbols['__MUI_Virtgroup_desc'] + 8) == 4
+    assert h.mem.r32(h.symbols['__MUI_Virtgroup_desc'] + 8) == 0x30
     h.dispatch(LAYOUT)
     assert not h.events, 'unregistered groups must not notify parents'
     h.set(REGISTER, PARENT)
