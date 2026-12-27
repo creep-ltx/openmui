@@ -12,7 +12,7 @@ use follow MUI 3.8.
 > 4 and 5 were studied black-box only: their behaviour was measured and their
 > public documentation read; their code was never read, disassembled or copied.
 
-**Version 1.3b2.** All figures in this document come from
+**Version 1.3b3.** All figures in this document come from
 cycle-exact emulation (FS-UAE) of an A1200 and an A600, not from a real Amiga.
 1.2 has also been run on a real A1200 (PiStorm32 with Emu68, OS 3.2), with 18 of
 MUI's demos and 14 programs.

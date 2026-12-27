@@ -13,7 +13,11 @@
  * behaviour (studied running, not disassembled); the drawings are our own
  * (titleglyphs.h).
  *
- * Each box is 23 pixels wide and as tall as the title bar, on every
+ * A theme program's pictures come first: ReFrame, VisualPrefs and
+ * titlebar.image offer them as the public image class "tbiclass", and such
+ * a gadget is as large as its picture and overlaps its neighbour by one
+ * pixel, like Intuition's own. Without that class (or that picture) the
+ * box is ours: 23 pixels wide and as tall as the title bar, on every
  * screen. One private gadget class for all windows, made when the first
  * window gets one (the library keeps it and frees it at expunge); a window
  * holds only its gadget objects. */
@@ -42,6 +46,9 @@ static const UBYTE TitleButtons[4] = {
     MUIV_Window_Button_Snapshot, MUIV_Window_Button_Iconify
 };
 #define TITLE_BOX      ZUNE_TITLE_BOX
+/* tbiclass's SYSIA_Which of the four, in title bar order: popup menu, MUI,
+ * snapshot, iconify */
+#define TBI_FIRST      101
 #define TITLE_LEFTMOST 4   /* in the gadget's UserData: draw the divider */
 
 /* The window menu's items in order (ZUNE_TA_*) */
@@ -63,6 +70,14 @@ static void TitleGadgetRender(struct Gadget *g, struct GadgetInfo *gi,
 
     if (g->Flags & GFLG_RELRIGHT)
         x += gi->gi_Domain.Width - 1;
+    if (g->GadgetRender)
+    {
+        DrawImageState(rp, (struct Image *)g->GadgetRender, x, y,
+            active ? (pressed ? IDS_SELECTED : IDS_NORMAL) :
+            (pressed ? IDS_INACTIVESELECTED : IDS_INACTIVENORMAL),
+            gi->gi_DrInfo);
+        return;
+    }
     /* An inactive window: SHINE and FILL become BACKGROUND, the SHADOW
      * lines stay; a pressed gadget stays FILL inside. */
     pens[TG_SHADOW] = dp[SHADOWPEN];
@@ -160,6 +175,10 @@ static BOOPSI_DISPATCHER(IPTR, TitleGadget_Dispatcher, cl, obj, msg)
         g->Flags &= ~GFLG_SELECTED;
         TitleGadgetRefresh(g, ((struct gpGoInactive *)msg)->gpgi_GInfo);
         return 0;
+    case OM_DISPOSE:
+        if (g->GadgetRender)
+            DisposeObject((Object *)g->GadgetRender);
+        break;
     }
     return DoSuperMethodA(cl, obj, msg);
 }
@@ -173,6 +192,7 @@ void zune_wintitle_create(struct Window *win, ULONG buttons, LONG right,
     struct Gadget **gadgets, Class **clp)
 {
     struct Gadget *g, *leftmost = NULL;
+    struct DrawInfo *dri;
     LONG height = win->BorderTop;
     int i;
 
@@ -194,24 +214,47 @@ void zune_wintitle_create(struct Window *win, ULONG buttons, LONG right,
             return;
     }
 
+    /* the screen's, which the window's render info holds too */
+    dri = GetScreenDrawInfo(win->WScreen);
+
     /* Right to left; switched off ones leave no gap. MUI 3.8 does not
      * widen a narrow window for them. */
     for (i = 4; i--; )
     {
+        struct Image *im = NULL;
+        LONG w = TITLE_BOX, h = height, step = TITLE_BOX;
+
         if (!(buttons & TitleButtons[i]))
             continue;
+        if (dri)
+            im = (struct Image *)NewObject(NULL, "tbiclass",
+                SYSIA_Which, TBI_FIRST + i, SYSIA_DrawInfo, (IPTR)dri,
+                TAG_DONE);
+        if (im)
+        {
+            w = im->Width;
+            h = im->Height;
+            step = w - 1;
+        }
         g = (struct Gadget *)NewObject(*clp, NULL,
-            GA_RelRight, -(right + TITLE_BOX), GA_Top, 0,
-            GA_Width, TITLE_BOX, GA_Height, height, GA_TopBorder, TRUE,
+            GA_RelRight, -(right + step), GA_Top, 0,
+            GA_Width, w, GA_Height, h, GA_TopBorder, TRUE,
             GA_RelVerify, TRUE, GA_UserData, i, TAG_DONE);
         if (!g)
+        {
+            if (im)
+                DisposeObject((Object *)im);
             continue;
-        right += TITLE_BOX;
+        }
+        g->GadgetRender = im;
+        right += step;
         gadgets[i] = g;
         leftmost = g;
         /* Before the system drag gadget, so this region stays clickable */
         AddGadget(win, g, 0);
     }
+    if (dri)
+        FreeScreenDrawInfo(win->WScreen, dri);
     if (leftmost)
     {
         leftmost->UserData = (APTR)((ULONG)leftmost->UserData | TITLE_LEFTMOST);
@@ -268,7 +311,7 @@ int zune_wintitle_menu(struct Window *pw, struct DrawInfo *dri,
     bw = dri->dri_Resolution.Y > dri->dri_Resolution.X ? 2 : 1;
     w = tw + 28 + 2 * bw;
     h = 4 + n * fh;
-    left = pw->LeftEdge + pw->Width - 1 + popup->LeftEdge + TITLE_BOX / 2
+    left = pw->LeftEdge + pw->Width - 1 + popup->LeftEdge + popup->Width / 2
         - w / 2;
     if (left + w > scr->Width)
         left = scr->Width - w;

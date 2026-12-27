@@ -6,7 +6,16 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.3b2 (2026-12-27, not released yet)
+## 1.3b3 (2026-12-27, not released yet)
+
+### New
+
+- **The extra title bar buttons (menu, settings, snapshot, iconify) take a theme
+  program's pictures.** With ReFrame, VisualPrefs or titlebar.image active (the public
+  image class "tbiclass") they match the window's own zoom and depth buttons, in size
+  too. Without one they are drawn as before, to the pixel.
+
+## 1.3b2 (2026-12-27, not released)
 
 ### New
 
