@@ -304,12 +304,13 @@ Provide the base visual-object implementation for layout limits, frame/backgroun
 | `MUIA_CustomBackfill` |  | isg* |  | When TRUE, background fills of this object call MUIM_CustomBackfill instead of drawing the background. |
 | `MUIA_CycleChain` | V11 | isg | LONG | Enable membership in the Window focus cycle chain, initially FALSE. |
 | `MUIA_Disabled` | V4 | isg | BOOL | Set or clear the independent high-bit disabled flag. |
-| `MUIA_DoubleBuffer` | V20 | isg | BOOL | Declared in area.h but not implemented by Area. |
+| `MUIA_DoubleBuffer` | V20 | isg | BOOL | MUIM_Draw draws into a buffer of the object's size, which is then copied to the window; for a program's own Area subclasses, not for groups. No buffer (little memory, or the whole window has one): drawn on the window. |
 | `MUIA_DoubleClick` | V20 | ..g | BOOL | Set to TRUE when the object, or one inside it, is clicked twice, whether it takes input or not. For notifications; a get answers FALSE. |
 | `MUIA_Draggable` | V11 | isg | BOOL | Enable the default motion handler to start dragging; default FALSE. |
 | `MUIA_Dropable` | V11 | isg | BOOL | Allow this object to be considered by the private drop-target query; default TRUE. |
 | `MUIA_ExportID` |  |  |  | Declared in area.h but not implemented by Area. |
 | `MUIA_FillArea` | V4 | is. | BOOL | Choose whether Area drawing fills the content region as well as the frame surroundings. |
+| `MUIA_Floating` | V20 | isg | BOOL | The object takes no room in its group and is laid out and drawn after the others, above them. It gets its default size, at most the group's, at the group's top left; its own MUIM_Layout or the program moves it. |
 | `MUIA_FixHeight` | V4 | i.. | LONG | Request a fixed content height. |
 | `MUIA_FixHeightTxt` | V4 | i.. | STRPTR | Borrow a NUL-terminated text string whose measured height plus frame/spacing is used as a fixed dimension, clamped to existing limits. |
 | `MUIA_FixWidth` | V4 | i.. | LONG | Request a fixed content width. |
@@ -372,6 +373,7 @@ Provide the base visual-object implementation for layout limits, frame/backgroun
 | `MUIM_DoDrag` | V18 | LONG touchx; LONG touchy; ULONG flags | yes | Request Window's internal drag operation for this object. |
 | `MUIM_DragBegin` | V11 | Object *obj | yes | Draw the drop-target outline using the object's current bounds. |
 | `MUIM_DragDrop` | V11 | Object *obj; LONG x; LONG y | yes | Perform no drop action in the Area dispatcher default. |
+| `MUIM_DragEvent` | V20 | struct Window *objwindow; Object *obj; struct MUI_DragImage *di; struct IntuiMessage *imsg; LONG muikey; ULONG mouseptrtype; ULONG flags | no | Sent to the dragged object while it is dragged, for a program that gets MUI 4 or 5. |
 | `MUIM_DragFinish` | V11 | Object *obj | yes | Erase the drop-target outline using the object's current bounds. |
 | `MUIM_DragQuery` | V11 | Object *obj | yes | Refuse a potential drag source in the Area dispatcher default. |
 | `MUIM_DragQueryExtended` |  |  | yes |  |

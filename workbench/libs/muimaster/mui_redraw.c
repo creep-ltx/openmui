@@ -24,6 +24,7 @@
 #endif
 #include "mui.h"
 #include "support.h"
+#include "modules.h"
 
 #include "debug.h"
 
@@ -371,7 +372,12 @@ static __attribute__((noinline)) BOOL redraw_outside_clip(Object *obj)
     dmsg.flags = 0;
     ZuneTrace(("zune: MUI_Redraw DoMethodA obj=%lx flags=%lx\n",
         (ULONG)obj, flags));
-    DoMethodA(obj, (Msg)&dmsg);
+    /* MUIA_DoubleBuffer (MUI 5), unless the whole window has a buffer */
+    if ((muiAreaData(obj)->mad_Flags2 & MADF2_DOUBLEBUFFER)
+        && muiRenderInfo(obj)->mri_Window && !muiRenderInfo(obj)->mri_BufferBM)
+        zune_draw_buffered(obj, (Msg)&dmsg);
+    else
+        DoMethodA(obj, (Msg)&dmsg);
     ZuneTrace(("zune: MUI_Redraw DoMethodA done\n"));
 
 #if defined(__AROS__) || defined(__amigaos4__) || defined(__MAXON__)

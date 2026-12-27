@@ -2327,9 +2327,11 @@ static IPTR Application__MUIM_AddInputHandler(struct IClass *cl,
             time_ext->treq.tr_time.tv_micro =
                 (msg->ihnode->ihn_Millis % 1000) * 1000;
             time_ext->ihn = msg->ihnode;
+            Forbid();
             AddTail((struct List *)&data->app_Timers,
                 (struct Node *)&time_ext->link);
             SendIO((struct IORequest *)time_ext);
+            Permit();
         }
         else
         {
@@ -2388,10 +2390,14 @@ static __attribute__((noinline)) void app_timer_remove(
     /* NULL: AddInputHandler had no memory, or already removed */
     if (!time_ext)
         return;
+    /* (Forbid: a Slave's process may do this. The aborted request is back
+     * at once, WaitIO only takes it off its list.) */
+    Forbid();
     if (!CheckIO((struct IORequest *)time_ext))
         AbortIO((struct IORequest *)time_ext);
     WaitIO((struct IORequest *)time_ext);
     Remove((struct Node *)&time_ext->link);
+    Permit();
     if (data->app_SpareTimer)
         FreeVec(time_ext);
     else
@@ -2561,6 +2567,9 @@ static void app_timers(struct MUI_ApplicationData *data)
     NewList(&list);
     while ((time_ext = (struct timerequest_ext *)GetMsg(data->app_TimerPort)))
         AddTail(&list, (struct Node *)time_ext);
+    /* (another process may take a handler's request off the list, as a
+     * Slave's does: app_timer_remove) */
+    Forbid();
     while ((time_ext = (struct timerequest_ext *)RemHead(&list)))
     {
         struct MUI_InputHandlerNode *ihn = time_ext->ihn;
@@ -2568,9 +2577,12 @@ static void app_timers(struct MUI_ApplicationData *data)
         time_ext->treq.tr_time.tv_secs = ihn->ihn_Millis / 1000;
         time_ext->treq.tr_time.tv_micro = (ihn->ihn_Millis % 1000) * 1000;
         SendIO((struct IORequest *)&time_ext->treq);
+        Permit();
         /* Timers carry no signal bits, then the originating node. */
         DoMethod(ihn->ihn_Object, ihn->ihn_Method, 0, ihn);
+        Forbid();
     }
+    Permit();
 }
 
 /* The input handlers of the signals that came. A handler may remove and

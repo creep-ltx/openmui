@@ -58,10 +58,11 @@ extern struct Library *MUIMasterBase;
 /* The Textinput attributes the module takes at OM_NEW/OM_SET, a bit each
  * from TI_FIRST (Multiline, AutoExpand, LeftOffset, WordWrap, IsNumeric, MinVal, MaxVal, Changed,
  * CursorPos, Editable, MarkStart, MarkEnd, NoInput, SetMin, SetMax, SetVMax,
- * Styles, SetVMin, TopLine, Font, ResetMarkOnCursor); the others have no function
- * and do not load it (Popplaceholder.mcc gives every String
+ * Styles, SetVMin, TopLine, Font, ResetMarkOnCursor; MaxLines, Blinkrate,
+ * Cursorstyle, Quiet, PreParse, HandleURLHook, Tabs, TabLen, Bookmark1-3,
+ * CursorSize, NoCopy); the others have no function and do not load it (Popplaceholder.mcc gives every String
  * MUIA_Textinput_DefaultPopup) */
-static const ULONG ti_in_module[2] = { 0x493C0029, 0x021809F6 };
+static const ULONG ti_in_module[2] = { 0x493C132D, 0x029FFBF6 };
 #define TI_IN_MODULE(tag) (ti_in_module[((tag) - TI_FIRST) >> 5] \
     & (1UL << (((tag) - TI_FIRST) & 31)))
 
@@ -786,6 +787,7 @@ static __attribute__((noinline)) void string_free(
         string_undo_clear(x);
         if (x->edit_menu) MUI_DisposeObject(x->edit_menu);
         FreeVec(x->SecBuffer);
+        FreeVec(x->kept);
         FreeVec(x->gadget);
         FreeVec(x);
     }

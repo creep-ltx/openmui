@@ -41,10 +41,13 @@ they differ:
 
 | Name | Status |
 |---|---|
-| `MUIC_Scrmodelist` | declared in `classes/list.h`; no class of that name is built |
+| `MUIC_Scrmodelist` | declared in `classes/list.h`; no class of that name is built (MUI 5 21.227 has none either) |
+| Imagespace, Screenspace, Pubscreen, Winborder, Colorring, Imagebrowser, Aboutpage, Backgroundadjust, Screenmodepanel | not made: named in MUI 5's header without any attribute or method, parts of its own preferences |
+| `MUIM_Application_BuildSettingsPanel`, `MUIM_UpdateConfig` | not sent: a program's own pages in MUI 5's preferences window; OpenMUI's preferences are a program of their own. `MUIM_Application_DefaultConfigItem` works |
+| Textinput: `DoRevert`, `DoToggleWordwrap`, `DoubleClick`, `TranslateEvent`; `MaxLines`, `Blinkrate`, `Cursorstyle`, `CursorSize`, `Quiet`, `PreParse`, `HandleURLHook`, `IsOld`, `MinimumWidth`, `SuggestParse`, `ProhibitParse` | accepted without effect, as in MUI 5 21.227 (tests/lean/textin18.c); the values MUI 5 answers are answered. `DoPopup`: not handled |
 | `MUIA_Window_UseLeftBorderScroller` | the left border's scroller; together with `MUIA_Window_UseRightBorderScroller` only the right one is made (MUI 3.8 makes both) |
 | `MUIM_Application_Iconify` | declared, not handled by the Application dispatcher |
-| `MUIA_DoubleBuffer`, `MUIA_ExportID` | declared in `area.h`, not implemented by Area |
+| `MUIA_ExportID` | declared in `area.h`, not implemented by Area |
 | `MUIA_Prop_DoSmooth`, `MUIA_Prop_Slider` | declared, no consumer in Prop |
 | `MUIA_Popstring_Button` replacement | "button replacement is not implemented" (its autodoc) |
 | `MUIA_List_Prop_*`, `MUIA_List_HorizProp_*` | not handled |

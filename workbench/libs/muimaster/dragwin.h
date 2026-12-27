@@ -20,6 +20,16 @@ struct ZuneDrag
     struct MUI_DragImage *image;
 };
 
+/* What MUIM_DragEvent (MUI 5) answered: at the start of the drag's own
+ * block (struct DragNDrop), so that a window that drags nothing is not
+ * larger for it. Only while dnd is set. */
+struct ZuneDragState
+{
+    IPTR pointer;               /* the pointer type + 1; 0 */
+    ULONG flags;                /* MUIF_DRAGEVENT_* */
+};
+#define zune_drag_state(d) ((struct ZuneDragState *)(d)->dnd)
+
 struct Screen;
 struct IntuiMessage;
 IPTR zune_drag_begin(struct ZuneDrag *d, Object *obj, LONG touchx,

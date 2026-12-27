@@ -27,6 +27,18 @@
 
 extern struct Library *MUIMasterBase;
 
+/* The image as the drag's bitmap node, or NULL */
+static struct BitMapNode *drag_node(struct MUI_DragImage *di)
+{
+    return CreateBitMapNodeA(TAGLIST(
+        GUI_BitMap, (IPTR)di->bm,
+        GUI_LeftOffset, di->touchx,
+        GUI_TopOffset, di->touchy,
+        GUI_Width, di->width,
+        GUI_Height, di->height,
+        GUI_SourceAlpha, !!(di->flags & MUIF_DRAGIMAGE_SOURCEALPHA)));
+}
+
 /* Ask the live source obj for a drag image using touchx/touchy/flags,
  * create a drag context and bitmap node, attach/prepare it for screen
  * scr, then mark the source dragging and keep the borrowed source and
@@ -54,13 +66,7 @@ IPTR zune_drag_begin(struct ZuneDrag *d, Object *obj, LONG touchx,
         return 0;
     }
 
-    if (!(bmn = CreateBitMapNodeA(TAGLIST(
-        GUI_BitMap, (IPTR)di->bm,
-        GUI_LeftOffset, di->touchx,
-        GUI_TopOffset, di->touchy,
-        GUI_Width, di->width,
-        GUI_Height, di->height,
-        GUI_SourceAlpha, !!(di->flags & MUIF_DRAGIMAGE_SOURCEALPHA)))))
+    if (!(bmn = drag_node(di)))
     {
         DoMethod(obj, MUIM_DeleteDragImage, (IPTR) di);
         DeleteDragNDrop(dnd);
@@ -82,6 +88,56 @@ IPTR zune_drag_begin(struct ZuneDrag *d, Object *obj, LONG touchx,
     d->dnd = dnd;
     d->image = di;
     return 1;
+}
+
+/* MUIM_DragEvent to the dragged object (MUI 5) for a move, with the window
+ * under the pointer (or NULL) and the object that would take the drop: a
+ * subclass may change the drag image or the mouse pointer (the window sets
+ * the drag state's pointer) or say that it can drop on another program's window. */
+static void drag_tell(struct ZuneDrag *d, struct Window *under,
+    struct IntuiMessage *imsg)
+{
+    struct ZuneDragState *state;
+    struct MUIP_DragEvent m;
+
+    m.MethodID = MUIM_DragEvent;
+    m.objwindow = under;
+    m.obj = d->drop;
+    m.di = d->image;
+    m.imsg = imsg;
+    m.muikey = MUIKEY_NONE;
+    m.mouseptrtype = MUIV_PointerType_Normal;
+    m.flags = 0;
+    DoMethodA(d->object, (Msg)&m);
+    state = zune_drag_state(d);
+    state->flags = m.flags;
+    if (m.flags & MUIF_DRAGEVENT_MOUSECHANGED)
+        state->pointer = (IPTR)m.mouseptrtype + 1;
+    else if (state->pointer)
+        state->pointer = MUIV_PointerType_Normal + 1;
+    if ((m.flags & MUIF_DRAGEVENT_REDRAW) && m.di && m.di->bm)
+    {
+        struct DragNDrop *dnd = CreateDragNDropA(NULL);
+        struct BitMapNode *bmn = dnd ? drag_node(m.di) : NULL;
+
+        if (bmn)
+        {
+            AttachBitMapNode(dnd, bmn);
+            if (PrepareDragNDrop(dnd, _screen(d->object)))
+            {
+                UndrawDragNDrop(d->dnd);
+                *(struct ZuneDragState *)dnd = *state;
+                DeleteDragNDrop(d->dnd);
+                d->dnd = dnd;
+                if (m.di != d->image)
+                    DoMethod(d->object, MUIM_DeleteDragImage, (IPTR)d->image);
+                d->image = m.di;
+                return;
+            }
+        }
+        if (dnd)
+            DeleteDragNDrop(dnd);
+    }
 }
 
 /* Process a live dequeued IntuiMessage of window oWin while a drag is on.
@@ -213,6 +269,21 @@ BOOL zune_drag_event(Object *oWin, struct ZuneDrag *d,
                 }
             }
         }
+        if (ZUNE_APP_MUI45(oWin))
+        {
+            struct Window *w = NULL;
+
+            if (layer)
+            {
+                ULONG lock = LockIBase(0);
+
+                for (w = iWin->WScreen->FirstWindow; w && w->WLayer != layer;
+                    w = w->NextWindow)
+                    ;
+                UnlockIBase(lock);
+            }
+            drag_tell(d, w, imsg);
+        }
         {
             /* the settings' drag look (Navigation page): ghosted over a
              * box that takes the drop (the default), outside one, always
@@ -243,6 +314,14 @@ BOOL zune_drag_event(Object *oWin, struct ZuneDrag *d,
                     imsg->MouseY + iWin->TopEdge - d->dropwin->TopEdge);
                 DoMethod(d->drop, MUIM_DragFinish, (IPTR) d->object);
                 d->drop = NULL;
+            }
+            else if (code == SELECTUP
+                && (zune_drag_state(d)->flags & MUIF_DRAGEVENT_FOREIGNDROP))
+            {
+                /* on another program's window: the application's */
+                DoMethod(_app(oWin), MUIM_DragDrop, (IPTR) d->object,
+                    imsg->MouseX + iWin->LeftEdge,
+                    imsg->MouseY + iWin->TopEdge, imsg->Qualifier);
             }
             else if (code == SELECTUP)
             {

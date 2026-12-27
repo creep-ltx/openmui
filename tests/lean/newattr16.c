@@ -78,7 +78,8 @@ static void tell(Object *o, ULONG attr, const char *name)
 static ULONG crc(Object *o)
 {
     struct RastPort *rp = _rp(o); ULONG c = 0; LONG x, y;
-    for (y = _mtop(o); y <= _mbottom(o); y++) for (x = _mleft(o); x <= _mright(o); x++) c = c * 31 + ReadPixel(rp, x, y);
+    /* two rows, every fifth pixel: ReadPixel takes milliseconds on a true-colour screen */
+    for (y = _mtop(o); y <= _mbottom(o); y += (_mheight(o) + 1) / 2) for (x = _mleft(o); x <= _mright(o); x += 5) c = c * 31 + ReadPixel(rp, x, y);
     return c & 0xffffff;
 }
 /* a text of our own, drawn with MUIM_Text; below it the parent's background brighter and darker */

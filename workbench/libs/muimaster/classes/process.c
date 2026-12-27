@@ -167,7 +167,7 @@ IPTR Process__MUIM_Process_Kill(struct IClass *cl, Object *obj,
     D(bug("[MUIM_Process_Kill] maxdelay %d\n", msg->maxdelay));
 
     struct Process_DATA *data = INST_DATA(cl, obj);
-    ULONG seconds = 0;
+    ULONG ticks = 0;
     data->kill = 1;
     for (;;)
     {
@@ -177,10 +177,12 @@ IPTR Process__MUIM_Process_Kill(struct IClass *cl, Object *obj,
         BOOL self = task && (struct Task *)task == FindTask(NULL);
         Permit();
         if (!task) return TRUE;
-        if (self || (msg->maxdelay > 0 && seconds >= (ULONG)msg->maxdelay))
+        if (self || (msg->maxdelay > 0
+                && ticks >= (ULONG)msg->maxdelay * TICKS_PER_SECOND))
             return FALSE;
-        Delay(50);
-        seconds++;
+        /* (a short wait first: most processes end at once) */
+        Delay(ticks < 10 ? 1 : 10);
+        ticks += ticks < 10 ? 1 : 10;
     }
 
 }

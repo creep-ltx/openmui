@@ -10,7 +10,10 @@ Reads, for every built-in class in workbench/libs/muimaster/classes:
   - the autodoc blocks in the source (meaning, default, differences).
 Nothing is written from memory.  Run from the repository root:
 
-    python3 tools/gen_reference.py [--check]
+    python3 tools/gen_reference.py
+
+It overwrites the pages: meanings written by hand since are lost (compare with
+git before keeping them).
 """
 import re
 import sys
@@ -46,7 +49,7 @@ GROUPS = [
     ('classes-mui45.md', 'MUI 4 and MUI 5 classes',
      'Classes that only MUI 4 and MUI 5 have.  All are class files loaded on demand; a MUI 3 program pays nothing for them.',
      ['Title', 'Panel', 'Fontpanel', 'Fontdisplay', 'Filepanel', 'Selectorpanel', 'Keyadjust', 'Datamap',
-      'Objectmap', 'Textdata', 'Process']),
+      'Objectmap', 'Textdata', 'Process', 'Slave', 'Argstring']),
     ('classes-prefs.md', 'Settings and adjust classes',
      'The classes the preferences editor (and `MUIM_Application_OpenConfigWindow`) is built from.  '
      'Programs rarely use them directly.',

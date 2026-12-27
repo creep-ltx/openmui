@@ -188,6 +188,7 @@ __
 __MUI_Aboutmui_desc
 __MUI_Application_desc
 __MUI_Area_desc
+__MUI_Argstring_desc
 __MUI_Balance_desc
 __MUI_Bitmap_desc
 __MUI_Bodychunk_desc
@@ -252,6 +253,7 @@ __MUI_SelectorPanel_desc
 __MUI_Semaphore_desc
 __MUI_Settings_desc
 __MUI_Settingsgroup_desc
+__MUI_Slave_desc
 __MUI_Slider_desc
 __MUI_String_desc
 __MUI_Text_desc

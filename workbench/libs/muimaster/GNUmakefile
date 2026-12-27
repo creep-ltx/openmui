@@ -122,7 +122,7 @@ SOURCES = \
   classes/poppen.c classes/popasl.c classes/popframe.c classes/popimage.c \
   classes/poplist.c classes/popobject.c classes/popscreen.c \
   classes/popstring.c classes/prop.c classes/radio.c classes/rectangle.c \
-  classes/register.c classes/process.c classes/semaphore.c classes/scale.c \
+  classes/register.c classes/process.c classes/slave.c classes/argstring.c classes/semaphore.c classes/scale.c \
   classes/scrollbar.c classes/scrollbutton.c classes/scrollgroup.c \
   classes/settings.c classes/settingsgroup.c classes/slider.c \
   classes/string.c classes/text.c classes/textdata.c classes/title.c classes/virtgroup.c \
@@ -156,7 +156,7 @@ CLASSFILES ?= balance boopsi coloradjust colorfield dirlist floattext \
   numericbutton palette penadjust pendisplay popasl popframe popimage poppen \
   popscreen scale scrollgroup volumelist \
   fontpanel filepanel selectorpanel keyadjust title datamap textdata \
-  selectgroup process dtpic register bitmap bodychunk chunkyimage \
+  selectgroup process slave argstring dtpic register bitmap bodychunk chunkyimage \
   settingsgroup settings crawling radio aboutmui \
   zmenu zpicture zdragdrop zrequest zgradient zwintitle zframes \
   zlist zmui45 zprefs zapp zstring zpropknob zmui4draw zpng zdarkpens zcycle zbubble

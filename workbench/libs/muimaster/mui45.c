@@ -15,6 +15,7 @@
 #include <proto/utility.h>
 #include <proto/intuition.h>
 #include <proto/graphics.h>
+#include <proto/layers.h>
 #include <proto/muimaster.h>
 
 #include "mui.h"
@@ -23,6 +24,7 @@
 #include "modules.h"
 #include "frame.h"
 #include "imspec.h"
+#include <libraries/asl.h>
 #include "classes/string_private.h"
 #include "textengine.h"
 #include "classes/list_private.h"
@@ -127,6 +129,95 @@ static void area_parent_background(Object *obj,
             m->width, 1, RECTFMT_RGB);
     }
     FreeVec(row);
+}
+
+/* MUIA_DoubleBuffer (MUI 5): the object's MUIM_Draw goes into a bitmap of
+ * its size, which then goes on the window at once. The bitmap has a layer
+ * scrolled to the object's place, so that the object keeps its coordinates,
+ * nothing is drawn outside it and MUI's clip regions work there too
+ * (mui_addclipregion.c). It holds what the window shows before the draw: an
+ * object may draw only what changed. No memory: drawn on the window. */
+void zune_draw_buffered(Object *obj, Msg msg)
+{
+    struct MUI_RenderInfo *mri = muiRenderInfo(obj);
+    struct RastPort *window = mri->mri_RastPort, rp, plain;
+    LONG l = _left(obj), t = _top(obj), w = _width(obj), h = _height(obj);
+    struct BitMap *bm = NULL;
+    struct Layer_Info *li = NULL;
+    struct Layer *layer = NULL;
+
+    if (window == mri->mri_Window->RPort && w > 0 && h > 0
+        && w <= mri->mri_Window->Width && h <= mri->mri_Window->Height
+        && (bm = AllocBitMap(w, h, GetBitMapAttr(window->BitMap, BMA_DEPTH),
+            BMF_MINPLANES, window->BitMap))
+        && (li = NewLayerInfo()))
+        layer = CreateUpfrontLayer(li, bm, 0, 0, w - 1, h - 1, LAYERSIMPLE,
+            NULL);
+    if (layer)
+    {
+        InitRastPort(&plain);
+        plain.BitMap = bm;
+        ClipBlit(window, l, t, &plain, 0, 0, w, h, 0xc0);
+        ScrollLayer(0, layer, l, t);
+        rp = *window;
+        rp.BitMap = bm;
+        rp.Layer = layer;
+        if (mri->mri_rCount)
+            InstallClipRegion(layer,
+                mri->mri_Tail->rArray[mri->mri_rCount - 1]);
+        mri->mri_RastPort = mri->mri_Tail->BufferRP = &rp;
+        mri->mri_BufferBM = bm;
+    }
+    DoMethodA(obj, msg);
+    if (layer)
+    {
+        mri->mri_RastPort = window;
+        mri->mri_BufferBM = NULL;
+        mri->mri_Tail->BufferRP = NULL;
+        InstallClipRegion(layer, NULL);
+        BltBitMapRastPort(bm, 0, 0, window, l, t, w, h, 0xc0);
+        DeleteLayer(0, layer);
+    }
+    if (li)
+        DisposeLayerInfo(li);
+    /* the blits into it end before it goes (as zwintitle.c's) */
+    WaitBlit();
+    FreeBitMap(bm);
+}
+
+/* A group's floating children (modules.h): hidden from its layout as
+ * ShowMe FALSE hides them, then shown again and given their default size
+ * (at most the group's) at its top left; their own MUIM_Layout or the
+ * program places them. */
+void zune_group_floats(Object *group, struct MinList *children, LONG how)
+{
+    struct MinNode *n;
+
+    for (n = children->mlh_Head; n->mln_Succ; n = n->mln_Succ)
+    {
+        Object *child = BASEOBJECT(n);
+        struct MUI_AreaData *mad = muiAreaData(child);
+
+        if (!(mad->mad_Flags2 & MADF2_FLOATING))
+            continue;
+        if (!how)
+        {
+            if (mad->mad_Flags & MADF_SHOWME)
+            {
+                mad->mad_Flags &= ~MADF_SHOWME;
+                mad->mad_Flags2 |= MADF2_FLOATHIDDEN;
+            }
+        }
+        else if (mad->mad_Flags2 & MADF2_FLOATHIDDEN)
+        {
+            mad->mad_Flags2 &= ~MADF2_FLOATHIDDEN;
+            mad->mad_Flags |= MADF_SHOWME;
+            if (how == 2)
+                MUI_Layout(child, 0, 0, MIN(_defwidth(child),
+                    _mwidth(group)), MIN(_defheight(child),
+                    _mheight(group)), 0);
+        }
+    }
 }
 
 /* MUIM_List_QueryColumnWidth, of a List or a Listview: -1 for a column
@@ -560,6 +651,57 @@ static IPTR string_gadget(struct MUI_StringData *data, IPTR *store)
 
 static LONG Ml_LineOf(struct MUI_StringData *data, LONG pos);
 
+/* The attributes of ext->kept, by TIK_*. MUI 5 (21.227, tests/lean/
+ * textin18.c) keeps and answers them; of these only Bookmark1-3 (their
+ * methods), Tabs and TabLen (MUIM_Textinput_DoTab) and NoCopy do something
+ * there. Tabs, TabLen and MaxLines are for OM_NEW; the first two are not
+ * answered. */
+static const UBYTE ti_kept[TIK_COUNT] =
+{
+#define TIK(attr) (attr) - MUIA_Textinput_Multiline
+    TIK(MUIA_Textinput_Blinkrate), TIK(MUIA_Textinput_Cursorstyle),
+    TIK(MUIA_Textinput_CursorSize), TIK(MUIA_Textinput_Bookmark1),
+    TIK(MUIA_Textinput_Bookmark2), TIK(MUIA_Textinput_Bookmark3),
+    TIK(MUIA_Textinput_HandleURLHook), TIK(MUIA_Textinput_MaxLines),
+    TIK(MUIA_Textinput_NoCopy), TIK(MUIA_Textinput_Quiet),
+    TIK(MUIA_Textinput_Tabs), TIK(MUIA_Textinput_TabLen),
+    TIK(MUIA_Textinput_PreParse)
+#undef TIK
+};
+
+static IPTR ti_kept_get(struct MUI_StringData *data, unsigned int i)
+{
+    struct ZuneStringKept *k = data->ext ? data->ext->kept : NULL;
+
+    return k ? k->value[i] : i == TIK_CURSORSIZE ? 2 : 0;
+}
+
+static BOOL ti_kept_set(struct MUI_StringData *data, unsigned int i,
+    IPTR value)
+{
+    struct ZuneStringKept *old = data->ext->kept, *k = old;
+
+    if (!old || i == TIK_PREPARSE)
+    {
+        CONST_STRPTR pre = i == TIK_PREPARSE ? (CONST_STRPTR)value : NULL;
+
+        k = AllocVec(sizeof(*k) + (pre ? strlen(pre) : 0),
+            MEMF_ANY | MEMF_CLEAR);
+        if (!k)
+            return FALSE;
+        if (old)
+            CopyMem(old->value, k->value, sizeof(k->value));
+        else
+            k->value[TIK_CURSORSIZE] = 2;
+        if (pre)
+            value = (IPTR)strcpy(k->preparse, pre);
+        data->ext->kept = k;
+        FreeVec(old);
+    }
+    k->value[i] = value;
+    return TRUE;
+}
+
 /* String's MUI 4/5 attributes (classes/string.c gives every Textinput
  * attribute that is not a String one by another name, MUIA_String_Integer64
  * and MUIA_Gadget_Gadget; the extension is made): the Textinput values that
@@ -619,6 +761,21 @@ IPTR zune_string_mui45(Object *obj, struct MUI_StringData *data, ULONG attr,
             else
                 data->msd_Flags &= ~string_flags[i].flag;
             return TRUE;
+        }
+    for (i = 0; i < TIK_COUNT; i++)
+        if (ti_kept[i] == attr - MUIA_Textinput_Multiline)
+        {
+            BOOL tabs = i == TIK_TABS || i == TIK_TABLEN;
+
+            if (store)
+            {
+                if (tabs)
+                    return FALSE;
+                *store = ti_kept_get(data, i);
+                return TRUE;
+            }
+            return (init || !(tabs || i == TIK_MAXLINES))
+                && ti_kept_set(data, i, value);
         }
     switch (attr)
     {
@@ -759,11 +916,10 @@ IPTR zune_string_mui45(Object *obj, struct MUI_StringData *data, ULONG attr,
         break;
 
     default:
-        /* Other Textinput attributes have no function here */
-        if (!store)
-            return FALSE;
-        *store = 0;
-        break;
+        /* Other Textinput attributes have no function here, nor in MUI 5,
+         * which does not answer them (IsOld, DefaultPopup, MinimumWidth,
+         * SuggestParse, ProhibitParse, MinVersion, NoExtraSpacing) */
+        return FALSE;
     }
     return TRUE;
 }
@@ -1234,6 +1390,13 @@ IPTR zune_string_textinput(struct IClass *cl, Object *obj, Msg msg,
     /* the marks are in the extension (classes/string_private.h) */
     if (!ops->ext(data))
         return 0;
+    /* MUIA_Textinput_NoCopy: nothing to the clipboard */
+    if (ti_kept_get(data, TIK_NOCOPY)
+        && (msg->MethodID == MUIM_Textinput_DoCopy
+            || msg->MethodID == MUIM_Textinput_DoCut
+            || msg->MethodID == MUIM_Textinput_DoCopyCut
+            || msg->MethodID == MUIM_Textinput_DoCutLine))
+        return 0;
     for (i = 0; i < sizeof(ti_edits) / sizeof(ti_edits[0]); i++)
         if (ti_edits[i].method == msg->MethodID)
         {
@@ -1334,6 +1497,73 @@ IPTR zune_string_textinput(struct IClass *cl, Object *obj, Msg msg,
             msg->MethodID == MUIM_Textinput_DoIncrementDec ? 1 : -1);
         break;
 
+    /* Bookmarks: places in the text, not moved when it changes */
+    case MUIM_Textinput_DoSetBookmark1:
+    case MUIM_Textinput_DoSetBookmark2:
+    case MUIM_Textinput_DoSetBookmark3:
+        ti_kept_set(data, TIK_BOOKMARK1 + msg->MethodID
+            - MUIM_Textinput_DoSetBookmark1, data->BufferPos);
+        return 0;
+
+    case MUIM_Textinput_DoGotoBookmark1:
+    case MUIM_Textinput_DoGotoBookmark2:
+    case MUIM_Textinput_DoGotoBookmark3:
+        Ti_FreezeMark(data);
+        data->BufferPos = MIN(ti_kept_get(data, TIK_BOOKMARK1
+            + msg->MethodID - MUIM_Textinput_DoGotoBookmark1),
+            data->NumChars);
+        moved = TRUE;
+        retval = 0;
+        break;
+
+    /* A tab, or spaces to the next stop, where MUIA_Textinput_Tabs asks
+     * for it; nothing otherwise */
+    case MUIM_Textinput_DoTab:
+        {
+            static const char spaces[] = "                ";
+            ULONG tabs = ti_kept_get(data, TIK_TABS);
+            ULONG stop = ti_kept_get(data, TIK_TABLEN);
+
+            if (!writable || !tabs)
+                return 0;
+            if (stop - 1 >= sizeof(spaces) - 1)
+                stop = 8;
+            ops->undo_note(data, 0, 0);
+            ops->kill_marked(data);
+            start = data->BufferPos;
+            start = tabs == MUIV_Textinput_Tabs_Tabs
+                ? ops->buffer_insert(data, start, "\t", 1)
+                : ops->buffer_insert(data, start, spaces,
+                    stop - (start - Ml_LineStart(data, start)) % stop);
+            data->BufferPos += start;
+            edited = start > 0;
+            retval = 0;
+        }
+        break;
+
+    case MUIM_Textinput_DoInsertFile:
+        {
+            struct FileRequester *fr;
+            char name[256];
+
+            if (!writable || !_win(obj) || !(fr = MUI_AllocAslRequestTags(
+                    ASL_FileRequest, ASLFR_Window, (IPTR)_window(obj),
+                    ASLFR_SleepWindow, TRUE, TAG_DONE)))
+                return 0;
+            if (MUI_AslRequestTags(fr, TAG_DONE))
+            {
+                strlcpy(name, fr->fr_Drawer, sizeof(name));
+                if (AddPart(name, fr->fr_File, sizeof(name)))
+                    DoMethod(obj, MUIM_Textinput_InsertFromFile,
+                        (IPTR)name);
+            }
+            MUI_FreeAslRequest(fr);
+            return 0;
+        }
+
+    case MUIM_Textinput_HandleURL:
+        return TRUE;            /* as MUI 5: nothing opens it */
+
     case MUIM_Textinput_InsertText:
     case MUIM_Textinput_AppendText:
         {
@@ -1393,8 +1623,8 @@ IPTR zune_string_textinput(struct IClass *cl, Object *obj, Msg msg,
         return TRUE;
 
     default:
-        /* File requesters, popups and URLs are not available in a
-         * String */
+        /* DoRevert, DoToggleWordwrap, DoubleClick, TranslateEvent: MUI 5
+         * answers 0 and does nothing; DoPopup */
         return 0;
     }
 

@@ -25,6 +25,7 @@
 #include <proto/utility.h>
 
 #include "dragndrop.h"
+#include "dragwin.h"
 #include "muimaster_intern.h"
 #include "support.h"
 
@@ -112,6 +113,7 @@ static struct MinNode *List_Find(APTR list, ULONG num)
 
 struct DragNDrop
 {
+    struct ZuneDragState dnd_State;    /* first (dragwin.h) */
     struct MinList dnd_List;
     struct Screen *dnd_Screen;
     struct BitMap *dnd_TempBitMap;

@@ -468,6 +468,14 @@ struct MUI_AlphaData
 #include "classes/popasl.h"
 #endif
 
+#ifndef _MUI_CLASSES_SLAVE_H
+#include "classes/slave.h"
+#endif
+
+#ifndef _MUI_CLASSES_ARGSTRING_H
+#include "classes/argstring.h"
+#endif
+
 #ifndef _MUI_CLASSES_SETTINGSGROUP_H
 #include "classes/settingsgroup.h"
 #endif

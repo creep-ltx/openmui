@@ -1239,6 +1239,43 @@ void loop(void)
     }
 }
 
+/* THEME=name from the Shell, with SAVE or USE: the global settings with
+ * that theme under them, as the Theme cycle and Save or Use do, without a
+ * window ("" or STOCK: without a theme). A running program sees the new
+ * settings as after any Use. The return code. */
+static int theme_from_shell(CONST_STRPTR theme, BOOL save)
+{
+    static const char file[] = "ENV:OpenMUI/global.prefs";
+    static char names[32][THEME_NAME_SIZE];
+    Object *cfg;
+    BOOL stock = !*theme || !Stricmp(theme, "STOCK"), saved = TRUE;
+    int i, count = stock ? 0 : theme_list(names, 32);
+
+    /* the file's own spelling, as the Theme cycle's */
+    for (i = 0; i < count && Stricmp(names[i], theme); i++);
+    if (!stock && i == count)
+    {
+        Printf("OpenMUI: no theme \"%s\" in " THEMES_DIR "\n", (IPTR)theme);
+        return RETURN_ERROR;
+    }
+    openmui_import_old();
+    if (!(cfg = MUI_NewObject(MUIC_Configdata, MUIA_Configdata_ApplicationBase,
+            (IPTR)"global", TAG_DONE)))
+        return RETURN_FAIL;
+    theme_strip(cfg);
+    if (stock)
+        DoMethod(cfg, MUIM_Dataspace_Remove, MUICFG_Theme);
+    else
+        DoMethod(cfg, MUIM_Dataspace_Add, (IPTR)names[i],
+            strlen(names[i]) + 1, MUICFG_Theme);
+    theme_underlay(cfg);
+    DoMethod(cfg, MUIM_Configdata_Save, (IPTR)file);
+    if (save && !(saved = save_envarc(cfg, "global", file_size(file))))
+        Printf("OpenMUI: the settings could not be saved to ENVARC:\n");
+    MUI_DisposeObject(cfg);
+    return saved ? RETURN_OK : RETURN_ERROR;
+}
+
 /****************************************************************
  The main entry point
 *****************************************************************/
@@ -1249,8 +1286,8 @@ int main(void)
     int  retval = RETURN_OK;
     struct RDArgs *rda = NULL;
 //    APTR *proc=0;
-    IPTR args[] = { 0,0 };
-    enum { ARG_APPNAME = 0,ARG_APPADDR=1 };
+    IPTR args[] = { 0,0,0,0,0 };
+    enum { ARG_APPNAME, ARG_APPADDR, ARG_THEME, ARG_SAVE, ARG_USE };
 
     TS("start");
     if (!open_libs()) { close_libs(); return RETURN_FAIL; }
@@ -1258,7 +1295,8 @@ int main(void)
 
     if (Cli())
     {
-        rda = ReadArgs("/A,/N", args, NULL);
+        rda = ReadArgs("PROGRAM,ADDRESS/N,THEME/K,SAVE/S,USE/S",
+            (LONG *)args, NULL);
         appname=(STRPTR)args[ARG_APPNAME];
         appaddr=(APTR)args[ARG_APPADDR];
         if (appaddr)appaddr=*(appaddr);
@@ -1268,7 +1306,10 @@ int main(void)
         appname = 0;
     }
 
-    if (retval == RETURN_OK)
+    if (args[ARG_THEME])
+        retval = theme_from_shell((CONST_STRPTR)args[ARG_THEME],
+            args[ARG_SAVE] != 0);
+    else if (retval == RETURN_OK)
     {
         if (!appname)
             appname = "global";

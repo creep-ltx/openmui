@@ -2823,7 +2823,16 @@ static BOOL HandleDragging(Object *oWin, struct MUI_WindowData *data,
 {
     /* (no ChangeEvents at the end: the default mask has IDCMP_MOUSEMOVE,
      * so it changed nothing; the moves are switched by WFLG_REPORTMOUSE) */
-    return zune_drag_event(oWin, &data->wd_Drag, imsg);
+    BOOL end = zune_drag_event(oWin, &data->wd_Drag, imsg);
+    IPTR type = end || !data->wd_dnd ? 0
+        : zune_drag_state(&data->wd_Drag)->pointer;
+
+    /* the pointer MUIM_DragEvent asked for (MUI 5), until the next move
+     * after the drag */
+    if (type && type - 1 != data->wd_PointerType)
+        data->wd_PointerType = ZuneSetPointer(data->wd_RenderInfo.mri_Window,
+            type - 1, &data->wd_Pointer);
+    return end;
 }
 
 

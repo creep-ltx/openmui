@@ -136,7 +136,7 @@ static IPTR ScrollNew(struct IClass *cl, Object *obj, struct opSet *msg)
 {
     struct TagItem own[sizeof(group_tags) / sizeof(group_tags[0]) + 1];
     struct TagItem *copy, *tags, *tag;
-    Object *string, *vert, *horiz = NULL, *edit = NULL, *left, *right;
+    Object *string, *vert, *horiz, *edit = NULL, *left, *right, *vbar, *hbar;
     struct Data *data;
     BOOL border, multi, noinput, only;
     unsigned int i, n = 0;
@@ -164,9 +164,11 @@ static IPTR ScrollNew(struct IClass *cl, Object *obj, struct opSet *msg)
      * the text; the scrollers are beside its frame */
     string = MUI_NewObject(MUIC_Textinput, MUIA_Frame, MUIV_Frame_String,
         TAG_MORE, (IPTR)copy);
-    vert = Scroller(FALSE, border);
-    if (!only)
-        horiz = Scroller(TRUE, border);
+    /* the program's own scrollbars, placed where it likes, or ours */
+    vbar = (Object *)GetTagData(MUIA_Textinputscroll_VertBar, 0, copy);
+    hbar = (Object *)GetTagData(MUIA_Textinputscroll_HorizBar, 0, copy);
+    vert = vbar ? vbar : Scroller(FALSE, border);
+    horiz = hbar ? hbar : only ? NULL : Scroller(TRUE, border);
     /* the external editor's button in the corner */
     if (multi && !noinput && !only)
         edit = MUI_NewObject(MUIC_Image, MUIA_Image_Spec, MUII_TapeRecord,
@@ -177,9 +179,13 @@ static IPTR ScrollNew(struct IClass *cl, Object *obj, struct opSet *msg)
             TAG_DONE);
     left = MUI_NewObject(MUIC_Group, MUIA_Group_Spacing, 0,
         MUIA_Group_Child, (IPTR)string,
-        only ? TAG_IGNORE : MUIA_Group_Child, (IPTR)horiz, TAG_DONE);
+        only || hbar ? TAG_IGNORE : MUIA_Group_Child, (IPTR)horiz, TAG_DONE);
     right = MUI_NewObject(MUIC_Group, MUIA_Group_Spacing, 0,
-        MUIA_HorizWeight, 0, MUIA_Group_Child, (IPTR)vert,
+        MUIA_HorizWeight, 0,
+        /* (space in the scroller's place: the button alone would keep the
+         * text one line high) */
+        MUIA_Group_Child, (IPTR)(vbar
+            ? MUI_NewObject(MUIC_Rectangle, TAG_DONE) : vert),
         multi && !noinput && !only ? MUIA_Group_Child : TAG_IGNORE,
         (IPTR)edit, TAG_DONE);
     FreeTagItems(copy);

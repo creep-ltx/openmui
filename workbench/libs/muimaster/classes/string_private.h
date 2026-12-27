@@ -25,8 +25,24 @@ struct ZuneStringUndo
 };
 #define STRING_UNDO_MAX 16      /* states kept */
 
+/* What a program told a Textinput and only few do (mui45.c, ti_kept): one
+ * block, made when the first is set. A new block replaces it when the
+ * PreParse text behind it changes, so that one FreeVec frees all. */
+enum
+{
+    TIK_BLINKRATE, TIK_CURSORSTYLE, TIK_CURSORSIZE, TIK_BOOKMARK1,
+    TIK_BOOKMARK2, TIK_BOOKMARK3, TIK_URLHOOK, TIK_MAXLINES, TIK_NOCOPY,
+    TIK_QUIET, TIK_TABS, TIK_TABLEN, TIK_PREPARSE, TIK_COUNT
+};
+struct ZuneStringKept
+{
+    IPTR value[TIK_COUNT];
+    char preparse[1];
+};
+
 struct MUI_StringExt
 {
+    struct ZuneStringKept *kept; /* or NULL */
     struct ZuneStringUndo *undo, *redo; /* the latest first */
     ULONG undo_pos;             /* where the edit of the run goes on */
     UWORD undo_op;              /* SE_CHAR, SE_BS or SE_DEL; 0: no run */

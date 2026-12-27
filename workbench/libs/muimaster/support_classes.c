@@ -149,6 +149,12 @@ static const struct __MUIBuiltinClass *const builtins[] = {
 #if ZUNE_BUILTIN_BODYCHUNK
     &_MUI_Bodychunk_desc,
 #endif
+#if ZUNE_BUILTIN_SLAVE
+    &_MUI_Slave_desc,
+#endif
+#if ZUNE_BUILTIN_ARGSTRING
+    &_MUI_Argstring_desc,
+#endif
 #if ZUNE_BUILTIN_CHUNKYIMAGE
     &_MUI_ChunkyImage_desc,
 #endif

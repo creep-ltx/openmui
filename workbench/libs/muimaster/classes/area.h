@@ -79,6 +79,11 @@ struct MUIP_Relayout { STACKED ULONG MethodID; STACKED ULONG flags; };
     (MUIB_MUI | 0x00426d66) /* MUI: V16 */        /* For Custom Classes only */
 #define MUIM_ContextMenuAdd \
     (MUIB_MUI | 0x0042df9e) /* MUI: V20 */
+#define MUIM_DragEvent \
+    (MUIB_MUI | 0x0042b774) /* MUI: V20 */
+#define MUIF_DRAGEVENT_REDRAW       (1 << 0)
+#define MUIF_DRAGEVENT_FOREIGNDROP  (1 << 1)
+#define MUIF_DRAGEVENT_MOUSECHANGED (1 << 2)
 #define MUIM_DrawBackgroundParent \
     (MUIB_MUI | 0x004240e7) /* MUI: V20 */
 #define MUIM_Text \
@@ -123,6 +128,19 @@ struct MUIP_ContextMenuAdd
     STACKED LONG my;
     STACKED LONG *mxp;
     STACKED LONG *myp;
+};
+
+struct MUI_DragImage;
+struct MUIP_DragEvent
+{
+    STACKED ULONG MethodID;
+    STACKED struct Window *objwindow;
+    STACKED Object *obj;
+    STACKED struct MUI_DragImage *di;
+    STACKED struct IntuiMessage *imsg;
+    STACKED LONG muikey;
+    STACKED ULONG mouseptrtype;
+    STACKED ULONG flags;
 };
 
 struct MUIP_DrawBackgroundParent
@@ -539,6 +557,8 @@ struct MUIP_CreateFrameClippingRegion
     (MUIB_MUI | 0x00427c6e)     /* MUI: V20 isg struct Hook * */
 #define MUIA_DoubleClick \
     (MUIB_MUI | 0x0042f057)     /* MUI: V20 ..g BOOL */
+#define MUIA_Floating \
+    (MUIB_MUI | 0x00429753)     /* MUI: V20 isg BOOL */
 #define MUIA_FrameVisible \
     (MUIB_MUI | 0x00426498)     /* MUI: V20 isg BOOL */
 #define MUIA_KnowsDisabled \
@@ -768,6 +788,9 @@ _Static_assert(sizeof(struct MUI_AreaData) == 108, "Area data size");
 #define MADF2_PLAINGROUP       (1UL << 9) /* PRIV: of the Group class itself, not virtual */
 #define MADF2_HOVERED          (1UL << 10) /* PRIV: under the pointer, its background swapped (window title module) */
 #define MADF2_FRAMEOFF         (1UL << 11) /* PRIV: MUIA_FrameVisible FALSE asked (FRAMEHIDDEN: drawn so) */
+#define MADF2_DOUBLEBUFFER     (1UL << 16) /* MUIA_DoubleBuffer (MUI 5): drawn off the screen */
+#define MADF2_FLOATING         (1UL << 17) /* MUIA_Floating (MUI 5): laid out and drawn last in its group */
+#define MADF2_FLOATHIDDEN      (1UL << 18) /* PRIV: a floating child out of the layout in progress (mui45.c) */
 #define MADF2_FONTPEN_SHIFT    12 /* PRIV: MADF2_FONTPEN's lowest bit */
 #define MADF2_PICBACKFILL      (1UL << 15) /* PRIV: Register set MADF2_CUSTOMBACKFILL for its MUI 4 page picture */
 #define MADF2_FONTPEN          (7UL << MADF2_FONTPEN_SHIFT) /* PRIV: MUI 4 font colour preset 1-6, 0 none (mui4draw.c) */

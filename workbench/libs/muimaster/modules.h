@@ -391,7 +391,17 @@ struct ZuneMui45Module
     void (*text_effect)(struct ZText *, struct ZTextChunk *, Object *,
         struct RastPort *, LONG, LONG);
     void (*double_click)(Object *, struct IntuiMessage *);
+    void (*draw_buffered)(Object *, Msg);
+    void (*group_floats)(Object *, struct MinList *, LONG);
 };
+/* draw_buffered: MUI_Redraw of an object with MUIA_DoubleBuffer: its
+ * MUIM_Draw into a buffer of its size, then on the window (mui45.c) */
+void zune_draw_buffered(Object *obj, Msg msg);
+/* group_floats: a group's children with MUIA_Floating (mui45.c): out of its
+ * layout (how 0), back (1), back and laid out themselves (2). Called only
+ * once a program made one (zune_floats, set by Area). */
+void zune_group_floats(Object *group, struct MinList *children, LONG how);
+extern UBYTE zune_floats;
 /* double_click: Window's button events once a program asked for
  * MUIA_DoubleClick (mui45.c): the objects under the pointer are told */
 void zune_window_double_click(Object *win, struct IntuiMessage *imsg);

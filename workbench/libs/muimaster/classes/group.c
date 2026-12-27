@@ -28,6 +28,7 @@ extern struct Library *MUIMasterBase;
 #include <string.h>
 #include "mui.h"
 #include "support.h"
+#include "modules.h"
 #include "prefs.h"
 
 /*  #define MYDEBUG 1 */
@@ -2895,6 +2896,8 @@ IPTR Group__MUIM_Draw(struct IClass *cl, Object *obj,
     struct MinNode *n;
     Object *child, *title;
     LONG page;
+    ULONG pass = 0;     /* MADF2_FLOATING: the floating children (MUI 5) */
+    BOOL floating = FALSE;
 
     if (data->flags & GROUP_CHANGING)
         return FALSE;
@@ -2931,6 +2934,7 @@ IPTR Group__MUIM_Draw(struct IClass *cl, Object *obj,
 
     title = group_title(data);
     group_rect = muiRenderInfo(obj)->mri_ClipRect;
+again:
     page = data->active_page + 1;
     FOR_CHILD(&data->childlist, n, child)
     {
@@ -2952,8 +2956,19 @@ IPTR Group__MUIM_Draw(struct IClass *cl, Object *obj,
          * but has no place in the group: intuition draws it */
         if (_flags(child) & (MADF_DISAPPEARED | MADF_BORDERGADGET))
             continue;
+        if ((muiAreaData(child)->mad_Flags2 & MADF2_FLOATING) != pass)
+        {
+            floating = TRUE;
+            continue;
+        }
         MUI_Redraw(child, MADF_DRAWOBJECT | MADF_DRAWFRAME);
         muiRenderInfo(obj)->mri_ClipRect = group_rect;
+    }
+    /* the floating ones above the others */
+    if (floating && !pass)
+    {
+        pass = MADF2_FLOATING;
+        goto again;
     }
 
 finish:
@@ -3408,6 +3423,8 @@ IPTR Group__MUIM_AskMinMax(struct IClass *cl, Object *obj,
     group_ask_children(&data->childlist, msg->MethodID,
         (data->flags & GROUP_LAYOUTHOOK) != 0);
 
+    if (zune_floats)
+        zune_group_floats(obj, &data->childlist, 0);
     if (data->flags & GROUP_PAGEMODE)
         group_minmax_pagemode(data, &data->childlist, mi);
     else if (data->flags & GROUP_LAYOUTHOOK)
@@ -3416,6 +3433,8 @@ IPTR Group__MUIM_AskMinMax(struct IClass *cl, Object *obj,
         group_minmax_1d(data, &data->childlist, mi);
     else
         group_minmax_2d(data, &data->childlist, mi);
+    if (zune_floats)
+        zune_group_floats(obj, &data->childlist, 1);
 
     if (data->flags & GROUP_VIRTUAL)
     {
@@ -4316,6 +4335,8 @@ IPTR Group__MUIM_Layout(struct IClass *cl, Object *obj,
     struct MUI_GroupData *data = GDATA(cl, obj);
     IPTR result = TRUE;
 
+    if (zune_floats)
+        zune_group_floats(obj, &data->childlist, 0);
     if (data->flags & GROUP_PAGEMODE)
         group_layout_pagemode(data, obj);
     else if (data->flags & GROUP_LAYOUTHOOK)
@@ -4326,6 +4347,8 @@ IPTR Group__MUIM_Layout(struct IClass *cl, Object *obj,
         group_layout_2d(data, obj);
     if (data->flags & GROUP_VIRTUAL)
         group_layout_virtual(data, obj);
+    if (zune_floats)
+        zune_group_floats(obj, &data->childlist, 2);
     return result;
 }
 

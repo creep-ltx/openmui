@@ -842,6 +842,8 @@ static int CalcDimsOfEntry(struct IClass *cl, Object *obj, int pos,
             ret = 1;
         }
     }
+    if (data->entry_fixheight)
+        entry->height = data->entry_fixheight;
     if (entry->height > data->entry_maxheight)
     {
         data->entry_maxheight = entry->height;
@@ -897,7 +899,8 @@ static void CalcWidths(struct IClass *cl, Object *obj)
      * MUIA_List_Visible counts lines rather than pixels */
     if (!data->entry_maxheight)
         data->entry_maxheight =
-            MAX(1, _font(obj)->tf_YSize + data->prefs_linespacing);
+            data->entry_fixheight ? data->entry_fixheight
+            : MAX(1, _font(obj)->tf_YSize + data->prefs_linespacing);
 }
 
 
@@ -1383,6 +1386,10 @@ IPTR List__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             data->format = (STRPTR) tag->ti_Data;
             break;
 
+        case MUIA_List_LineHeight:
+            data->entry_fixheight = MIN((ULONG)tag->ti_Data, 32767);
+            break;
+
         case MUIA_List_Title:
             data->title = (STRPTR) tag->ti_Data;
             break;
@@ -1669,6 +1676,11 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             DoMethod(obj, MUIM_List_Redraw, MUIV_List_Redraw_All);
             break;
 
+        case MUIA_List_LineHeight:
+            data->entry_fixheight = MIN((ULONG)tag->ti_Data, 32767);
+            DoMethod(obj, MUIM_List_Redraw, MUIV_List_Redraw_All);
+            break;
+
         case MUIA_List_VertProp_Entries:
             data->vertprop_entries = tag->ti_Data;
             break;
@@ -1943,6 +1955,9 @@ IPTR List__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         return 1;
     case MUIA_List_Format:
         STORE = (IPTR) data->format;
+        return 1;
+    case MUIA_List_LineHeight:
+        STORE = data->entry_maxheight;
         return 1;
     case MUIA_List_AutoVisible:
         STORE = !!(data->flags & LIST_AUTOVISIBLE);
@@ -2275,10 +2290,12 @@ IPTR List__MUIM_AskMinMax(struct IClass *cl, Object *obj,
 
     {
         /* Three rows minimum and eight by default, from the font (or
-         * MUIA_List_MinLineHeight when higher) rather than the entries.The group result already holds the scroller,
+         * MUIA_List_MinLineHeight when higher, or MUIA_List_LineHeight)
+         * rather than the entries. The group result holds the scroller,
          * so the rows must not be stacked on top of it. */
-        LONG row = MAX(_font(obj)->tf_YSize + data->prefs_linespacing,
-            data->entry_minheight);
+        LONG row = data->entry_fixheight ? data->entry_fixheight
+            : MAX(_font(obj)->tf_YSize + data->prefs_linespacing,
+                data->entry_minheight);
 
         /* the scroller beside the title strip counts against both */
         LONG frame = _subheight(obj) + _subheight(data->area) + strip;

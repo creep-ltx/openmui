@@ -1253,6 +1253,13 @@ static __attribute__((noinline)) void area_set_plain(Object *obj,
     case MUIA_CustomBackfill:
         bit = MADF2_CUSTOMBACKFILL;
         goto flag2;
+    case MUIA_DoubleBuffer:     /* MUI 5 */
+        bit = MADF2_DOUBLEBUFFER;
+        goto flag2;
+    case MUIA_Floating:         /* MUI 5 */
+        bit = MADF2_FLOATING;
+        zune_floats = TRUE;
+        goto flag2;
     case MUIA_KnowsDisabled:
         bit = MADF2_KNOWSDISABLED;
     flag2:
@@ -1465,6 +1472,8 @@ static IPTR Area__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_FrameVisible:
         case MUIA_FrameDynamic:
         case MUIA_ContextMenuHook:
+        case MUIA_DoubleBuffer:
+        case MUIA_Floating:
         case MUIA_Image_FontMatchString:
         case MUIA_Font:
         case MUIA_HorizDisappear:
@@ -1848,6 +1857,8 @@ static IPTR Area__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_FrameVisible:
         case MUIA_FrameDynamic:
         case MUIA_ContextMenuHook:
+        case MUIA_DoubleBuffer:
+        case MUIA_Floating:
         case MUIA_Image_FontMatchString:
         case MUIA_Font:
         case MUIA_HorizDisappear:
@@ -2038,6 +2049,12 @@ static IPTR Area__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         STORE = (IPTR)data->mad_Frame;
         return TRUE;
 
+    case MUIA_DoubleBuffer:
+        bit = MADF2_DOUBLEBUFFER;
+        goto flag2;
+    case MUIA_Floating:
+        bit = MADF2_FLOATING;
+        goto flag2;
     case MUIA_KnowsDisabled:
         bit = MADF2_KNOWSDISABLED;
     flag2:

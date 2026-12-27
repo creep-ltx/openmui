@@ -210,6 +210,10 @@ datatype. Pictures in MorphOS-only formats are left as they are and show as
 plain backgrounds.
 Programs read the result as ordinary settings and pay nothing for themes.
 
+From a Shell or a script: `SYS:Prefs/OpenMUI THEME=name SAVE` (`USE`: until the next
+reboot) does the same without opening a window; `THEME=STOCK` takes the theme out. It
+returns 0, or 10 when there is no such theme or the settings could not be saved.
+
 A MorphOS skin brings its pictures along. Copy what it has in
 `SYS:Prefs/MUIGfx` into `LIBS:OpenMUI/Images` (its picture frames then sit
 in `LIBS:OpenMUI/Images/frames`), its `SYS:Prefs/Skins/<name>` drawer to the

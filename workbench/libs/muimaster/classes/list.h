@@ -272,6 +272,10 @@ struct MUIP_List_SelectChange
     (MUIB_MUI | 0x00423c0a)     /* MUI: V4  isg STRPTR        */
 #define MUIA_List_InsertPosition \
     (MUIB_MUI | 0x0042d0cd)     /* MUI: V9  ..g LONG          */
+#define MUIA_List_AutoLineHeight \
+    (MUIB_MUI | 0x0042bc08)       /* MUI: V20 i.. BOOL */
+#define MUIA_List_LineHeight \
+    (MUIB_MUI | 0x00425880)       /* MUI: V20 .sg ULONG */
 #define MUIA_List_MinLineHeight \
     (MUIB_MUI | 0x0042d1c3)     /* MUI: V4  i.. LONG          */
 #define MUIA_List_MultiTestHook \

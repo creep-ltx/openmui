@@ -118,7 +118,8 @@ struct MUI_ListData
     LONG insert_position;       /* pos of the last insertion */
 
     LONG entry_maxheight;       /* Maximum height of an entry */
-    LONG entry_minheight;       /* from MUIA_List_MinLineHeight, 0..32767 */
+    WORD entry_minheight;       /* from MUIA_List_MinLineHeight, 0..32767 */
+    WORD entry_fixheight;       /* MUIA_List_LineHeight (MUI 5); 0: none */
 
     LONG entries_totalheight;
     LONG entries_maxwidth;

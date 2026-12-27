@@ -262,3 +262,51 @@ Also handled by the dispatcher: `OM_GET`, `OM_DISPOSE`.
 
 Also handled by the dispatcher: `OM_NEW`, `OM_GET`, `OM_DISPOSE`.
 
+## Slave
+
+| | |
+|---|---|
+| Name | `MUIC_Slave` = `"Slave.mui"` |
+| Superclass | `Process` |
+| Where | class file `LIBS:OpenMUI/Slave.mui`; source `classes/slave.c` |
+
+Runs methods of one object on a process of their own. A method sent to the Slave runs on the object in
+that process; one sent from the process runs in the program. `MUIA_Process_Name`, `_StackSize` and
+`_Priority` may be given; Process's other attributes are ignored.
+
+### Attributes
+
+| Attribute | Since | ISG | Type | Meaning, default |
+|---|---|---|---|---|
+| `MUIA_Slave_Application` | V20 | i.. | Object * | The application whose queue brings methods back. Default: the object's. |
+| `MUIA_Slave_Class` | V20 | i.. | struct IClass * | Call this class's dispatcher (CoerceMethod) instead of the object's. |
+| `MUIA_Slave_Object` | V20 | i.. | Object * | The object. Required. |
+
+### Methods
+
+| Method | Since | Message (after MethodID) | Dispatched here | Meaning |
+|---|---|---|---|---|
+| `MUIM_Slave_Cleanup` | V20 | (none) | no | Sent to the object on the process before it ends. |
+| `MUIM_Slave_Dispatch` | V20 | ULONG flags; LONG count; ... | yes | Queue the method of count values (the MethodID among them). FALSE: not queued. `MUIF_Slave_Delegate_ForceSlave`: on the process whoever calls. |
+| `MUIM_Slave_Error` | V20 | Msg FailedDispatch | no | Sent to the object for each method still queued when the Slave is disposed. |
+| `MUIM_Slave_Setup` | V20 | (none) | no | Sent to the object on the process when it starts; returns the signals it wants. |
+| `MUIM_Slave_SignalsReceived` | V20 | ULONG sigmask | no | Sent to the object on the process when they come. |
+| any other | | up to 16 parameters | yes | As MUIM_Slave_Dispatch with flags 0. |
+
+## Argstring
+
+| | |
+|---|---|
+| Name | `MUIC_Argstring` = `"Argstring.mui"` |
+| Superclass | `Group` |
+| Where | class file `LIBS:OpenMUI/Argstring.mui`; source `classes/argstring.c` |
+
+A form made from a `ReadArgs()` template: a line for each argument, a check mark for `/S`, digits only for
+`/N`. At most 32 arguments.
+
+### Attributes
+
+| Attribute | Since | ISG | Type | Meaning, default |
+|---|---|---|---|---|
+| `MUIA_Argstring_Contents` | V20 | isg | STRPTR | The arguments. Set: an argument line, what it lacks is emptied. Read: every argument as `NAME="text"` or `NAME=number`, a switch as its name when on; valid until the next read. |
+| `MUIA_Argstring_Template` | V20 | isg | STRPTR | The template (copied); setting it makes a new form. |

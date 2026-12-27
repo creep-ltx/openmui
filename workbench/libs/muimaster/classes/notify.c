@@ -364,6 +364,8 @@ struct NotifyList
 /* A program asked for MUIA_DoubleClick (MUI 5): from then on the windows
  * look for double clicks (Window's HandleInputEvent) */
 UBYTE zune_doubleclicks;
+/* a program made a floating object (MUIA_Floating, area.c) */
+UBYTE zune_floats;
 
 static ULONG NNodeSize(struct NotifyNode *nnode)
 {
@@ -1599,12 +1601,20 @@ IPTR Notify__MUIM_GetConfigItem(struct IClass *cl, Object *obj,
     struct MUIP_GetConfigItem *msg)
 {
     struct MUI_GlobalInfo *gi = muiGlobalInfo(obj);
+    IPTR value;
 
     if (!msg->storage || !gi || !gi->mgi_Configdata ||
         gi->mgi_Configdata == obj)
         return FALSE;
 
-    return DoMethodA(gi->mgi_Configdata, (Msg)msg);
+    if (DoMethodA(gi->mgi_Configdata, (Msg)msg))
+        return TRUE;
+    /* no such setting: the program's own default, if it has one (MUI 4) */
+    if (!(value = DoMethod(gi->mgi_ApplicationObject,
+            MUIM_Application_DefaultConfigItem, msg->id)))
+        return FALSE;
+    *msg->storage = value;
+    return TRUE;
 }
 
 

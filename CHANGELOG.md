@@ -8,8 +8,8 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ## 1.3b6 (2026-12-27, not released yet)
 
-The first of three rounds that add what MUI 4 and 5 have and OpenMUI did not. The
-library grew by 1.3 KB; the rest is in files opened only by a program that uses it.
+What MUI 4 and 5 have that programs can use, and OpenMUI lacked. The library grew by
+2.2 KB; the rest is in files opened only by a program that uses it.
 
 ### New
 
@@ -24,13 +24,31 @@ library grew by 1.3 KB; the rest is in files opened only by a program that uses 
   `MUIM_DrawBackgroundParent` (brighter or darker on true-colour screens).
 - **Dirlist** renames files and sets comments and protection bits, and takes a plain
   pattern.
+- **Slave.mui** (3 KB): methods run on a process of their own and answer the program
+  safely. **Argstring.mui** (4 KB): a form made from a Shell command's template.
+- **Drawing without flicker** for a program's own classes (`MUIA_DoubleBuffer`), objects
+  that float above the others in a group (`MUIA_Floating`), and drags the dragged object
+  can follow (`MUIM_DragEvent`).
+- **Lists** with a fixed line height (`MUIA_List_LineHeight`).
+- **Text input**: bookmarks, tabs (`MUIM_Textinput_DoTab`, `MUIA_Textinput_Tabs`,
+  `TabLen`), text that cannot be copied (`NoCopy`), a file chosen and inserted
+  (`DoInsertFile`), the program's own scrollbars (`Textinputscroll_VertBar`, `HorizBar`).
+- **A theme from the Shell**: `SYS:Prefs/OpenMUI THEME=name SAVE` (or `USE`) does what the
+  Theme cycle does, without a window. `THEME=STOCK` takes the theme out.
+- A program's own default for a setting (`MUIM_Application_DefaultConfigItem`).
 - Smaller ones: `MUIA_Gauge_InfoRate`, `MUIA_Floattext_KeepStyles`,
   `MUIA_Image_FontMatchString`, `MUIA_NoNotifyMethod`, `MUIA_Window_DrawInfo`,
   `MUIA_Coloradjust_ModeID`, `MUIA_Pixmap_CLUTSize` and `TransparencyThreshold`,
   `MUIM_List_QueryColumnWidth`, `MUIM_Family_DoChildMethods`.
 
-Compared with MUI 5 (21.227) by one test program, `tests/lean/newattr16.c`, in the
-emulator.
+Compared with MUI 5 (21.227) in the emulator: `newattr16.c`, `newattr17.c`, `textin18.c`,
+`argstring18.c`, `bars18.c` and `slave18.c` in `tests/lean`. What was left out, because MUI 5 itself
+does nothing with it or keeps it for its own preferences, is listed in
+`docs/reference/differences.md`.
+
+### Changed
+
+- A Process that is told to stop is noticed within a tick or two, not after a second.
 
 ### Fixed
 
