@@ -6,6 +6,16 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2.2 (2026-12-27)
+
+### Fixed
+
+- **The mouse wheel works on OS 3.2.** Intuition there keeps the wheel's keys and
+  sends a message of its own, which OpenMUI never asked for: the wheel did nothing
+  in any program, lists (List, NList) and TextEditor included. OS 3.1 to 3.9 were
+  not affected. The wheel also works while a help bubble is open under the
+  pointer.
+
 ## 1.2.1 (2026-12-27)
 
 ### Fixed

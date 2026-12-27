@@ -10,6 +10,7 @@
 
 #include <string.h>
 #include <stddef.h>
+#include <devices/rawkeycodes.h>
 #include <stdio.h>
 
 #include <intuition/imageclass.h>
@@ -1713,7 +1714,9 @@ static ULONG GetDefaultEvents(void)
     return IDCMP_NEWSIZE | IDCMP_CHANGEWINDOW | IDCMP_REFRESHWINDOW
         | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_MENUPICK | IDCMP_MENUVERIFY
         | IDCMP_MENUHELP | IDCMP_CLOSEWINDOW | IDCMP_RAWKEY | IDCMP_INTUITICKS
-        | IDCMP_ACTIVEWINDOW | IDCMP_INACTIVEWINDOW | IDCMP_GADGETUP;
+        | IDCMP_ACTIVEWINDOW | IDCMP_INACTIVEWINDOW | IDCMP_GADGETUP
+        /* the mouse wheel on OS 3.2 (WheelMessage) */
+        | (IntuitionBase->LibNode.lib_Version >= 47 ? IDCMP_EXTENDEDMOUSE : 0);
 }
 
 /* IDCMP_MENUVERIFY is there for MUIM_Menustrip_WillOpen (MUI 4/5). Each
@@ -3718,6 +3721,52 @@ finished:
 }
 
 
+/* The mouse wheel on OS 3.2: Intuition V47 takes the wheel's raw keys and
+ * sends its own message, to windows that ask for it. Each notch becomes the
+ * raw key the objects know (list.c, group.c, prop.c, NList, TextEditor). A
+ * handler may close the window or dispose it (the cursor's next is NULL
+ * then). */
+void _zune_window_message(struct IntuiMessage *imsg);
+static __attribute__((noinline)) void WheelMessage(
+    struct MUI_WindowData *data, struct IntuiMessage *imsg)
+{
+    struct WindowEventCursor cursor;
+    struct IntuiMessage key = *imsg;
+    ULONG deadkey = 0;
+    WORD x = 0, y = 0;
+
+    if ((imsg->Code & IMSGCODE_INTUIWHEELDATA) && imsg->IAddress)
+    {
+        x = ((struct IntuiWheelData *)imsg->IAddress)->WheelX;
+        y = ((struct IntuiWheelData *)imsg->IAddress)->WheelY;
+    }
+    ReplyMsg((struct Message *)imsg);
+
+    BeginEventDispatch(data, &cursor);
+    cursor.next = (struct MinNode *)&data->wd_EHList.mlh_Tail;
+    while (cursor.next && data->wd_RenderInfo.mri_Window == key.IDCMPWindow
+        && (x || y))
+    {
+        /* replied to nobody */
+        key.ExecMessage.mn_ReplyPort = NULL;
+        key.Class = IDCMP_RAWKEY;
+        key.IAddress = &deadkey;
+        if (y)
+        {
+            key.Code = y < 0 ? RAWKEY_NM_WHEEL_UP : RAWKEY_NM_WHEEL_DOWN;
+            y += y < 0 ? 1 : -1;
+        }
+        else
+        {
+            key.Code = x < 0 ? RAWKEY_NM_WHEEL_LEFT : RAWKEY_NM_WHEEL_RIGHT;
+            x += x < 0 ? 1 : -1;
+        }
+        _zune_window_message(&key);
+    }
+    if (cursor.next)
+        data->wd_EventCursors = cursor.previous;
+}
+
 /* Called from application.c */
 /* Consume a dequeued application-port IntuiMessage whose native IDCMPWindow
  * and UserData identify a live Zune Window. Route sleeping, drag, window,
@@ -3739,6 +3788,12 @@ void _zune_window_message(struct IntuiMessage *imsg)
     }
     oWin = (Object *) iWin->UserData;
     data = muiWindowData(oWin);
+
+    if (imsg->Class == IDCMP_EXTENDEDMOUSE)
+    {
+        WheelMessage(data, imsg);
+        return;
+    }
 
     if (data->wd_SleepCount > 0)
     {
