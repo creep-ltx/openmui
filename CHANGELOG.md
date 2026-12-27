@@ -6,7 +6,31 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.3b1 (2026-12-27, not released yet)
+## 1.3b2 (2026-12-27, not released yet)
+
+### New
+
+- **Three add-on classes that programs ask for and MUI 3.8 users had to find
+  themselves**, written anew from their public documentation. They are separate
+  files, opened only by a program that uses them:
+  - **Urltext.mcc** (5.0 KB; iGame, YAM, CManager): a link to click, on top of
+    Hyperlink.mcc.
+  - **Popplaceholder.mcc** (8.7 KB; SimpleMail, AmIRC, CManager): a string with a
+    popup list of placeholders, picked with a double click or dragged onto the
+    string; also with a file button.
+  - **Pophotkey.mcc** (4.3 KB; Voyager, Assampler, ScreenTab): a string that takes a
+    key combination when it is pressed, on top of the library's Keyadjust.
+
+  Their version numbers are just below the original classes' (19.0, 15.0, 17.0), so
+  the installer leaves the originals in place where they are installed.
+- **Hyperlink.mcc has a menu** under the right mouse button: Open and Copy address.
+
+### Fixed
+
+- **NBalance.mcc calls itself 15.28**, which its code has been all along. It said
+  15.19, and YAM 2.10's nightly builds refused to start with it.
+
+## 1.3b1 (2026-12-27, not released)
 
 ### New
 

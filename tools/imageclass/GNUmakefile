@@ -99,7 +99,7 @@ $(BUILD)/Libs/MUI/Listtree.mcc: $(OBJ)/listtree.o $(OBJ)/format.o
 # AROS's own, which no MUI program uses.
 ZUNE := $(ROOT)/workbench/classes/zune
 CLASS_NAMES := Aboutbox AboutWindow Calendar Clock Flexgroup Hyperlink IconImage \
- Lamp PrefsWindow QRCode
+ Lamp Pophotkey Popplaceholder PrefsWindow QRCode Urltext
 CLASS_BINS := $(CLASS_NAMES:%=$(BUILD)/Libs/MUI/%.mcc)
 CLASS_HEADERS := iconimage prefswindow qrcode
 CLASS_SUPPORT := $(OBJ)/class_support.o $(OBJ)/superattrs.o $(OBJ)/strings.o $(OBJ)/format.o
@@ -148,8 +148,11 @@ $(eval $(call CLASS_RULE,Flexgroup,flexgroup))
 $(eval $(call CLASS_RULE,Hyperlink,hyperlink))
 $(eval $(call CLASS_RULE,IconImage,iconimage))
 $(eval $(call CLASS_RULE,Lamp,lamp))
+$(eval $(call CLASS_RULE,Pophotkey,pophotkey))
+$(eval $(call CLASS_RULE,Popplaceholder,popplaceholder))
 $(eval $(call CLASS_RULE,PrefsWindow,prefswindow,$(GEN)/prefswindow/prefswindow_strings.h))
 $(eval $(call CLASS_RULE,QRCode,qrcode))
+$(eval $(call CLASS_RULE,Urltext,urltext))
 OBJECTS := $(addprefix $(OBJ)/,rawimage.o pixmap.o listtree.o busy.o busy_mcp.o listtree_mcp.o calltips.o \
  textinput.o textinputscroll.o $(CLASS_NAMES:=.o)) $(BZOBJS) $(CLASS_SUPPORT)
 include $(ROOT)/tools/flags.mk

@@ -32,7 +32,8 @@ PLUGINS = {
 IMAGE_CLASSES = ('Rawimage.mcc', 'Pixmap.mui', 'Listtree.mcc', 'Listtree.mcp', 'Busy.mcc', 'Busy.mcp',
                  'Calltips.mcc', 'Textinput.mcc', 'Textinputscroll.mcc', 'Aboutbox.mcc', 'AboutWindow.mcc', 'Calendar.mcc',
                  'Clock.mcc', 'Flexgroup.mcc', 'Hyperlink.mcc', 'IconImage.mcc',
-                 'Lamp.mcc', 'PrefsWindow.mcc', 'QRCode.mcc')
+                 'Lamp.mcc', 'Pophotkey.mcc', 'Popplaceholder.mcc', 'PrefsWindow.mcc', 'QRCode.mcc',
+                 'Urltext.mcc')
 CLASS_FILES = (*PLUGINS.values(), *IMAGE_CLASSES)
 # The installer's options UP-MCC and the Up Rough themes (dist/Install, own
 # record SYS:OpenMUI/Extras): what OpenMUI itself does not need. Staged by
@@ -191,7 +192,8 @@ def sdk(build):
     copy(CLASSES / 'listtree/Listtree_mcc.h', build / 'SDK/include/mui/Listtree_mcc.h')
     copy(CLASSES / 'busy/Busy_mcc.h', build / 'SDK/include/mui/Busy_mcc.h')
     for path in ('calltips/Calltips_mcc.h', 'aboutbox/Aboutbox_mcc.h', 'lamp/Lamp_mcc.h',
-                 'hyperlink/Hyperlink_mcc.h'):
+                 'hyperlink/Hyperlink_mcc.h', 'pophotkey/Pophotkey_mcc.h',
+                 'popplaceholder/Popplaceholder_mcc.h', 'urltext/Urltext_mcc.h'):
         copy(CLASSES / path, build / 'SDK/include/mui' / Path(path).name)
     for name in ('aboutwindow', 'calendar', 'clock', 'flexgroup', 'iconimage',
                  'prefswindow', 'qrcode'):

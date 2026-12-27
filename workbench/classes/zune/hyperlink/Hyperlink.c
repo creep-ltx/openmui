@@ -40,6 +40,11 @@
 #define MUIV_PointerType_Link 13
 #endif
 
+#ifndef MUIA_ContextMenu
+#define MUIA_ContextMenu 0x8042b704
+#endif
+#define HL_OWNMENU 1        /* MUIA_ContextMenu: ours, not one the program gave */
+
 /* underlined in the screen's fill pen (blue on a default Workbench), as
  * MUI 5's links look on a 4-colour Workbench */
 #define LINK_PREPARSE "\033u\0335"
@@ -268,6 +273,22 @@ static ULONG hl_copy(CONST_STRPTR text, ULONG unit)
     return ok;
 }
 
+/* the link's own menu, made when it is first asked for */
+static Object *hl_menu(struct Hyperlink_DATA *data)
+{
+    static const char *const names[] = {"Open", "Copy address"};
+    Object *menu, *item;
+    ULONG i;
+    if (data->menu) return data->menu;
+    menu = MUI_NewObject(MUIC_Menu, MUIA_Menu_Title, (IPTR)"Link", TAG_DONE);
+    if (!menu) return NULL;
+    for (i = 0; i < 2; i++)
+        if ((item = MUI_NewObject(MUIC_Menuitem, MUIA_Menuitem_Title, (IPTR)names[i],
+                MUIA_UserData, i + 1, TAG_DONE)))
+            DoMethod(menu, OM_ADDMEMBER, (IPTR)item);
+    return data->menu = MUI_NewObject(MUIC_Menustrip, MUIA_Family_Child, (IPTR)menu, TAG_DONE);
+}
+
 /*** Methods ****************************************************************/
 IPTR Hyperlink__OM_NEW(Class *cl, Object *obj, struct opSet *msg)
 {
@@ -279,6 +300,7 @@ IPTR Hyperlink__OM_NEW(Class *cl, Object *obj, struct opSet *msg)
     obj = (Object *)DoSuperNewTags(cl, obj, NULL,
         MUIA_Text_SetMax, !button,
         MUIA_InputMode, MUIV_InputMode_RelVerify,
+        MUIA_ContextMenu, HL_OWNMENU,
         button ? TAG_IGNORE : MUIA_Text_PreParse, (IPTR)LINK_PREPARSE,
         button ? TAG_IGNORE : MUIA_PointerType, MUIV_PointerType_Link,
         FindTagItem(MUIA_Text_Contents, tags) ? TAG_IGNORE : MUIA_Text_Contents, (IPTR)uri,
@@ -299,6 +321,7 @@ IPTR Hyperlink__OM_DISPOSE(Class *cl, Object *obj, Msg msg)
 {
     struct Hyperlink_DATA *data = INST_DATA(cl, obj);
     if (data->uri) FreeVec(data->uri);
+    if (data->menu) MUI_DisposeObject(data->menu);
     return DoSuperMethodA(cl, obj, msg);
 }
 
@@ -405,4 +428,23 @@ IPTR Hyperlink__MUIM_Hyperlink_Encode(Class *cl, Object *obj, struct MUIP_Hyperl
 IPTR Hyperlink__MUIM_Hyperlink_Decode(Class *cl, Object *obj, struct MUIP_Hyperlink_Decode *msg)
 {
     return (IPTR)hl_decode(msg->input, msg->output);
+}
+
+IPTR Hyperlink__MUIM_ContextMenuBuild(Class *cl, Object *obj, Msg msg)
+{
+    IPTR menu = 0;
+    get(obj, MUIA_ContextMenu, &menu);
+    if (menu != HL_OWNMENU) return DoSuperMethodA(cl, obj, msg);
+    return (IPTR)hl_menu(INST_DATA(cl, obj));
+}
+
+IPTR Hyperlink__MUIM_ContextMenuChoice(Class *cl, Object *obj, struct MUIP_ContextMenuChoice *msg)
+{
+    IPTR menu = 0, which = 0;
+    get(obj, MUIA_ContextMenu, &menu);
+    if (menu != HL_OWNMENU) return DoSuperMethodA(cl, obj, (Msg)msg);
+    get(msg->item, MUIA_UserData, &which);
+    if (which == 1) DoMethod(obj, MUIM_Hyperlink_Follow);
+    else if (which == 2) DoMethod(obj, MUIM_Hyperlink_Copy, 0);
+    return 0;
 }

@@ -9,6 +9,7 @@ struct Hyperlink_DATA
     BOOL button;                        /* made with a frame: a plain button */
     BOOL hover;                         /* the pointer is over the link */
     BOOL added;                         /* event handler added */
+    Object *menu;                       /* the link's menu, once used */
     struct MUI_EventHandlerNode ehn;
 };
 
