@@ -6074,3 +6074,13 @@ checks in `compatcheck.c`; `check_area_live.py` follows. Still open: what MUI ke
 
 
 **Reverted after review (2026-11-23):** 40cf7110, af486ccf and eed8b621 (mouse moves reported only on demand, with WFLG_REPORTMOUSE no longer always set) were reverted before merging: MUI always sets WFLG_REPORTMOUSE, programs can read it, and the change had a side effect (a right click shortly after the pointer entered a String opened the window's menus). Compatibility first: menu select stays at 1.02-1.03 of MUI 3.8's time.
+
+## The rare "frozen before a window" results were the test setup (2026-12-27)
+
+About one program start in 130 of the suite was "frozen" before its first window, a different
+program each time (52 of 6,666 runs, InstallerNG and AmiChess not counted). In those runs the
+machine had not come up from the restart before the program: the killed emulator still held its
+port for a moment, `amiberry-test` refused to start ("port is taken by something else") and the
+suite went on without a machine. Found by 900 program starts without a freeze, then a restart loop
+with no MUI program in it (one failure in 356). The runner now waits up to 15 s for the port, and
+the suite starts a machine that did not come up once more and says so in its log.

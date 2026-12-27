@@ -143,6 +143,15 @@ kill_scope() {
   systemctl --user reset-failed "$U.scope" 2>/dev/null
   local i; for i in $(seq 1 20); do running || break; sleep 0.5; done
 }
+# a killed emulator can hold its port for a moment after its scope is gone: wait up to 15 s
+port_free() {
+  local i
+  for i in $(seq 1 60); do
+    ss -ltn 2>/dev/null | grep -q ":$P " || return 0
+    sleep 0.25
+  done
+  return 1
+}
 
 case "$CMD" in
 env)
@@ -163,7 +172,7 @@ reset)
   copy; remember; echo "$NAME: fresh copy of $M in $C" ;;
 start)
   if running; then echo "amiberry-test: $NAME runs already (port $P)"; exit 0; fi
-  if ss -ltn 2>/dev/null | grep -q ":$P "; then
+  if ! port_free; then
     echo "amiberry-test: port $P is taken by something else" >&2; exit 1
   fi
   { [ "$fresh" = 1 ] || need_copy; } && copy

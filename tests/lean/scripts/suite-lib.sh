@@ -94,7 +94,14 @@ boot() {
   for i in $(seq 1 30); do wasabi windows 2>/dev/null | grep -q '^ *window "Workbench"' && break; sleep 1; done
   sleep 2; wasabi ping >/dev/null 2>&1
 }
-reboot_instance() { amiga-test $MACH stop --as $NAME >/dev/null 2>&1; boot; wasabi run "makedir ENV:MUI" >/dev/null 2>&1; }
+# a machine that did not come up is started once more; it must not count as the next program's
+# "frozen" (until 2026-12-27 it did: the start script found the killed emulator's port still taken)
+reboot_instance() {
+  amiga-test $MACH stop --as $NAME >/dev/null 2>&1
+  boot || { log "the machine did not come up, starting it again: $(tail -1 "$ZWORK/logs/$NAME.log")"
+            amiga-test $MACH stop --as $NAME >/dev/null 2>&1; boot || log "it did not come up the second time either"; }
+  wasabi run "makedir ENV:MUI" >/dev/null 2>&1
+}
 sysvol() { wasabi run assign 2>/dev/null | awk '$1=="SYS"{print $2; exit}'; }
 
 # ---- the program's windows ----
