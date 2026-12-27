@@ -31,9 +31,10 @@ PLUGINS = {
 }
 IMAGE_CLASSES = ('Rawimage.mcc', 'Pixmap.mui', 'Listtree.mcc', 'Listtree.mcp', 'Busy.mcc', 'Busy.mcp',
                  'Calltips.mcc', 'Textinput.mcc', 'Textinputscroll.mcc', 'Aboutbox.mcc', 'AboutWindow.mcc',
-                 'BetterBalance.mcc', 'Calendar.mcc', 'Clock.mcc', 'ColorSlider.mcc', 'Flexgroup.mcc', 'Guigfx.mcc',
+                 'BetterBalance.mcc', 'Calendar.mcc', 'Clock.mcc', 'ColorSlider.mcc', 'Flexgroup.mcc', 'Frimagedisplay.mui',
+                 'GIFAnim.mcc', 'Guigfx.mcc',
                  'Hyperlink.mcc', 'IconImage.mcc',
-                 'Lamp.mcc', 'NumericList.mcc', 'NumericString.mcc', 'Pophotkey.mcc', 'Popplaceholder.mcc', 'PrefsWindow.mcc', 'QRCode.mcc',
+                 'Lamp.mcc', 'LayGroup.mcc', 'Newstring.mcc', 'NumericList.mcc', 'NumericString.mcc', 'Popfrimage.mui', 'Pophotkey.mcc', 'Popplaceholder.mcc', 'PrefsWindow.mcc', 'QRCode.mcc',
                  'Urltext.mcc')
 CLASS_FILES = (*PLUGINS.values(), *IMAGE_CLASSES)
 # The installer's options UP-MCC and the Up Rough themes (dist/Install, own
@@ -196,7 +197,8 @@ def sdk(build):
                  'hyperlink/Hyperlink_mcc.h', 'pophotkey/Pophotkey_mcc.h',
                  'popplaceholder/Popplaceholder_mcc.h', 'urltext/Urltext_mcc.h',
                  'guigfx/Guigfx_mcc.h', 'betterbalance/BetterBalance_mcc.h', 'numericlist/NumericList_mcc.h',
-                 'numericstring/NumericString_mcc.h', 'colorslider/ColorSlider_mcc.h'):
+                 'numericstring/NumericString_mcc.h', 'colorslider/ColorSlider_mcc.h', 'gifanim/GIFAnim_mcc.h', 'laygroup/LayGroup_mcc.h',
+                 'newstring/Newstring_mcc.h'):
         copy(CLASSES / path, build / 'SDK/include/mui' / Path(path).name)
     for name in ('aboutwindow', 'calendar', 'clock', 'flexgroup', 'iconimage',
                  'prefswindow', 'qrcode'):

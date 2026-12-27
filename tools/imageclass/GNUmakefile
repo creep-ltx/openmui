@@ -99,8 +99,10 @@ $(BUILD)/Libs/MUI/Listtree.mcc: $(OBJ)/listtree.o $(OBJ)/format.o
 # AROS's own, which no MUI program uses.
 ZUNE := $(ROOT)/workbench/classes/zune
 CLASS_NAMES := Aboutbox AboutWindow BetterBalance Calendar Clock ColorSlider Flexgroup \
- Guigfx Hyperlink IconImage Lamp NumericList NumericString Pophotkey Popplaceholder PrefsWindow QRCode Urltext
-CLASS_BINS := $(CLASS_NAMES:%=$(BUILD)/Libs/MUI/%.mcc)
+ GIFAnim Guigfx Hyperlink IconImage Lamp LayGroup Newstring NumericList NumericString Pophotkey Popplaceholder PrefsWindow QRCode Urltext
+# (MUI 5's own names; they go to Libs/OpenMUI in the archive)
+MUI_NAMES := Frimagedisplay Popfrimage
+CLASS_BINS := $(CLASS_NAMES:%=$(BUILD)/Libs/MUI/%.mcc) $(MUI_NAMES:%=$(BUILD)/Libs/MUI/%.mui)
 CLASS_HEADERS := iconimage prefswindow qrcode
 CLASS_SUPPORT := $(OBJ)/class_support.o $(OBJ)/superattrs.o $(OBJ)/strings.o $(OBJ)/format.o
 GEN := $(OBJ)/generated
@@ -136,7 +138,7 @@ $(OBJ)/$(1).o: $(wildcard $(ZUNE)/$(2)/*.[ch]) $(wildcard $(ZUNE)/$(2)/*.conf) \
 	$(PYTHON) gen_class.py $(firstword $(wildcard $(ZUNE)/$(2)/*.conf)) $(GEN)/$(2)/$(2)_library.c
 	$(CC) -iquote $(GEN)/$(2) $(FLAGS) $(4) -I. -I$(GEN)/include -I$(ZUNE)/$(2) \
 	 -MMD -MP -c $(GEN)/$(2)/$(2)_library.c -o $$@
-$(BUILD)/Libs/MUI/$(1).mcc: $(OBJ)/$(1).o $(CLASS_SUPPORT)
+$(BUILD)/Libs/MUI/$(1).$(or $(5),mcc): $(OBJ)/$(1).o $(CLASS_SUPPORT)
 	@mkdir -p $$(@D)
 	$(CC) $(CPUFLAGS) -noixemul -nostdlib -o $$@ $$^ -Wl,--start-group -lm -lmui -lgcc -lnix20 -lnix -lamiga -ldebug -Wl,--end-group
 endef
@@ -147,19 +149,24 @@ $(eval $(call CLASS_RULE,Calendar,calendar))
 $(eval $(call CLASS_RULE,Clock,clock))
 $(eval $(call CLASS_RULE,ColorSlider,colorslider))
 $(eval $(call CLASS_RULE,Flexgroup,flexgroup))
+$(eval $(call CLASS_RULE,Frimagedisplay,frimagedisplay,,,mui))
+$(eval $(call CLASS_RULE,GIFAnim,gifanim))
 $(eval $(call CLASS_RULE,Guigfx,guigfx))
 $(eval $(call CLASS_RULE,Hyperlink,hyperlink))
 $(eval $(call CLASS_RULE,IconImage,iconimage))
 $(eval $(call CLASS_RULE,Lamp,lamp))
+$(eval $(call CLASS_RULE,LayGroup,laygroup))
+$(eval $(call CLASS_RULE,Newstring,newstring))
 $(eval $(call CLASS_RULE,NumericList,numericlist))
 $(eval $(call CLASS_RULE,NumericString,numericstring))
 $(eval $(call CLASS_RULE,Pophotkey,pophotkey))
+$(eval $(call CLASS_RULE,Popfrimage,popfrimage,,,mui))
 $(eval $(call CLASS_RULE,Popplaceholder,popplaceholder))
 $(eval $(call CLASS_RULE,PrefsWindow,prefswindow,$(GEN)/prefswindow/prefswindow_strings.h))
 $(eval $(call CLASS_RULE,QRCode,qrcode))
 $(eval $(call CLASS_RULE,Urltext,urltext))
 OBJECTS := $(addprefix $(OBJ)/,rawimage.o pixmap.o listtree.o busy.o busy_mcp.o listtree_mcp.o calltips.o \
- textinput.o textinputscroll.o $(CLASS_NAMES:=.o)) $(BZOBJS) $(CLASS_SUPPORT)
+ textinput.o textinputscroll.o $(CLASS_NAMES:=.o) $(MUI_NAMES:=.o)) $(BZOBJS) $(CLASS_SUPPORT)
 include $(ROOT)/tools/flags.mk
 $(OBJ)/cflags: FORCE
 	@$(call record_flags,$(CC) $(FLAGS))

@@ -6,7 +6,27 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.3b4 (2026-12-27, not released yet)
+## 1.3b5 (2026-12-27, not released yet)
+
+### New
+
+- **LayGroup.mcc** (8 KB): a virtual group that puts its objects in rows, as many in
+  each as fit. Objects of different sizes, offsets or centring, and selecting with a
+  frame drawn by the mouse (Ctrl changes the selection). Rows, columns and positions as
+  MUI 5's own class.
+- **GIFAnim.mcc** (12 KB): shows GIF pictures and plays GIF animations, without a
+  datatype. The file stays packed in memory and each frame is unpacked when it is shown,
+  so a long animation takes little more memory than its file and one picture. Checked
+  pixel by pixel against another GIF reader, and with thousands of damaged files.
+- **Newstring.mcc** (5 KB): a string for whole or decimal numbers, with a program's own
+  edit hook or word separators.
+- **Popfrimage.mui** and **Frimagedisplay.mui** (7 and 5 KB): one button for a frame and
+  the background inside it. TheBar's settings page uses it when the settings program
+  runs as MUI 5; its two Background buttons now set the frame as well.
+
+All are separate files, opened only by a program that uses them.
+
+## 1.3b4 (2026-12-27, not released)
 
 ### New
 
