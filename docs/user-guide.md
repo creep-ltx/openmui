@@ -17,14 +17,14 @@ MUI 5. Its look and memory use follow MUI 3.8.
 ## Memory and speed
 
 Cycle-exact FS-UAE emulation, OS 3.1, 4 MB fast RAM (MUI 5: OS 3.2.1),
-OpenMUI 1.2 measured 2026-12-26, the others 2026-11-23 (Zune68: Beta 5,
-2026.11.22). Not measured on a real Amiga.
+OpenMUI 1.2 measured 2026-12-26, MUI 3.8 and MUI 5 2026-11-23, Zune68 Beta 7
+(2026.12.19) 2026-12-27. Not measured on a real Amiga.
 
 | | OpenMUI | MUI 3.8 | Zune68 | MUI 5 |
 |---|---:|---:|---:|---:|
-| MUI-Demo, first program | 430.3 KB | 460.3 KB | 672.3 KB | 1,293.7 KB |
-| Each further program | 186.9 KB | 210.6-218.9 KB | 267.9 KB | 427-435 KB |
-| Inserting 1,000 list rows, A1200 | 210 ms | 6,653 ms | 674-683 ms | 20,244-20,302 ms |
+| MUI-Demo, first program | 430.3 KB | 460.3 KB | 683.0 KB | 1,293.7 KB |
+| Each further program | 186.9 KB | 210.6-218.9 KB | 268.4 KB | 427-435 KB |
+| Inserting 1,000 list rows, A1200 | 210 ms | 6,653 ms | 637-654 ms | 20,244-20,302 ms |
 
 Further figures: [README](../README.md#speed).
 

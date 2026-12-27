@@ -86,8 +86,8 @@ th { color: var(--text-secondary); font-weight: 600; }
 <div class="wrap">
   <button class="toggle" id="theme" type="button">Light / dark</button>
   <h1>OpenMUI in numbers</h1>
-  <p class="lede">OpenMUI 1.2 next to Zune68 Beta 5 (2026.11.22), MUI 3.8 and MUI 5. All figures were measured in
-  emulated Amigas (FS-UAE, cycle-exact; A1200 68EC020 and 68030 at 50 MHz, A600, OS 3.1 unless noted), not on a real Amiga. OpenMUI 1.2 measured 2026-12-26, the others 2026-11-25 (MUI 3.8 and MUI 5 measured again with 1.2: most within 2 %); memory of MUI 5 and the library alone: 2026-11-23.</p>
+  <p class="lede">OpenMUI 1.2 next to Zune68 Beta 7 (2026.12.19), MUI 3.8 and MUI 5. All figures were measured in
+  emulated Amigas (FS-UAE, cycle-exact; A1200 68EC020 and 68030 at 50 MHz, A600, OS 3.1 unless noted), not on a real Amiga. OpenMUI 1.2 measured 2026-12-26, Zune68 2026-12-27, the others 2026-11-25 (MUI 3.8 and MUI 5 measured again with 1.2: most within 2 %); memory of MUI 5 and the library alone: 2026-11-23.</p>
 
   <div class="lineage card" style="padding:12px 18px">
     <b>Zune</b> (AROS) <span>&rarr;</span> <b>Zune68</b> (Stefan Reinauer's port to AmigaOS 3) <span>&rarr;</span>
@@ -96,15 +96,15 @@ th { color: var(--text-secondary); font-weight: 600; }
 
   <div data-sec="headline" class="tiles">
     <div class="tile"><div class="k">First program, memory</div><div class="v">430.3 KB</div>
-      <div class="d">MUI 3.8: 460.3 &middot; MUI 5: 1,294 (2026-11-23) &middot; Zune68 Beta 5: 672</div></div>
+      <div class="d">MUI 3.8: 460.3 &middot; MUI 5: 1,294 (2026-11-23) &middot; Zune68 Beta 7: 683</div></div>
     <div class="tile"><div class="k">Each further program</div><div class="v">186.9 KB</div>
-      <div class="d">MUI 3.8: 211&ndash;219 &middot; MUI 5: 427&ndash;435 (2026-11-23) &middot; Zune68 Beta 5: 268</div></div>
+      <div class="d">MUI 3.8: 211&ndash;219 &middot; MUI 5: 427&ndash;435 (2026-11-23) &middot; Zune68 Beta 7: 268</div></div>
     <div class="tile"><div class="k">Operations at least as fast as MUI 3.8</div><div class="v">26 of 26</div>
       <div class="d">A1200, A1200/030 and A600; started at 12 of 26</div></div>
     <div class="tile"><div class="k">Operations faster than MUI 5</div><div class="v">26 of 26</div>
       <div class="d">1.3 to 96&times; faster (OS 3.2.1); a third of its memory</div></div>
     <div class="tile"><div class="k">Inserting 1,000 list entries</div><div class="v">32&times; faster</div>
-      <div class="d">210 ms against MUI 3.8's 6,650 ms and Zune68 Beta 5's 675 ms (A1200)</div></div>
+      <div class="d">210 ms against MUI 3.8's 6,650 ms and Zune68 Beta 7's 646 ms (A1200)</div></div>
   </div>
 
   <div data-sec="memory" class="card">
@@ -152,22 +152,22 @@ th { color: var(--text-secondary); font-weight: 600; }
   </div>
 
   <div data-sec="zune68" class="card">
-    <h2>Against Zune68 Beta 5</h2>
-    <p class="sub">Zune68 Beta 5 (2026.11.22, as released) and OpenMUI 1.2, the same test on the same machine (A1200, OS 3.1), measured 2026-11-25 and 2026-12-26. Each bar is the library's time as a share of MUI 3.8's; shorter is faster.</p>
+    <h2>Against Zune68 Beta 7</h2>
+    <p class="sub">Zune68 Beta 7 (2026.12.19, as released) and OpenMUI 1.2, the same test on the same machine (A1200, OS 3.1), measured 2026-12-27 and 2026-12-26 (MUI 3.8 2026-11-25). Each bar is the library's time as a share of MUI 3.8's; shorter is faster.</p>
     <div class="legend" id="cmplegend"></div>
     <svg id="cmp"></svg>
     <div class="facts">
-      <div><b>7 of 26</b><span>operations in which Zune68 takes less time than MUI 3.8 (starting an empty program, list insert of 100 and 1,000 rows, list sort, button click, list scroll by page, text set); OpenMUI: 26 of 26</span></div>
-      <div><b>1.02&ndash;4.88</b><span>Zune68's time over OpenMUI's in all 26 operations on the A1200 (text set 1.02, starting an empty program 1.58: 14.8 against 9.4 ms)</span></div>
-      <div><b>0.87</b><span>Zune68's time over OpenMUI's at opening and closing a menu on an A600 (40.1 against 46.0&ndash;46.1 ms), the one operation of 26 there below 1: it stops before Zune68's menu is shown (IDCMP_MENUVERIFY); until the menu has been shown and closed it is 119.4 against 46.3 ms, measured 2026-11-23</span></div>
-      <div><b>4.9&times;</b><span>faster adding one list entry on OpenMUI (7.2 against 35.0 ms)</span></div>
-      <div><b>3.3&times;</b><span>faster bringing back an iconified program (311 against 1,037 ms)</span></div>
-      <div><b>2.6&ndash;3.2&times;</b><span>faster inserting 1,000 list rows (210 against 675 ms) and setting a radio button (8.3 against 21.5 ms)</span></div>
-      <div><b>1.6&ndash;1.8&times;</b><span>faster relayout, typing, creating windows and opening and closing a window</span></div>
-      <div><b>2&ndash;14 %</b><span>faster at text set, scrolling a page of a list, iconify and button click</span></div>
-      <div><b>672 KB</b><span>MUI-Demo's first program on Zune68 against 430.3 KB on OpenMUI (each further program 268 against 187 KB); Zune68's 434 KB library has every class inside and its 39 add-on classes are separate files</span></div>
+      <div><b>9 of 26</b><span>operations in which Zune68 takes less time than MUI 3.8 (starting an empty program, list insert of 100 and 1,000 rows, list sort, button click, list scroll by page, slider set, notify chain, text set); full redraw and iconify are about level; OpenMUI: 26 of 26</span></div>
+      <div><b>1.02&ndash;4.77</b><span>Zune68's time over OpenMUI's in all 26 operations on the A1200 (text set 1.02, starting an empty program 1.72: 16.1 against 9.4 ms)</span></div>
+      <div><b>0.87</b><span>Zune68's time over OpenMUI's at opening and closing a menu on an A600 (40.0 against 46.0&ndash;46.1 ms), the one operation of 26 there below 1: it stops before Zune68's menu is shown (IDCMP_MENUVERIFY); until the menu has been shown and closed it is 119.8 against 46.0&ndash;50.5 ms</span></div>
+      <div><b>4.8&times;</b><span>faster adding one list entry on OpenMUI (7.2 against 34.2 ms)</span></div>
+      <div><b>3.2&times;</b><span>faster bringing back an iconified program (311 against 990 ms)</span></div>
+      <div><b>2.3&ndash;3.1&times;</b><span>faster inserting 1,000 list rows (210 against 646 ms) and setting a radio button (8.3 against 19.0 ms)</span></div>
+      <div><b>1.5&ndash;1.7&times;</b><span>faster relayout, typing, creating windows and opening and closing a window</span></div>
+      <div><b>2&ndash;15 %</b><span>faster at text set, slider set, notify chain, scrolling a page of a list, iconify and button click</span></div>
+      <div><b>683 KB</b><span>MUI-Demo's first program on Zune68 against 430.3 KB on OpenMUI (each further program 268 against 187 KB); Zune68's 445 KB library has every class inside and its 39 add-on classes are separate files</span></div>
     </div>
-    <p class="note">On OS 3.2.1 (Zune68 reports MUI 5 on every OS) Zune68 is faster than MUI 5 in 23 of 26 operations (2026-11-25); cycle set, radio set and list insert of one row take 1.5 to 1.8 times MUI 5's time. OpenMUI is faster than MUI 5 in all 26, and Zune68 takes 1.03 to 4.72 times OpenMUI's time in 25 of them; menu open + close is level (20.0 ms, both ask for IDCMP_MENUVERIFY there).</p>
+    <p class="note">On OS 3.2.1 (Zune68 reports MUI 5 on every OS) Zune68 is faster than MUI 5 in 23 of 26 operations (2026-12-27); cycle set, radio set and list insert of one row take 1.5 to 1.6 times MUI 5's time. OpenMUI is faster than MUI 5 in all 26, and Zune68 takes 1.02 to 4.70 times OpenMUI's time in 23 of them; slider set and notify chain are 2&nbsp;% faster on Zune68, and menu open + close is level (20.0 ms, both ask for IDCMP_MENUVERIFY there).</p>
   </div>
 
   <div data-sec="progress" class="card">
@@ -191,7 +191,7 @@ th { color: var(--text-secondary); font-weight: 600; }
   </div>
 
   <p class="note">Sources: docs/lean/measurements.md and docs/production.md in the OpenMUI repository
-  (github.com/creep-ltx/openmui). Emulator figures: OpenMUI 1.2 of 2026-12-26, the others 2026-11-25 (MUI 5 memory and library alone 2026-11-23).</p>
+  (github.com/creep-ltx/openmui). Emulator figures: OpenMUI 1.2 of 2026-12-26, Zune68 Beta 7 of 2026-12-27, the others 2026-11-25 (MUI 5 memory and library alone 2026-11-23).</p>
 </div>
 <div class="tip" id="tip"></div>
 </div>
@@ -201,131 +201,131 @@ const LIBS = [
   { id: 'openmui', name: 'OpenMUI', color: 'var(--s-openmui)' },
   { id: 'mui38',   name: 'MUI 3.8',       color: 'var(--s-mui38)' },
   { id: 'mui5',    name: 'MUI 5',         color: 'var(--s-mui5)' },
-  { id: 'zune68',  name: 'Zune68 Beta 5', color: 'var(--s-zune68)' },
+  { id: 'zune68',  name: 'Zune68 Beta 7', color: 'var(--s-zune68)' },
 ];
-// KB; null = not measured yet. Zune68 = Beta 5 (2026.11.22) as released. OpenMUI first/further and file: 1.2, 2026-12-26 (MUI 3.8, Zune68: A1200/030 run of 2026-11-25); MUI 5, library alone and the other files: 2026-11-23.
+// KB; null = not measured yet. Zune68 = Beta 7 (2026.12.19) as released. OpenMUI first/further and file: 1.2, 2026-12-26 (MUI 3.8: A1200/030 run of 2026-11-25; Zune68: 2026-12-27); MUI 5, library alone and the other files: 2026-11-23.
 const MEM = {
-  first:   { openmui: 430.3, mui38: 460.3, mui5: 1293.7, zune68: 672.3 },
-  further: { openmui: 186.9, mui38: 214.7, mui5: 431.3, zune68: 267.9 },
-  lib:     { openmui: 248.5, mui38: 238.5, mui5: 581.0, zune68: 433.3 },
-  file:    { openmui: 231.6, mui38: 166.4, mui5: 565.5, zune68: 433.7 },
+  first:   { openmui: 430.3, mui38: 460.3, mui5: 1293.7, zune68: 683.0 },
+  further: { openmui: 186.9, mui38: 214.7, mui5: 431.3, zune68: 268.4 },
+  lib:     { openmui: 248.5, mui38: 238.5, mui5: 581.0, zune68: 443.6 },
+  file:    { openmui: 231.6, mui38: 166.4, mui5: 565.5, zune68: 444.8 },
 };
-const MEMNOTE = { further: 'MUI 3.8: 210.6–218.8 KB, midpoint shown', file: 'Library file only. Class files on top (stripped): MUI 3.8 271 KB, OpenMUI 343 KB (loaded only when used), MUI 5 2,054 KB, Zune68 803 KB (39 add-on class files). OpenMUI file (stripped): 1.2; MUI 3.8 and MUI 5 of 2026-11-19, Zune68 of 2026-11-23.' };
-// ms per operation, A1200 (68EC020), measured 2026-11-25, OS 3.1: [name, MUI 3.8, OpenMUI 1.2 (2026-12-26), Zune68 Beta 5]; midpoint of the range over the instances.
+const MEMNOTE = { further: 'MUI 3.8: 210.6–218.8 KB, midpoint shown', file: 'Library file only. Class files on top (stripped): MUI 3.8 271 KB, OpenMUI 343 KB (loaded only when used), MUI 5 2,054 KB, Zune68 801 KB (39 add-on class files). OpenMUI file (stripped): 1.2; MUI 3.8 and MUI 5 of 2026-11-19, Zune68 Beta 7.' };
+// ms per operation, A1200 (68EC020), measured 2026-11-25, OS 3.1: [name, MUI 3.8, OpenMUI 1.2 (2026-12-26), Zune68 Beta 7]; midpoint of the range over the instances.
 const SPEED = [
-  ["Prefs + empty program", 92.41, 9.38, 14.82],
-  ["Program + windows created", 236.55, 167.97, 265.75],
-  ["Window open + close", 523.2, 373.46, 601.05],
-  ["Full redraw", 150.7, 133.62, 153.4],
-  ["Relayout", 207.05, 173.03, 307.05],
-  ["Slider set", 4.04, 2.74, 4.44],
-  ["Notify chain", 7.82, 5.69, 9.09],
-  ["Cycle set", 2.45, 2.03, 4.87],
-  ["Radio set", 15.55, 8.28, 21.47],
-  ["Text set", 2.5, 2.35, 2.4],
-  ["List: insert 1", 10.33, 7.17, 35.02],
-  ["List: insert 100", 829.85, 57.91, 107.95],
-  ["List: insert 1,000", 6650.05, 210.26, 675.2],
-  ["List: select", 21.14, 18.92, 23.92],
-  ["List: scroll a line", 14.64, 13.24, 18.51],
-  ["List: scroll a page", 44.4, 39.74, 43.32],
-  ["List: sort 1,000", 657.8, 94.73, 110.45],
-  ["Button click", 22.59, 15.7, 17.95],
-  ["Typing", 7.78, 6.59, 10.77],
-  ["Backspace", 7.67, 6.52, 10.41],
-  ["Menu open + close", 13.3, 13.08, 19.99],
-  ["Iconify", 83.75, 75.34, 85.25],
-  ["Uniconify", 446.85, 310.5, 1037.35],
-  ["Register page", 53.63, 42.82, 60.03],
-  ["Popup open + close", 120, 94.7, 139.95],
-  ["Window resize", 255.1, 220.09, 360.2]
+  ["Prefs + empty program", 92.41, 9.38, 16.13],
+  ["Program + windows created", 236.55, 167.97, 259.22],
+  ["Window open + close", 523.2, 373.46, 580.13],
+  ["Full redraw", 150.7, 133.62, 147.62],
+  ["Relayout", 207.05, 173.03, 295.9],
+  ["Slider set", 4.04, 2.74, 2.86],
+  ["Notify chain", 7.82, 5.69, 5.91],
+  ["Cycle set", 2.45, 2.03, 4.6],
+  ["Radio set", 15.55, 8.28, 19],
+  ["Text set", 2.5, 2.35, 2.39],
+  ["List: insert 1", 10.33, 7.17, 34.17],
+  ["List: insert 100", 829.85, 57.91, 103.87],
+  ["List: insert 1,000", 6650.05, 210.26, 645.53],
+  ["List: select", 21.14, 18.92, 23.28],
+  ["List: scroll a line", 14.64, 13.24, 18.11],
+  ["List: scroll a page", 44.4, 39.74, 42.4],
+  ["List: sort 1,000", 657.8, 94.73, 108.59],
+  ["Button click", 22.59, 15.7, 18.05],
+  ["Typing", 7.78, 6.59, 10.92],
+  ["Backspace", 7.67, 6.52, 10.59],
+  ["Menu open + close", 13.3, 13.08, 19.98],
+  ["Iconify", 83.75, 75.34, 83.46],
+  ["Uniconify", 446.85, 310.5, 990.12],
+  ["Register page", 53.63, 42.82, 58.17],
+  ["Popup open + close", 120, 94.7, 139.96],
+  ["Window resize", 255.1, 220.09, 360.16]
 ];
-// OS 3.2.1, measured 2026-11-25: [name, MUI 5, OpenMUI behaving as MUI 5, Zune68 Beta 5]; midpoint of the range over the instances. Shortened text set has no MUI 5 figure on 2026-11-25 (OpenMUI 3.12, Zune68 3.23 ms) and is left out.
+// OS 3.2.1, measured 2026-11-25: [name, MUI 5, OpenMUI behaving as MUI 5, Zune68 Beta 7]; midpoint of the range over the instances. Shortened text set has no MUI 5 figure on 2026-11-25 (OpenMUI 3.16, Zune68 Beta 7 3.22 ms) and is left out.
 const SPEED5 = [
-  ["Prefs + empty program", 306.75, 10.82, 15.81],
-  ["Program + windows created", 578.55, 176.04, 274.7],
-  ["Window open + close", 1014.6, 417.35, 640.35],
-  ["Full redraw", 206.4, 140.06, 159],
-  ["Relayout", 317, 181.94, 316.55],
-  ["Slider set", 6.75, 3.04, 4.76],
-  ["Notify chain", 12.77, 6.28, 9.73],
-  ["Cycle set", 2.74, 2.07, 4.05],
-  ["Radio set", 11.88, 8.41, 21.77],
-  ["Text set", 2.25, 1.61, 1.67],
-  ["List: insert 1", 22.85, 7.25, 34.25],
-  ["List: insert 100", 2034.9, 57.08, 107.9],
-  ["List: insert 1,000", 20238.5, 210.33, 691.6],
-  ["List: select", 39.16, 18.81, 21.59],
-  ["List: scroll a line", 21.12, 14.59, 16.81],
-  ["List: scroll a page", 56.89, 39.97, 41.34],
-  ["List: sort 1,000", 2307.15, 138.35, 153.4],
-  ["Button click", 21.27, 15.79, 18.17],
-  ["Typing", 15.25, 7.46, 10.81],
-  ["Backspace", 14.68, 7.36, 10.43],
-  ["Menu open + close", 25.8, 19.99, 19.98],
-  ["Iconify", 196.6, 96.89, 103.85],
-  ["Uniconify", 1219.55, 344.71, 1074.2],
-  ["Register page", 88.59, 45.14, 54.28],
-  ["Popup open + close", 536.65, 103.63, 139.75],
-  ["Window resize", 290.1, 170.09, 240.1]
+  ["Prefs + empty program", 306.75, 10.82, 17.55],
+  ["Program + windows created", 578.55, 176.04, 269.25],
+  ["Window open + close", 1014.6, 417.35, 620.76],
+  ["Full redraw", 206.4, 140.06, 152.96],
+  ["Relayout", 317, 181.94, 307.1],
+  ["Slider set", 6.75, 3.04, 2.99],
+  ["Notify chain", 12.77, 6.28, 6.17],
+  ["Cycle set", 2.74, 2.07, 4.03],
+  ["Radio set", 11.88, 8.41, 19.34],
+  ["Text set", 2.25, 1.61, 1.66],
+  ["List: insert 1", 22.85, 7.25, 34.07],
+  ["List: insert 100", 2034.9, 57.08, 105.52],
+  ["List: insert 1,000", 20238.5, 210.33, 666.75],
+  ["List: select", 39.16, 18.81, 21.61],
+  ["List: scroll a line", 21.12, 14.59, 16.96],
+  ["List: scroll a page", 56.89, 39.97, 40.95],
+  ["List: sort 1,000", 2307.15, 138.35, 151.17],
+  ["Button click", 21.27, 15.79, 18.11],
+  ["Typing", 15.25, 7.46, 10.93],
+  ["Backspace", 14.68, 7.36, 10.6],
+  ["Menu open + close", 25.8, 19.99, 19.99],
+  ["Iconify", 196.6, 96.89, 101.86],
+  ["Uniconify", 1219.55, 344.71, 1046.98],
+  ["Register page", 88.59, 45.14, 53.76],
+  ["Popup open + close", 536.65, 103.63, 139.84],
+  ["Window resize", 290.1, 170.09, 240.22]
 ];
-// A1200 with a 68030 at 50 MHz, 20 MB fast, OS 3.1, measured 2026-11-25: [name, MUI 3.8, OpenMUI 1.2 (2026-12-26), Zune68 Beta 5]; midpoint of the range over four instances (MUI 3.8, Zune68: two).
+// A1200 with a 68030 at 50 MHz, 20 MB fast, OS 3.1, measured 2026-11-25: [name, MUI 3.8, OpenMUI 1.2 (2026-12-26), Zune68 Beta 7]; midpoint of the range over four instances (MUI 3.8: two).
 const SPEED030 = [
-  ["Prefs + empty program", 129.1, 9.86, 15.18],
-  ["Program + windows created", 290.45, 178.67, 276.95],
-  ["Window open + close", 575.5, 390.68, 623.45],
-  ["Full redraw", 152.35, 140.05, 161.25],
-  ["Relayout", 211.4, 181.45, 323.5],
-  ["Slider set", 4.21, 2.91, 4.71],
-  ["Notify chain", 8.13, 6.03, 9.64],
-  ["Cycle set", 2.57, 2.19, 5.05],
-  ["Radio set", 16.42, 8.9, 22.98],
-  ["Text set", 2.55, 2.4, 2.45],
-  ["List: insert 1", 10.61, 7.49, 36.27],
-  ["List: insert 100", 851.6, 59.57, 113.05],
-  ["List: insert 1,000", 6842.9, 220.04, 707],
-  ["List: select", 21.81, 19.59, 24.33],
-  ["List: scroll a line", 14.98, 13.45, 18.85],
-  ["List: scroll a page", 46.14, 40.82, 44.59],
-  ["List: sort 1,000", 658.55, 96.72, 114.3],
-  ["Button click", 23.88, 16.72, 19.32],
-  ["Typing", 8.41, 7.13, 11.41],
-  ["Backspace", 8.33, 7.02, 11.04],
+  ["Prefs + empty program", 129.1, 9.86, 17.1],
+  ["Program + windows created", 290.45, 178.67, 284.88],
+  ["Window open + close", 575.5, 390.68, 621.14],
+  ["Full redraw", 152.35, 140.05, 155.72],
+  ["Relayout", 211.4, 181.45, 321.15],
+  ["Slider set", 4.21, 2.91, 3.04],
+  ["Notify chain", 8.13, 6.03, 6.27],
+  ["Cycle set", 2.57, 2.19, 5.01],
+  ["Radio set", 16.42, 8.9, 20.42],
+  ["Text set", 2.55, 2.4, 2.46],
+  ["List: insert 1", 10.61, 7.49, 36.23],
+  ["List: insert 100", 851.6, 59.57, 115.04],
+  ["List: insert 1,000", 6842.9, 220.04, 728.97],
+  ["List: select", 21.81, 19.59, 24.81],
+  ["List: scroll a line", 14.98, 13.45, 19.27],
+  ["List: scroll a page", 46.14, 40.82, 44.87],
+  ["List: sort 1,000", 658.55, 96.72, 111.5],
+  ["Button click", 23.88, 16.72, 19.1],
+  ["Typing", 8.41, 7.13, 11.58],
+  ["Backspace", 8.33, 7.02, 11.23],
   ["Menu open + close", 13.89, 13.67, 19.98],
-  ["Iconify", 98.59, 75.88, 87.67],
-  ["Uniconify", 496.85, 324.51, 1077.2],
-  ["Register page", 55.52, 45, 62.87],
-  ["Popup open + close", 120, 98.45, 139.95],
-  ["Window resize", 230.1, 220.09, 360.2]
+  ["Iconify", 98.59, 75.88, 89.46],
+  ["Uniconify", 496.85, 324.51, 1090.64],
+  ["Register page", 55.52, 45, 64.1],
+  ["Popup open + close", 120, 98.45, 139.98],
+  ["Window resize", 230.1, 220.09, 365.11]
 ];
-// A600 (68000, 4 MB fast), OS 3.1, measured 2026-11-25: [name, MUI 3.8, OpenMUI 1.2 (2026-12-26), Zune68 Beta 5]; midpoint of the range over the instances.
+// A600 (68000, 4 MB fast), OS 3.1, measured 2026-11-25: [name, MUI 3.8, OpenMUI 1.2 (2026-12-26), Zune68 Beta 7]; midpoint of the range over the instances.
 const SPEED600 = [
-  ["Prefs + empty program", 360.5, 36.28, 61.67],
-  ["Program + windows created", 940.15, 691.93, 1067.45],
-  ["Window open + close", 1764.65, 1291.94, 2192.45],
-  ["Full redraw", 472.95, 446.79, 532.5],
-  ["Relayout", 700.75, 612.41, 1169],
-  ["Slider set", 15.43, 10.21, 16.05],
-  ["Notify chain", 30.01, 21.13, 32.84],
-  ["Cycle set", 9.36, 7.94, 18.7],
-  ["Radio set", 60.49, 32.36, 82.37],
+  ["Prefs + empty program", 360.5, 36.28, 68.09],
+  ["Program + windows created", 940.15, 691.93, 1066.45],
+  ["Window open + close", 1764.65, 1291.94, 2135.21],
+  ["Full redraw", 472.95, 446.79, 514.36],
+  ["Relayout", 700.75, 612.41, 1139.22],
+  ["Slider set", 15.43, 10.21, 10.55],
+  ["Notify chain", 30.01, 21.13, 21.71],
+  ["Cycle set", 9.36, 7.94, 19.16],
+  ["Radio set", 60.49, 32.36, 74.39],
   ["Text set", 9.69, 9.24, 9.39],
-  ["List: insert 1", 32.44, 28.56, 126.1],
-  ["List: insert 100", 2747, 208.7, 423.15],
-  ["List: insert 1,000", 23960.2, 859.37, 2765.7],
-  ["List: select", 65.06, 61.25, 77.32],
-  ["List: scroll a line", 40.04, 37.17, 56.5],
-  ["List: scroll a page", 153.75, 136.02, 149.7],
-  ["List: sort 1,000", 2495.6, 382.15, 434.85],
-  ["Button click", 91.73, 64.15, 74.54],
-  ["Typing", 31.63, 26.07, 43.81],
-  ["Backspace", 31.26, 25.64, 42.49],
-  ["Menu open + close", 46.58, 46.06, 40.14],
-  ["Iconify", 302.4, 229.54, 265.7],
-  ["Uniconify", 1538.2, 1130.65, 4005.3],
-  ["Register page", 163.15, 146.83, 219.4],
-  ["Popup open + close", 404.65, 340.19, 483.95],
-  ["Window resize", 620.9, 585.55, 795.65]
+  ["List: insert 1", 32.44, 28.56, 125.58],
+  ["List: insert 100", 2747, 208.7, 414.86],
+  ["List: insert 1,000", 23960.2, 859.37, 2727.15],
+  ["List: select", 65.06, 61.25, 76.86],
+  ["List: scroll a line", 40.04, 37.17, 56.1],
+  ["List: scroll a page", 153.75, 136.02, 148.59],
+  ["List: sort 1,000", 2495.6, 382.15, 432.68],
+  ["Button click", 91.73, 64.15, 75.02],
+  ["Typing", 31.63, 26.07, 44.52],
+  ["Backspace", 31.26, 25.64, 43.17],
+  ["Menu open + close", 46.58, 46.06, 40.01],
+  ["Iconify", 302.4, 229.54, 266.55],
+  ["Uniconify", 1538.2, 1130.65, 3962.43],
+  ["Register page", 163.15, 146.83, 217.27],
+  ["Popup open + close", 404.65, 340.19, 471.62],
+  ["Window resize", 620.9, 585.55, 795.32]
 ];
 
 const ROUNDS = [['Start (lean)', 12], ['Speed round 1', 19], ['Speed round 2', 23], ['Speed round 3', 24], ['Rewrites, 2026-11-19', 26], ['Speed round, 2026-11-23', 26], ['Second round, 2026-11-23', 26], ['Trim round 1, 2026-11-25', 26], ['1.2, 2026-12-26', 26]];
@@ -382,7 +382,7 @@ function memChart(id, key) {
 }
 memChart('memFirst', 'first'); memChart('memFurther', 'further'); memChart('memLib', 'lib'); memChart('memFile', 'file');
 document.getElementById('mempending').textContent =
-  'First and further program: OpenMUI 1.2 measured 2026-12-26, the others 2026-11-25, on OS 3.1 (MUI 5: 2026-11-23, OS 3.2.1). Library alone: 2026-11-23, not re-measured. The library file and "library alone" are larger for OpenMUI than for MUI 3.8 because MUI 3.8 keeps more of its code in separate class files; what a program actually costs is the first two charts.';
+  'First and further program: OpenMUI 1.2 measured 2026-12-26, Zune68 Beta 7 2026-12-27, MUI 3.8 2026-11-25, on OS 3.1 (MUI 5: 2026-11-23, OS 3.2.1). Library alone: 2026-11-23, not re-measured (Zune68 Beta 7: 2026-12-27). The library file and "library alone" are larger for OpenMUI than for MUI 3.8 because MUI 3.8 keeps more of its code in separate class files; what a program actually costs is the first two charts.';
 (function () {
   const t = document.getElementById('memTable');
   const rows = [['First program', 'first'], ['Each further program', 'further'], ['Library alone', 'lib'], ['Library file', 'file']];
@@ -439,14 +439,14 @@ speedChart('speed030', SPEED030, 'MUI 3.8', 'var(--s-openmui)');
       el('text', { x: labelW + w + 6, y: yy + barH - 2, class: 'val' }, svg, Math.round(p) + ' %');
     });
     const hit = el('rect', { x: 0, y: y - 4, width: W, height: rowH, class: 'hit' }, svg);
-    hover(hit, `<b>${r.n}</b><br>MUI 3.8 ${r.m} ms<br>OpenMUI ${r.o} ms<br>Zune68 Beta 5 ${r.z} ms`);
+    hover(hit, `<b>${r.n}</b><br>MUI 3.8 ${r.m} ms<br>OpenMUI ${r.o} ms<br>Zune68 Beta 7 ${r.z} ms`);
   });
   el('line', { x1: labelW + sx(100), x2: labelW + sx(100), y1: top - 6, y2: H, class: 'refline' }, svg);
 })();
 (function () {
   const f = v => v == null ? '—' : v.toLocaleString('en', { maximumFractionDigits: 1 });
   const t = document.getElementById('speedTable');
-  t.innerHTML = '<tr><th>Operation (ms)</th><th>MUI 3.8</th><th>OpenMUI</th><th>Zune68 Beta 5</th><th>MUI 5*</th><th>OpenMUI as MUI 5*</th><th>Zune68 Beta 5 as MUI 5*</th></tr>' +
+  t.innerHTML = '<tr><th>Operation (ms)</th><th>MUI 3.8</th><th>OpenMUI</th><th>Zune68 Beta 7</th><th>MUI 5*</th><th>OpenMUI as MUI 5*</th><th>Zune68 Beta 7 as MUI 5*</th></tr>' +
     SPEED.map(r => { const m5 = SPEED5.find(x => x[0] === r[0]) || [];
       return `<tr><td>${r[0]}</td><td>${f(r[1])}</td><td>${f(r[2])}</td><td>${f(r[3])}</td><td>${f(m5[1])}</td><td>${f(m5[2])}</td><td>${f(m5[3])}</td></tr>`; }).join('');
 })();

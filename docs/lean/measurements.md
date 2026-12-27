@@ -1889,6 +1889,9 @@ notify chain 0.64-0.65, radio set 0.88).
 Memory (MUI-Demo cold, `measure.sh`, bytes; first program / each further): Beta 7 682,952 / 268,352 (two instances the same),
 Beta 5 672,304 / 267,872-267,936, OpenMUI 1.2 430,320 / 186,912, MUI 3.8 460,296 / 210,696-218,824.
 
+The library alone, opened (`libonly.sh`, OS 3.1): Beta 7 443,568 bytes (twice), Beta 5 433,336 in the same session, as on
+2026-11-23. File: Beta 7 444,752 bytes, its 39 class files 801,408.
+
 List dragging: in MUI 3.8's DragnDrop demo an entry of "Available Fields" can be dragged to "Visible Fields" with Beta 7
 (their 064f1b44) and not with OpenMUI 1.2, with the same mouse events: list.c sets MUIA_Draggable but never calls
 MUIM_DoDrag. MUI 3.8 itself does not react to these injected moves (IECLASS_POINTERPOS), so it was no control here.
