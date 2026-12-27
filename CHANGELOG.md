@@ -6,6 +6,19 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.3b8 (2026-12-27, public beta)
+
+Credit where it was missing. The programs work as in 1.3b7.
+
+### Changed
+
+- The amigazen project is credited for the parts of OpenMUI that come from its
+  [Mushin](https://github.com/amigazen/mushin) by way of Zune68: the test program
+  `opentest`, parts of the clipping and redraw calls and of the preferences program's
+  System page, and the public headers. `ACKNOWLEDGEMENTS` lists the files. Thanks to the
+  amigazen project for pointing it out.
+- The figures for Zune68 in the documentation are for its Beta 7.
+
 ## 1.3b7 (2026-12-27, public beta)
 
 Names left from Zune, from which OpenMUI came. The credit to Zune and AROS stays, and so
