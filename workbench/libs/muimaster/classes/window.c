@@ -3732,6 +3732,7 @@ static __attribute__((noinline)) void WheelMessage(
 {
     struct WindowEventCursor cursor;
     struct IntuiMessage key = *imsg;
+    struct Window *win = data->wd_RenderInfo.mri_Window;
     ULONG deadkey = 0;
     WORD x = 0, y = 0;
 
@@ -3740,11 +3741,18 @@ static __attribute__((noinline)) void WheelMessage(
         x = ((struct IntuiWheelData *)imsg->IAddress)->WheelX;
         y = ((struct IntuiWheelData *)imsg->IAddress)->WheelY;
     }
+    /* over the help bubble (bubbleengine.c): the window under it */
+    if (key.IDCMPWindow != win)
+    {
+        key.MouseX = win->WScreen->MouseX - win->LeftEdge;
+        key.MouseY = win->WScreen->MouseY - win->TopEdge;
+        key.IDCMPWindow = win;
+    }
     ReplyMsg((struct Message *)imsg);
 
     BeginEventDispatch(data, &cursor);
     cursor.next = (struct MinNode *)&data->wd_EHList.mlh_Tail;
-    while (cursor.next && data->wd_RenderInfo.mri_Window == key.IDCMPWindow
+    while (cursor.next && data->wd_RenderInfo.mri_Window == win
         && (x || y))
     {
         /* replied to nobody */
