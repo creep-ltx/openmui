@@ -13,8 +13,23 @@
  * menu, MUI 3.8's gadget), made the first time one is set: a plain String
  * keeps only the pointer (string.c, string_ext) */
 struct ZuneStringGadget;
+
+/* A state of the text to go back to (Amiga-Z, Shift-Amiga-Z; the menu).
+ * Typing in one go makes one per word. */
+struct ZuneStringUndo
+{
+    struct ZuneStringUndo *next;
+    ULONG chars;                /* NumChars */
+    ULONG pos;                  /* BufferPos */
+    char text[1];               /* chars, and the NUL */
+};
+#define STRING_UNDO_MAX 16      /* states kept */
+
 struct MUI_StringExt
 {
+    struct ZuneStringUndo *undo, *redo; /* the latest first */
+    ULONG undo_pos;             /* where the edit of the run goes on */
+    UWORD undo_op;              /* SE_CHAR, SE_BS or SE_DEL; 0: no run */
     STRPTR SecBuffer;           /* MUIA_String_Secret: '*' x BufferSize-1 */
     CONST_STRPTR placeholder;   /* MUIA_String_Placeholder (MSDF_PLACEHOLDER) */
     Object *KeyUpFocus;         /* BetterString */
@@ -189,8 +204,9 @@ enum
 #define SE_COPY    19
 #define SE_CUT     20   /* arg: copy even with nothing marked (DoCopyCut) */
 #define SE_PASTE   21
-#define SE_NONE    22   /* a key String eats and does nothing with */
-#define SE_COUNT   23
+#define SE_UNDO    22
+#define SE_REDO    23
+#define SE_COUNT   24
 
 /* The library's editing, as the modules (mui45.c, stringx.c) call it:
  * edit does an SE_* operation and answers TIP_*; the rest are the buffer
@@ -213,6 +229,7 @@ struct ZuneStringOps
     struct MUI_StringExt *(*ext)(struct MUI_StringData *);
     BOOL (*add_char)(struct MUI_StringData *, unsigned char);
     void (*select)(struct MUI_StringData *, LONG);
+    void (*undo_note)(struct MUI_StringData *, ULONG op, LONG arg);
 };
 
 #endif

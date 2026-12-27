@@ -191,6 +191,63 @@ static BOOL Buffer_SetSecret(struct MUI_StringData *data, BOOL secret)
     return TRUE;
 }
 
+/* One list of undo states freed */
+static void string_undo_free(struct ZuneStringUndo **list)
+{
+    struct ZuneStringUndo *u;
+
+    while ((u = *list))
+    {
+        *list = u->next;
+        FreeVec(u);
+    }
+}
+
+static __attribute__((noinline)) void string_undo_clear(
+    struct MUI_StringExt *x)
+{
+    string_undo_free(&x->undo);
+    string_undo_free(&x->redo);
+    x->undo_op = 0;
+}
+
+/* Before the user's edit op (SE_*, 0: any other): the text is kept for
+ * Undo, unless the edit goes on where the last one of its kind ended (one
+ * state for a word typed, for characters deleted one after the other).
+ * Not a secret's. Without memory there is nothing to undo. */
+static __attribute__((noinline)) void string_undo_note(
+    struct MUI_StringData *data, ULONG op, LONG arg)
+{
+    struct MUI_StringExt *x;
+    struct ZuneStringUndo *u, **last;
+    ULONG pos = data->BufferPos;
+    BOOL run;
+    int n;
+
+    if ((data->msd_Flags & MSDF_SECRET) || !(x = string_ext(data)))
+        return;
+    run = op && op == x->undo_op && pos == x->undo_pos && !x->redo
+        && !(data->msd_Flags & MSDF_MARKING)
+        && !(op == SE_CHAR && arg != ' ' && pos > 0
+            && data->Buffer[pos - 1] == ' ');
+    x->undo_op = op == SE_CHAR || op == SE_BS || op == SE_DEL ? op : 0;
+    x->undo_pos = op == SE_CHAR ? pos + 1 : op == SE_BS ? pos - 1 : pos;
+    if (run)
+        return;
+    string_undo_free(&x->redo);
+    if ((u = AllocVec(sizeof(*u) + data->NumChars, MEMF_ANY)))
+    {
+        u->chars = data->NumChars;
+        u->pos = pos;
+        memcpy(u->text, data->Buffer, u->chars + 1);
+        u->next = x->undo;
+        x->undo = u;
+        for (n = STRING_UNDO_MAX, last = &x->undo; *last && n > 0; n--)
+            last = &(*last)->next;
+        string_undo_free(last);
+    }
+}
+
 /**************************************************************************
  Buffer_SetNewContents
  Initialize buffer with a string, replace former content if any. Returns
@@ -226,7 +283,10 @@ static BOOL Buffer_SetNewContents(struct MUI_StringData *data,
         data->BufferPos = data->NumChars;
     data->DispPos = 0;
     if (data->ext)
+    {
         data->ext->MlTopLine = data->ext->MlLeftCol = 0;
+        string_undo_clear(data->ext);   /* another text: nothing to undo */
+    }
     data->msd_Flags |= MSDF_ACKED;
     return TRUE;
 }
@@ -723,6 +783,7 @@ static __attribute__((noinline)) void string_free(
     FreeVec(data->Buffer);
     if (x)
     {
+        string_undo_clear(x);
         if (x->edit_menu) MUI_DisposeObject(x->edit_menu);
         FreeVec(x->SecBuffer);
         FreeVec(x->gadget);
@@ -1571,6 +1632,7 @@ static __attribute__((noinline)) ULONG String_Edit(struct IClass *cl,
             return 0;
         }
         data->msd_RedrawReason = DO_UNKNOWN;
+        string_undo_note(data, op, arg);
         if (arg < 32)   /* a newline in a Multiline String */
         {
             Buffer_KillMarked(data);
@@ -1602,6 +1664,7 @@ static __attribute__((noinline)) ULONG String_Edit(struct IClass *cl,
     case SE_BSSOL:
         if (!writable)
             return 0;
+        string_undo_note(data, op, 0);
         if (!Buffer_KillMarked(data) && data->BufferPos > 0)
         {
             if (op == SE_BSSOL)
@@ -1622,6 +1685,7 @@ static __attribute__((noinline)) ULONG String_Edit(struct IClass *cl,
     case SE_DELEOL:
         if (!writable)
             return 0;
+        string_undo_note(data, op, 0);
         if (!Buffer_KillMarked(data))
         {
             if (op == SE_DELEOL)
@@ -1641,9 +1705,14 @@ static __attribute__((noinline)) ULONG String_Edit(struct IClass *cl,
         moved = data->BufferPos != oldpos;
         break;
 
-    case SE_COPY:
     case SE_CUT:
     case SE_PASTE:
+        if (writable)
+            string_undo_note(data, 0, 0);
+        /* fall through */
+    case SE_COPY:
+    case SE_UNDO:
+    case SE_REDO:
         /* in the String module: 1 edited, 2 moved */
         {
             ULONG r = String_Clip(cl, obj, op | (arg ? 0x100 : 0));
@@ -1716,7 +1785,8 @@ static const struct ZuneStringOps string_ops =
     String_Edit, Buffer_KillMarked, Buffer_Delete, Buffer_InsertText,
     Buffer_GetPrevWordIndex, Buffer_GetSuccWordIndex,
     String_WordEnd, Buffer_GetMarkedRange, clipboard_write_text,
-    String_Acknowledge, string_ext, Buffer_AddChar, Buffer_Select
+    String_Acknowledge, string_ext, Buffer_AddChar, Buffer_Select,
+    string_undo_note
 };
 
 /* The Textinput methods (MUI 4/5): in the module; a program that gets
@@ -1757,7 +1827,7 @@ static const ULONG ti_methods[SE_COUNT - MUIKEY_UP] =
     MUIM_Textinput_DoLineEnd, MUIM_Textinput_HandleChar,
     MUIM_Textinput_DoBS, MUIM_Textinput_DoBSSOL, MUIM_Textinput_DoDel,
     MUIM_Textinput_DoDelEOL, MUIM_Textinput_DoCopy, MUIM_Textinput_DoCut,
-    MUIM_Textinput_DoPaste, MUIM_Textinput_DoUndo
+    MUIM_Textinput_DoPaste, MUIM_Textinput_DoUndo, MUIM_Textinput_DoRedo
 };
 
 /* A key's editing: directly for MUI 3.8, else as the Textinput method,
@@ -1789,7 +1859,7 @@ static LONG String_KeyOp(UBYTE code, UWORD qual)
         case 'c': return SE_COPY;
         case 'x': return SE_CUT;
         case 'v': return SE_PASTE;
-        case 'z': return SE_NONE;   /* MUI 5's Undo */
+        case 'z': return shift ? SE_REDO : SE_UNDO;
         }
         return -1;
     }

@@ -279,6 +279,43 @@ int main(int argc, char **argv)
     printf("library %u.%u\n", MUIMasterBase->lib_Version,
         MUIMasterBase->lib_Revision);
 
+    if (argc > 1 && !strcmp(argv[1], "undo"))
+    {
+        /* Amiga-Z and Shift-Amiga-Z (OpenMUI 1.3) */
+        int i;
+#define UNDO() key(letters['z' - 'a'], AMIGAKEY)
+#define REDO() key(letters['z' - 'a'], AMIGAKEY | SHIFT)
+        activate(plain);
+        UNDO();                     show(plain, "undo, nothing done yet");
+        type(" one two");           show(plain, "type one two");
+        UNDO();                     show(plain, "undo");
+        UNDO();                     show(plain, "undo");
+        UNDO();                     show(plain, "undo, nothing left");
+        REDO();                     show(plain, "redo");
+        REDO();                     show(plain, "redo");
+        REDO();                     show(plain, "redo, nothing left");
+        key(K_BS, 0); key(K_BS, 0); show(plain, "backspace twice");
+        UNDO();                     show(plain, "undo");
+        key(letters['x' - 'a'], AMIGAKEY); show(plain, "amiga-x (all)");
+        UNDO();                     show(plain, "undo");
+        key(K_LEFT, SHIFT); key(K_DEL, 0); key(K_DEL, 0);
+                                    show(plain, "line start, del twice");
+        type("Q");                  show(plain, "type Q");
+        UNDO(); UNDO();             show(plain, "undo twice");
+        REDO(); type("W");          show(plain, "redo, type W");
+        REDO();                     show(plain, "redo after an edit");
+        for (i = 0; i < 20; i++) { type("a"); key(K_BS, 0); }
+        for (i = 0; i < 60; i++) UNDO();
+                                    show(plain, "20 changes, undo 60 times");
+        SetAttrs(plain, MUIA_String_Contents, (ULONG)"program", TAG_DONE);
+        UNDO();                     show(plain, "set by the program, undo");
+        activate(secret);
+        type("abc"); UNDO();        show(secret, "secret abc, undo");
+        activate(maxlen);
+        type("abcdefgh"); UNDO();   show(maxlen, "maxlen 6, undo");
+        goto end;
+    }
+
     /* 1. Typing, cursor and deleting in the plain String */
     activate(plain);
     show(plain, "active");
@@ -474,6 +511,7 @@ int main(int argc, char **argv)
         Delay(400);
     }
 
+end:
     CloseDevice((APTR)io);
     DeleteIORequest((APTR)io);
     DeleteMsgPort(port);

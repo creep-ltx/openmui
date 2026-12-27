@@ -17,6 +17,10 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 - **The middle mouse button scrolls such a group**: held down, the contents'
   offset follows the pointer one to one, as measured on MUI 3.8; twice as far
   with Shift, four times with Control, eight times with Alt.
+- **Undo and redo in string gadgets**: Amiga-Z and Shift-Amiga-Z, and in the edit
+  menu; a word at a time while typing, the last 16 states. Not in password
+  fields; the history ends when the program sets another text. The Textinput
+  methods `DoUndo` and `DoRedo` (MUI 4/5) do the same.
 - `MUIA_Virtgroup_Input`: FALSE turns scrolling with the mouse buttons off
   (HTMLview and Busy's settings page ask for it).
 - `MUIA_Scrollgroup_NoHorizBar` and `MUIA_Scrollgroup_NoVertBar` (MUI 4/5): no

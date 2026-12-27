@@ -940,6 +940,7 @@ static const struct { ULONG method; UBYTE op; UBYTE writable; } ti_edits[] =
     { MUIM_Textinput_DoCopy, SE_COPY, 0 }, { MUIM_Textinput_DoCut, SE_CUT, 0 },
     { MUIM_Textinput_DoCopyCut, SE_CUT, 0 },
     { MUIM_Textinput_DoPaste, SE_PASTE, 1 },
+    { MUIM_Textinput_DoUndo, SE_UNDO, 1 }, { MUIM_Textinput_DoRedo, SE_REDO, 1 },
     { MUIM_Textinput_DoLeft, MUIKEY_LEFT, 0 },
     { MUIM_Textinput_DoRight, MUIKEY_RIGHT, 0 },
     { MUIM_Textinput_DoPrevWord, MUIKEY_WORDLEFT, 0 },
@@ -1036,6 +1037,7 @@ IPTR zune_string_textinput(struct IClass *cl, Object *obj, Msg msg,
     case MUIM_Textinput_DoDelWord:
         if (!writable)
             return 0;
+        ops->undo_note(data, 0, 0);
         if (!(edited = ops->kill_marked(data)))
         {
             stop = data->BufferPos;
@@ -1052,6 +1054,7 @@ IPTR zune_string_textinput(struct IClass *cl, Object *obj, Msg msg,
     case MUIM_Textinput_DoCutLine:
         if (!writable)
             return 0;
+        ops->undo_note(data, 0, 0);
         start = 0;
         stop = data->NumChars;
         if (TI_MULTILINE(data))
@@ -1093,6 +1096,7 @@ IPTR zune_string_textinput(struct IClass *cl, Object *obj, Msg msg,
     case MUIM_Textinput_DoToggleCaseEOW:
         if (!writable)
             return 0;
+        ops->undo_note(data, 0, 0);
         stop = msg->MethodID == MUIM_Textinput_DoToggleCase ?
             MIN(data->BufferPos + 1, data->NumChars) :
             ops->word_end(data, data->BufferPos);
@@ -1109,6 +1113,7 @@ IPTR zune_string_textinput(struct IClass *cl, Object *obj, Msg msg,
     case MUIM_Textinput_DoDecrementDec:
         if (!writable)
             return 0;
+        ops->undo_note(data, 0, 0);
         edited = Ti_AddToNumber(data, ops,
             msg->MethodID == MUIM_Textinput_DoIncrementDec ? 1 : -1);
         break;
@@ -1172,7 +1177,7 @@ IPTR zune_string_textinput(struct IClass *cl, Object *obj, Msg msg,
         return TRUE;
 
     default:
-        /* Undo, file requesters, popups and URLs are not available in a
+        /* File requesters, popups and URLs are not available in a
          * String */
         return 0;
     }

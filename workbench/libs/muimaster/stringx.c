@@ -111,7 +111,43 @@ static void string_copy(struct MUI_StringData *data,
         clipboard_write_text(&data->Buffer[start], stop - start);
 }
 
-/* SE_COPY, SE_CUT and SE_PASTE of String_Edit (classes/string.c): 1 when
+/* The text exchanged with the latest state on the undo or the redo list,
+ * which the present one goes to the other list for. States equal to the
+ * text (an edit that changed nothing) are passed over. */
+static ULONG string_undo(struct MUI_StringData *data, BOOL redo)
+{
+    struct MUI_StringExt *x = data->ext;
+    struct ZuneStringUndo **from, **to, *u, *now;
+
+    if (!x)
+        return 0;
+    from = redo ? &x->redo : &x->undo;
+    to = redo ? &x->undo : &x->redo;
+    while ((u = *from) && u->chars == data->NumChars
+        && !memcmp(u->text, data->Buffer, u->chars))
+    {
+        *from = u->next;
+        FreeVec(u);
+    }
+    if (!u || u->chars >= data->BufferSize
+        || !(now = AllocVec(sizeof(*now) + data->NumChars, MEMF_ANY)))
+        return 0;
+    now->chars = data->NumChars;
+    now->pos = data->BufferPos;
+    memcpy(now->text, data->Buffer, now->chars + 1);
+    now->next = *to;
+    *to = now;
+    *from = u->next;
+    memcpy(data->Buffer, u->text, u->chars + 1);
+    data->NumChars = u->chars;
+    data->BufferPos = u->pos;
+    FreeVec(u);
+    x->undo_op = 0;
+    data->msd_Flags &= ~(MSDF_MARKING | MSDF_TIMARK);
+    return 1;
+}
+
+/* SE_COPY, SE_CUT, SE_PASTE, SE_UNDO and SE_REDO of String_Edit (classes/string.c): 1 when
  * the contents changed, 2 when only the mark did */
 ULONG zune_string_clip(struct IClass *cl, Object *obj, ULONG op, LONG arg,
     const struct ZuneStringOps *ops)
@@ -143,6 +179,10 @@ ULONG zune_string_clip(struct IClass *cl, Object *obj, ULONG op, LONG arg,
             || ops->buffer_delete(data, 0, data->NumChars))
             r = 1;
         break;
+
+    case SE_UNDO:
+    case SE_REDO:
+        return writable ? string_undo(data, op == SE_REDO) : 0;
 
     case SE_PASTE:
         if (writable)
@@ -187,7 +227,7 @@ ULONG zune_string_clip(struct IClass *cl, Object *obj, ULONG op, LONG arg,
 }
 
 /* MUIM_ContextMenuBuild of a String with the default menu (the program
- * gave none): Edit with Cut, Copy, Paste, Select all, made once */
+ * gave none): Edit with Undo, Redo, Cut, Copy, Paste, Select all, made once */
 static IPTR string_menu_build(Object *obj, struct MUI_StringData *data,
     const struct ZuneStringOps *ops)
 {
@@ -201,6 +241,9 @@ static IPTR string_menu_build(Object *obj, struct MUI_StringData *data,
         /* static: 120 bytes off the stack frame (MUI_MakeObjectA reads it) */
         static const struct NewMenu items[] = {
             {NM_TITLE, "Edit", NULL, 0, 0, NULL},
+            {NM_ITEM, "Undo", "Z", 0, 0, (APTR)5},
+            {NM_ITEM, "Redo", NULL, 0, 0, (APTR)6},
+            {NM_ITEM, NM_BARLABEL, NULL, 0, 0, NULL},
             {NM_ITEM, "Cut", "X", 0, 0, (APTR)1},
             {NM_ITEM, "Copy", "C", 0, 0, (APTR)2},
             {NM_ITEM, "Paste", "V", 0, 0, (APTR)3},
@@ -222,6 +265,10 @@ static IPTR string_menu_build(Object *obj, struct MUI_StringData *data,
             selected && !secret);
         DoMethod(x->edit_menu, MUIM_SetUData, 3, MUIA_Menuitem_Enabled,
             writable);
+        DoMethod(x->edit_menu, MUIM_SetUData, 5, MUIA_Menuitem_Enabled,
+            writable && x->undo);
+        DoMethod(x->edit_menu, MUIM_SetUData, 6, MUIA_Menuitem_Enabled,
+            writable && x->redo);
     }
     return (IPTR)x->edit_menu;
 }
@@ -238,11 +285,12 @@ static IPTR string_menu_choice(struct IClass *cl, Object *obj,
         data->BufferPos = 0;
         ops->select(data, data->NumChars);
     }
-    else if (action >= 1 && action <= 3)
+    else if (action >= 1 && action <= 6)
     {
-        static const UBYTE edit_ops[] = { SE_CUT, SE_COPY, SE_PASTE };
+        static const UBYTE edit_ops[] = { SE_CUT, SE_COPY, SE_PASTE, 0,
+            SE_UNDO, SE_REDO };
 
-        if (action != 3 && (data->msd_Flags & MSDF_SECRET)) return 0;
+        if (action < 3 && (data->msd_Flags & MSDF_SECRET)) return 0;
         if (ops->edit(cl, obj, data, edit_ops[action - 1], 0) & TIP_EDITED)
         {
             data->msd_Flags &= ~MSDF_ACKED;
