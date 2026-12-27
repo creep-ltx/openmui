@@ -517,6 +517,10 @@ struct MUIP_CreateFrameClippingRegion
     (MUIB_MUI | 0x004293e4)   /* MUI: V11 i.. LONG              */
 #define MUIA_MaxWidth \
     (MUIB_MUI | 0x0042f112)   /* MUI: V11 i.. LONG              */
+#define MUIA_MinHeight \
+    (MUIB_MUI | 0x0042c04a)   /* MUI: V20 i.. LONG              */
+#define MUIA_MinWidth \
+    (MUIB_MUI | 0x00424342)   /* MUI: V20 i.. LONG              */
 #define MUIA_Pressed \
     (MUIB_MUI | 0x00423535)   /* MUI: V4  ..g BOOL              */
 #define MUIA_RightEdge \
@@ -580,7 +584,8 @@ struct MUI_AreaLive
 #define AREA_CONTEXTZMENU(live) ((live)->x ? (live)->x->ContextZMenu : NULL)
 
 /* Attributes few objects set, made when one is: MUIA_FixWidthTxt,
- * MUIA_FixHeightTxt, MUIA_ContextMenu, MUIA_PointerType */
+ * MUIA_FixHeightTxt, MUIA_ContextMenu, MUIA_PointerType, MUI 4's
+ * MUIA_MinWidth and MUIA_MinHeight */
 struct MUI_AreaRare
 {
     CONST_STRPTR HardWidthTxt;
@@ -589,6 +594,8 @@ struct MUI_AreaRare
     IPTR PointerType;           /* built-in type or borrowed pointerclass */
     WORD MaxHeight;             /* MUIA_MaxHeight, with MADF_MAXHEIGHT */
     WORD MaxWidth;              /* MUIA_MaxWidth, with MADF_MAXWIDTH */
+    WORD MinHeight;             /* MUIA_MinHeight, MUIA_MinWidth; 0: none */
+    WORD MinWidth;
 };
 #define AREA_SELBACK(d) ((d)->mad_Live ? (d)->mad_Live->SelBack : NULL)
 #define AREA_CONTEXTMENU(d) ((d)->mad_Rare ? (d)->mad_Rare->ContextMenu : NULL)

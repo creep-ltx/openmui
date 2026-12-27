@@ -13,6 +13,7 @@
 
 #include <exec/types.h>
 #include <stddef.h>
+#include <devices/rawkeycodes.h>
 
 #include <clib/alib_protos.h>
 #include <proto/exec.h>
@@ -71,6 +72,14 @@ struct layout2d_elem
 struct GroupVirtual
 {
     struct MUI_EventHandlerNode ehn;
+    struct MUI_EventHandlerNode wheel;  /* the mouse wheel's raw keys and the
+                                         * middle button, after the objects
+                                         * inside had them */
+    LONG drag_offx, drag_offy;  /* the offsets and */
+    WORD drag_x, drag_y;        /* the pointer when the middle button went
+                                 * down */
+    ULONG mid_time;             /* a middle press' ie_micros at the first of
+                                 * the two handlers */
     LONG virt_offx, virt_offy;  /* diplay offsets */
     LONG old_virt_offx, old_virt_offy;  /* Saved virtual positions,
                                          * used for a scroll update */
@@ -178,6 +187,7 @@ _Static_assert(offsetof(struct MUI_MinMax, MinHeight)
 #define GROUP_NOFWD       (1<<14)   /* methods are not passed to the children */
 #define GROUP_XFULL       (1<<15)   /* x has room for the GroupVirtual */
 #define GROUP_LAYOUTHOOK  (1UL<<16) /* x->layout_hook is set */
+#define GROUP_NOINPUT     (1UL<<17) /* MUIA_Virtgroup_Input FALSE */
 #define GROUP_NEST_ONE    (1UL<<24) /* bits 24-31: InitChanges inside the first */
 #define GROUP_UPDATE      (GROUP_UPDATE_PAGE | GROUP_UPDATE_SCROLL)
 
@@ -1429,6 +1439,10 @@ IPTR Group__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Group_Virtual:
             _handle_bool_tag(data->flags, v, GROUP_VIRTUAL);
             break;
+
+        case MUIA_Virtgroup_Input:
+            _handle_bool_tag(data->flags, !v, GROUP_NOINPUT);
+            break;
         }
     }
 
@@ -1455,6 +1469,10 @@ IPTR Group__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             x->virt.ehn.ehn_Flags = MUI_EHF_GUIMODE;
             x->virt.ehn.ehn_Object = obj;
             x->virt.ehn.ehn_Class = cl;
+            x->virt.wheel = x->virt.ehn;
+            x->virt.wheel.ehn_Events = data->flags & GROUP_NOINPUT ?
+                IDCMP_RAWKEY : IDCMP_RAWKEY | IDCMP_MOUSEBUTTONS;
+            x->virt.wheel.ehn_Priority = -10;
             /* MUI_Redraw() installs a clip region for it, MUI_Layout()
              * adds its offsets */
             _flags(obj) |= MADF_ISVIRTUALGROUP;
@@ -2192,8 +2210,15 @@ IPTR Group__MUIM_Setup(struct IClass *cl, Object *obj,
     }
 
     if (data->flags & GROUP_VIRTUAL)
+    {
+        if (!(data->flags & GROUP_NOINPUT))
+            DoMethod(_win(obj), MUIM_Window_AddEventHandler,
+                (IPTR) &VX(data)->ehn);
+        /* the children's own handlers are in the list already: a virtual
+         * group inside this one hears the wheel first */
         DoMethod(_win(obj), MUIM_Window_AddEventHandler,
-            (IPTR) &VX(data)->ehn);
+            (IPTR) &VX(data)->wheel);
+    }
     return TRUE;
 }
 
@@ -2211,8 +2236,13 @@ IPTR Group__MUIM_Cleanup(struct IClass *cl, Object *obj, Msg msg)
     Object *child;
 
     if (data->flags & GROUP_VIRTUAL)
+    {
+        if (!(data->flags & GROUP_NOINPUT))
+            DoMethod(_win(obj), MUIM_Window_RemEventHandler,
+                (IPTR) &VX(data)->ehn);
         DoMethod(_win(obj), MUIM_Window_RemEventHandler,
-            (IPTR) &VX(data)->ehn);
+            (IPTR) &VX(data)->wheel);
+    }
     FOR_CHILD(&data->childlist, n, child)
         DoMethodA(child, msg);
     return DoSuperMethodA(cl, obj, msg);
@@ -4403,13 +4433,13 @@ IPTR Group__MUIM_DragQueryExtended(struct IClass *cl, Object *obj,
 /**************************************************************************
  MUIM_HandleEvent
 **************************************************************************/
-/* Its event handler in a virtual group's event mask, the mask changed */
-static void group_virt_events(Object *obj, struct GroupVirtual *v,
-    ULONG events)
+/* One of a virtual group's event handlers with another mask */
+static __attribute__((noinline)) void group_virt_events(Object *obj,
+    struct MUI_EventHandlerNode *ehn, ULONG events)
 {
-    DoMethod(_win(obj), MUIM_Window_RemEventHandler, (IPTR) &v->ehn);
-    v->ehn.ehn_Events = events;
-    DoMethod(_win(obj), MUIM_Window_AddEventHandler, (IPTR) &v->ehn);
+    DoMethod(_win(obj), MUIM_Window_RemEventHandler, (IPTR) ehn);
+    ehn->ehn_Events = events;
+    DoMethod(_win(obj), MUIM_Window_AddEventHandler, (IPTR) ehn);
 }
 
 /* A virtual group's offset on axis a (0 x, 1 y) after an autoscroll tick:
@@ -4437,8 +4467,107 @@ static __attribute__((noinline)) LONG group_autoscroll(Object *obj,
     return off;
 }
 
+/* off on an axis of the size shown, kept within the whole size */
+static LONG group_offset(LONG off, LONG whole, LONG shown)
+{
+    if (off > whole - shown)
+        off = whole - shown;
+    return off < 0 ? 0 : off;
+}
+
+/* The middle button held in a virtual group moves the contents' offsets
+ * with the pointer, one to one from where it was pressed (MUI 3.8,
+ * tests/lean/wheel13.c), twice as far with Shift, four times with Control
+ * and eight with Alt (MUI 3.7's changes). The last of the handlers: an
+ * object inside that uses the button eats it before. */
+static __attribute__((noinline)) IPTR group_middle(Object *obj,
+    struct GroupVirtual *v, struct IntuiMessage *im, BOOL inside)
+{
+    LONG x, y;
+    int shift = 0;
+
+    if (im->Class == IDCMP_MOUSEBUTTONS)
+    {
+        if (im->Code == MIDDLEDOWN && inside
+            && (v->virt_mwidth > _mwidth(obj)
+                || v->virt_mheight > _mheight(obj)))
+        {
+            /* The click's handler hears it first: this one is for the
+             * other, after the objects inside */
+            if (v->mid_time != im->Micros)
+            {
+                v->mid_time = im->Micros;
+                return 0;
+            }
+            v->drag_x = im->MouseX;
+            v->drag_y = im->MouseY;
+            v->drag_offx = v->virt_offx;
+            v->drag_offy = v->virt_offy;
+            group_virt_events(obj, &v->wheel,
+                v->wheel.ehn_Events | IDCMP_MOUSEMOVE);
+            return MUI_EventHandlerRC_Eat;
+        }
+        if (im->Code != MIDDLEUP || !(v->wheel.ehn_Events & IDCMP_MOUSEMOVE))
+            return 0;
+stop:
+        group_virt_events(obj, &v->wheel,
+            v->wheel.ehn_Events & ~IDCMP_MOUSEMOVE);
+        return MUI_EventHandlerRC_Eat;
+    }
+    /* released where this window did not hear it */
+    if (!(im->Qualifier & IEQUALIFIER_MIDBUTTON))
+        goto stop;
+    if (im->Qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))
+        shift = 1;
+    if (im->Qualifier & IEQUALIFIER_CONTROL)
+        shift += 2;
+    if (im->Qualifier & (IEQUALIFIER_LALT | IEQUALIFIER_RALT))
+        shift += 3;
+    x = group_offset(v->drag_offx
+        + ((LONG)(im->MouseX - v->drag_x) << shift), v->virt_mwidth,
+        _mwidth(obj));
+    y = group_offset(v->drag_offy
+        + ((LONG)(im->MouseY - v->drag_y) << shift), v->virt_mheight,
+        _mheight(obj));
+    if (x != v->virt_offx || y != v->virt_offy)
+        SetAttrs(obj, x != v->virt_offx ? MUIA_Virtgroup_Left : TAG_IGNORE, x,
+            y != v->virt_offy ? MUIA_Virtgroup_Top : TAG_IGNORE, y,
+            MUIA_Group_Forward, FALSE, TAG_DONE);
+    return MUI_EventHandlerRC_Eat;
+}
+
+/* The mouse wheel over a virtual group: a sixth of the shown area per
+ * notch (MUI 5's changelog), up and down, or to the sides with Shift, a
+ * sideways wheel or when only that axis has more to show. Eaten only when
+ * it scrolled, so that a group around this one goes on at the end. */
+static __attribute__((noinline)) IPTR group_wheel(Object *obj,
+    struct GroupVirtual *v, struct IntuiMessage *im)
+{
+    UWORD code = im->Code - RAWKEY_NM_WHEEL_UP; /* up, down, left, right */
+    BOOL side = (code & 2) != 0;
+    LONG size, step, off, old;
+
+    if (code > 3)
+        return 0;
+    if (!side && ((im->Qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))
+            || v->virt_mheight <= _mheight(obj)))
+        side = TRUE;
+    size = side ? _mwidth(obj) : _mheight(obj);
+    old = side ? v->virt_offx : v->virt_offy;
+    step = size / 6;
+    if (step < 1)
+        step = 1;
+    off = group_offset(code & 1 ? old + step : old - step,
+        side ? v->virt_mwidth : v->virt_mheight, size);
+    if (off == old)
+        return 0;
+    SetAttrs(obj, side ? MUIA_Virtgroup_Left : MUIA_Virtgroup_Top, off,
+        MUIA_Group_Forward, FALSE, TAG_DONE);
+    return MUI_EventHandlerRC_Eat;
+}
+
 /*
- * Handle virtual-group mouse/tick autoscroll only; never delegate to Area
+ * Handle virtual-group wheel and mouse/tick autoscroll only; never delegate to Area
  * here (a superclass with IDCMP_MOUSEBUTTONS handlers may call it without
  * the group's handler). SELECTDOWN inside starts ticks; another button
  * event removes them. Ticks outside adjust/clamp offsets by four pixels
@@ -4459,16 +4588,25 @@ IPTR Group__MUIM_HandleEvent(struct IClass *cl, Object *obj,
         && _between(_mtop(obj), im->MouseY, _mbottom(obj));
     switch (im->Class)
     {
+    case IDCMP_RAWKEY:
+        return inside ? group_wheel(obj, v, im) : 0;
+
+    case IDCMP_MOUSEMOVE:
+        return group_middle(obj, v, im, inside);
+
     case IDCMP_MOUSEBUTTONS:
+        /* (both handlers get these: the second finds the ticks on or off) */
         if (im->Code == SELECTDOWN)
         {
-            if (inside)
-                group_virt_events(obj, v,
+            if (inside && !(v->ehn.ehn_Events & IDCMP_INTUITICKS))
+                group_virt_events(obj, &v->ehn,
                     v->ehn.ehn_Events | IDCMP_INTUITICKS);
         }
         else if (v->ehn.ehn_Events & IDCMP_INTUITICKS)
-            group_virt_events(obj, v,
+            group_virt_events(obj, &v->ehn,
                 v->ehn.ehn_Events & ~IDCMP_INTUITICKS);
+        if ((im->Code & ~IECODE_UP_PREFIX) == MIDDLEDOWN)
+            return group_middle(obj, v, im, inside);
         break;
 
     case IDCMP_INTUITICKS:

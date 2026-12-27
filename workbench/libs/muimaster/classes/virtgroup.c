@@ -50,8 +50,8 @@
 *       setter clamps them against the laid-out viewport and content extents
 *       and moves children even when the object is not drawable.
 *       In virtual mode Group tracks mouse buttons and ticks for edge
-*       autoscroll. Virtgroup_Input does not control that behavior in this
-*       implementation.
+*       autoscroll, unless Virtgroup_Input is FALSE. The mouse wheel scrolls
+*       the group under the pointer.
 *
 *   NOTES
 *       Left/Top are implemented by Group's setter and getter but not its
@@ -172,19 +172,14 @@
 *       MUIA_Virtgroup_Input
 *
 *   FUNCTION
-*       Declared initialization flag without an implementation in the
-*       Virtgroup/Group classes.
+*       FALSE: pressing the mouse button in the group and moving outside does
+*       not scroll it. The mouse wheel still does.
 *
 *   INPUTS
-*       BOOL initialization declaration in the header; no local consumer, setter
-*       or getter.
+*       BOOL, default TRUE; initialize only.
 *
 *   NOTES
-*       Setting FALSE does not disable Group virtual mouse/tick autoscroll.
-*       Setting TRUE does not enable an additional input mode. Unrecognized
-*       getters may fall through to children through Group; that does not
-*       establish local support. No default behavior should be inferred from
-*       this unused declaration.
+*       Handled by Group.
 *
 */
 

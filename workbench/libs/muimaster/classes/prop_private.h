@@ -13,6 +13,7 @@
 #define calcscale16(x)
 #endif
 
+#define PROP_EVENTS (IDCMP_IDCMPUPDATE | IDCMP_RAWKEY)  /* the wheel */
 struct Prop_DATA
 {
     ULONG entries;
@@ -33,7 +34,7 @@ struct Prop_DATA
     UBYTE custom;
 
     Object *prop_object;
-    struct MUI_EventHandlerNode ehn;
+    struct MUI_EventHandlerNode ehn;    /* PROP_EVENTS and the knob's */
     LONG drag_click;            /* pointer offset in the knob, -1 idle */
     struct MUI_ImageSpec_intern *knob_img;
     /* (Zune's custom scrollbar buffers and display hook, 48 bytes, were

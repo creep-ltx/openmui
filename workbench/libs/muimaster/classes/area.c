@@ -1428,6 +1428,16 @@ static IPTR Area__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             }
             break;
 
+        case MUIA_MinHeight:
+            if (zune_area_rare(data))
+                data->mad_Rare->MinHeight = tag->ti_Data;
+            break;
+
+        case MUIA_MinWidth:
+            if (zune_area_rare(data))
+                data->mad_Rare->MinWidth = tag->ti_Data;
+            break;
+
         case MUIA_Selected:
             _handle_bool_tag(data->mad_Flags, tag->ti_Data, MADF_SELECTED);
             break;
@@ -2199,6 +2209,28 @@ void __area_finish_minmax(Object *obj, struct MUI_MinMax *MinMaxInfo)
     } else if (_flags(obj) & MADF_MAXWIDTH) {
         MinMaxInfo->MaxWidth = CLAMP(AREA_MAXWIDTH(data) + data->mad_subwidth,
                                      MinMaxInfo->MinWidth, MinMaxInfo->MaxWidth);
+    }
+
+    /* MUIA_MinWidth, MUIA_MinHeight: a larger minimum, which a smaller
+     * maximum follows */
+    if (data->mad_Rare)
+    {
+        LONG least = data->mad_Rare->MinWidth;
+
+        if (least > 0 && MinMaxInfo->MinWidth < (least += data->mad_subwidth))
+        {
+            MinMaxInfo->MinWidth = least;
+            if (MinMaxInfo->MaxWidth < least)
+                MinMaxInfo->MaxWidth = least;
+        }
+        least = data->mad_Rare->MinHeight;
+        if (least > 0
+            && MinMaxInfo->MinHeight < (least += data->mad_subheight))
+        {
+            MinMaxInfo->MinHeight = least;
+            if (MinMaxInfo->MaxHeight < least)
+                MinMaxInfo->MaxHeight = least;
+        }
     }
 
     /* MUI 3.9 raises a default below the minimum to it, but leaves one

@@ -6,6 +6,23 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.3b1 (not released yet)
+
+### New
+
+- **The mouse wheel scrolls groups with scrollbars** (Virtgroup, Scrollgroup) and
+  works over any scrollbar: a sixth of the shown area per notch as in MUI 5,
+  sideways with Shift. A list or an inner group under the pointer is scrolled
+  first; at its end the group around it goes on.
+- **The middle mouse button scrolls such a group**: held down, the contents'
+  offset follows the pointer one to one, as measured on MUI 3.8; twice as far
+  with Shift, four times with Control, eight times with Alt.
+- `MUIA_Virtgroup_Input`: FALSE turns scrolling with the mouse buttons off
+  (HTMLview and Busy's settings page ask for it).
+- `MUIA_Scrollgroup_NoHorizBar` and `MUIA_Scrollgroup_NoVertBar` (MUI 4/5): no
+  scrollbar on that axis.
+- `MUIA_MinWidth` and `MUIA_MinHeight` (MUI 4/5), used by BeeBase and MUIbase.
+
 ## 1.2.1 (2026-12-27)
 
 ### Fixed

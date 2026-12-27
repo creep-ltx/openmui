@@ -66,7 +66,7 @@ void zune_propknob_cleanup(Object *obj, struct Prop_DATA *data)
 {
     zune_imspec_cleanup(data->knob_img);
     data->knob_img = NULL;
-    data->ehn.ehn_Events = IDCMP_IDCMPUPDATE;
+    data->ehn.ehn_Events = PROP_EVENTS;
     data->custom = 0;
 }
 

@@ -5,6 +5,7 @@
 #include <exec/memory.h>
 #include <intuition/icclass.h>
 #include <intuition/gadgetclass.h>
+#include <devices/rawkeycodes.h>
 #include <clib/alib_protos.h>
 #include <proto/exec.h>
 #include <proto/graphics.h>
@@ -349,8 +350,9 @@ IPTR Prop__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     if (data->first < 0)
         data->first = 0;
 
-    data->ehn.ehn_Events = IDCMP_IDCMPUPDATE;
-    data->ehn.ehn_Priority = 0;
+    data->ehn.ehn_Events = PROP_EVENTS;
+    data->ehn.ehn_Priority = -1;    /* a list with a wheel step of its own
+                                     * comes first */
     data->ehn.ehn_Flags = 0;
     data->ehn.ehn_Object = obj;
     data->ehn.ehn_Class = cl;
@@ -882,6 +884,24 @@ IPTR Prop__MUIM_Hide(struct IClass *cl, Object *obj,
     return DoSuperMethodA(cl, obj, (Msg) msg);
 }
 
+/* The mouse wheel over the scroller: three steps (MUIA_Prop_DeltaFactor)
+ * per notch. Not for one in the window's border, whose box is not the
+ * object's. Eaten only when it moved. */
+static __attribute__((noinline)) IPTR prop_wheel(Object *obj,
+    struct Prop_DATA *data, struct IntuiMessage *im)
+{
+    UWORD code = im->Code - RAWKEY_NM_WHEEL_UP; /* up, down, left, right */
+    LONG first = data->first;
+
+    if (code > 3 || data->usewinborder
+        || !_isinobject(obj, im->MouseX, im->MouseY)
+        || (_flags(obj) & (MADF_CANDRAW | MADF_SHOWME | MADF_DISABLED))
+            != (MADF_CANDRAW | MADF_SHOWME))
+        return 0;
+    DoMethod(obj, code & 1 ? MUIM_Prop_Increase : MUIM_Prop_Decrease, 3);
+    return data->first != first ? MUI_EventHandlerRC_Eat : 0;
+}
+
 /*
  * Process matching IDCMPUPDATE GA_ID/PGA_Top tags; upscale, suppress
  * unchanged repeat updates and invoke setter with OnlyTrigger and release
@@ -893,6 +913,9 @@ IPTR Prop__MUIM_HandleEvent(struct IClass *cl, Object *obj,
     struct MUIP_HandleEvent *msg)
 {
     struct Prop_DATA *data = INST_DATA(cl, obj);
+
+    if (msg->imsg && msg->imsg->Class == IDCMP_RAWKEY)
+        return prop_wheel(obj, data, msg->imsg);
 
     if (msg->imsg && data->custom)
         return zune_propknob_event(obj, data, msg->imsg);

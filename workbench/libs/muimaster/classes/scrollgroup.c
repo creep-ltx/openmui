@@ -189,17 +189,14 @@
 *       MUIA_Scrollgroup_FreeHoriz
 *
 *   FUNCTION
-*       Declared attribute without a local implementation in Scrollgroup.
+*       FALSE: the contents do not scroll on the horizontal axis. The group then
+*       needs their whole minimum width and has no horizontal scroller.
 *
 *   INPUTS
-*       BOOL; header declares initialize only.
+*       BOOL, default TRUE; initialize only.
 *
 *   NOTES
-*       No constructor, setter, getter or layout branch consumes this attribute.
-*       This value does not constrain the content axis; layout uses actual
-*       content min/max information. Group fallback to child getters does not
-*       establish local support. No working default or state should be inferred
-*       from the declaration.
+*       With only one axis free there is no corner button either.
 *
 */
 /****** Scrollgroup.mui/MUIA_Scrollgroup_FreeVert ************
@@ -208,17 +205,14 @@
 *       MUIA_Scrollgroup_FreeVert
 *
 *   FUNCTION
-*       Declared attribute without a local implementation in Scrollgroup.
+*       FALSE: the contents do not scroll on the vertical axis. The group then
+*       needs their whole minimum height and has no vertical scroller.
 *
 *   INPUTS
-*       BOOL; header declares initialize only.
+*       BOOL, default TRUE; initialize only.
 *
 *   NOTES
-*       No constructor, setter, getter or layout branch consumes this attribute.
-*       This value does not constrain the content axis; layout uses actual
-*       content min/max information. Group fallback to child getters does not
-*       establish local support. No working default or state should be inferred
-*       from the declaration.
+*       With only one axis free there is no corner button either.
 *
 */
 /****** Scrollgroup.mui/MUIA_Scrollgroup_NoHorizBar ************
@@ -227,16 +221,15 @@
 *       MUIA_Scrollgroup_NoHorizBar
 *
 *   FUNCTION
-*       Declared attribute without a local implementation in Scrollgroup.
+*       TRUE: no horizontal scroller, even when the contents are larger than the
+*       group. They still scroll on that axis (mouse wheel, dragging out of the
+*       group, MUIA_Virtgroup_Left and _Top).
 *
 *   INPUTS
-*       BOOL; header declares initialize, set and get.
+*       BOOL, default FALSE; initialize, set and get.
 *
 *   NOTES
-*       No constructor, setter, getter or layout branch consumes this attribute.
-*       In-content bar visibility follows AutoBars regardless of this value.
-*       Group fallback to child getters does not establish local support. No
-*       working default or state should be inferred from the declaration.
+*       A change while the window is open lays the group out again.
 *
 */
 /****** Scrollgroup.mui/MUIA_Scrollgroup_NoVertBar ************
@@ -245,16 +238,15 @@
 *       MUIA_Scrollgroup_NoVertBar
 *
 *   FUNCTION
-*       Declared attribute without a local implementation in Scrollgroup.
+*       TRUE: no vertical scroller, even when the contents are larger than the
+*       group. They still scroll on that axis (mouse wheel, dragging out of the
+*       group, MUIA_Virtgroup_Left and _Top).
 *
 *   INPUTS
-*       BOOL; header declares initialize, set and get.
+*       BOOL, default FALSE; initialize, set and get.
 *
 *   NOTES
-*       No constructor, setter, getter or layout branch consumes this attribute.
-*       In-content bar visibility follows AutoBars regardless of this value.
-*       Group fallback to child getters does not establish local support. No
-*       working default or state should be inferred from the declaration.
+*       A change while the window is open lays the group out again.
 *
 */
 
@@ -348,7 +340,7 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
                     {
                         v = _minwidth(data->contents);
                         get(data->contents, MUIA_Virtgroup_MinWidth, &v);
-                        v += data->vert && !data->usewinborder ? _minwidth(data->vert) : 0;
+                        v += data->vert && !data->novert && !data->usewinborder ? _minwidth(data->vert) : 0;
                         mm->MinWidth = MAX(mm->MinWidth, v);
                         mm->DefWidth = MAX(mm->DefWidth, mm->MinWidth);
                         mm->MaxWidth = MAX(mm->MaxWidth, mm->DefWidth);
@@ -357,7 +349,7 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
                     {
                         v = _minheight(data->contents);
                         get(data->contents, MUIA_Virtgroup_MinHeight, &v);
-                        v += data->horiz && !data->usewinborder ? _minheight(data->horiz) : 0;
+                        v += data->horiz && !data->nohoriz && !data->usewinborder ? _minheight(data->horiz) : 0;
                         mm->MinHeight = MAX(mm->MinHeight, v);
                         mm->DefHeight = MAX(mm->DefHeight, mm->MinHeight);
                         mm->MaxHeight = MAX(mm->MaxHeight, mm->DefHeight);
@@ -368,8 +360,10 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
             {
                 WORD maxxxxwidth = 0;
                 WORD maxxxxheight = 0;
-                LONG vw = data->vert ? _minwidth(data->vert) : 0;
-                LONG hh = data->horiz ? _minheight(data->horiz) : 0;
+                LONG vw = data->vert && !data->novert ?
+                    _minwidth(data->vert) : 0;
+                LONG hh = data->horiz && !data->nohoriz ?
+                    _minheight(data->horiz) : 0;
                 LONG cminw = _minwidth(data->contents);
                 LONG cminh = _minheight(data->contents);
 
@@ -381,13 +375,13 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
                     get(data->contents, MUIA_Virtgroup_MinHeight, &cminh);
 
                 maxxxxwidth = cminw;
-                if (data->horiz && _minwidth(data->horiz) > maxxxxwidth)
+                if (hh && _minwidth(data->horiz) > maxxxxwidth)
                     maxxxxwidth = _minwidth(data->horiz);
                 maxxxxwidth += vw;
                 lm->lm_MinMax.MinWidth = maxxxxwidth;
 
                 maxxxxheight = cminh;
-                if (data->vert && _minheight(data->vert) > maxxxxheight)
+                if (vw && _minheight(data->vert) > maxxxxheight)
                     maxxxxheight = _minheight(data->vert);
                 maxxxxheight += hh;
                 lm->lm_MinMax.MinHeight = maxxxxheight;
@@ -437,8 +431,12 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
             LONG virt_minheight = 0;
             LONG virt_maxwidth;
             LONG virt_maxheight;
-            LONG vert_width = data->vert ? _minwidth(data->vert) : 0;
-            LONG horiz_height = data->horiz ? _minheight(data->horiz) : 0;
+            /* the bars there may be (MUIA_Scrollgroup_NoVertBar, _NoHorizBar:
+             * the axis scrolls without one) */
+            Object *vert = data->novert ? NULL : data->vert;
+            Object *horiz = data->nohoriz ? NULL : data->horiz;
+            LONG vert_width = vert ? _minwidth(vert) : 0;
+            LONG horiz_height = horiz ? _minheight(horiz) : 0;
             LONG lay_width = lm->lm_Layout.Width;
             LONG lay_height = lm->lm_Layout.Height;
             LONG cont_width = lay_width - _subwidth(data->contents);
@@ -473,7 +471,7 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
                 virt_height =
                     CLAMP(cont_height, virt_minheight, virt_maxheight);
 
-                if (data->horiz && virt_width > cont_width)
+                if (horiz && virt_width > cont_width)
                 {
                     cont_height -= horiz_height;
                     virt_height =
@@ -483,7 +481,7 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
                 //kprintf("      1: %d x %d   hbar %d  vbar %d\n",
                 //    cont_width, cont_height, hbar, vbar);
 
-                if (data->vert && virt_height > cont_height)
+                if (vert && virt_height > cont_height)
                 {
                     cont_width -= vert_width;
                     virt_width =
@@ -494,7 +492,7 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
                 //    cont_width, cont_height, hbar, vbar);
 
                 /* We need to check this a 2nd time!! */
-                if (!hbar && data->horiz && (virt_width > cont_width))
+                if (!hbar && horiz && (virt_width > cont_width))
                 {
                     cont_height -= horiz_height;
                     virt_height =
@@ -510,12 +508,12 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
              * unless MUIA_Scrollgroup_AutoBars asks to hide unneeded ones */
             if (!data->usewinborder && !data->autobars)
             {
-                if (!hbar && data->horiz)
+                if (!hbar && horiz)
                     cont_height -= horiz_height;
-                if (!vbar && data->vert)
+                if (!vbar && vert)
                     cont_width -= vert_width;
-                hbar = data->horiz != NULL;
-                vbar = data->vert != NULL;
+                hbar = horiz != NULL;
+                vbar = vert != NULL;
             }
 
             cont_width += _subwidth(data->contents);
@@ -531,7 +529,10 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
              * gadget. Hidden, the border arrows scrolled nothing
              * (tests/lean/borderarrows.c; MUI 3.8 scrolls) */
             if (data->usewinborder)
-                vbar = hbar = TRUE;
+            {
+                vbar = vert != NULL;
+                hbar = horiz != NULL;
+            }
             /* A bar exists only on an axis that scrolls (FreeHoriz,
              * FreeVert); the button only when both bars do */
             if (data->vert)
@@ -571,9 +572,9 @@ AROS_UFH3(ULONG, Scrollgroup_Layout_Function,
 
                 get(data->contents, MUIA_Virtgroup_Width, &vw);
                 get(data->contents, MUIA_Virtgroup_Height, &vh);
-                if (data->vert && (LONG)vh > _mheight(data->contents))
+                if (vert && (LONG)vh > _mheight(data->contents))
                     nv = TRUE;
-                if (data->horiz && (LONG)vw > _mwidth(data->contents)
+                if (horiz && (LONG)vw > _mwidth(data->contents)
                     - (nv && !vbar ? vert_width : 0))
                     nh = TRUE;
                 if (nv != vbar || nh != hbar)
@@ -781,6 +782,10 @@ IPTR Scrollgroup__OM_NEW(struct IClass *cl, Object *obj,
     data->usewinborder = usewinborder;
     data->autobars =
         GetTagData(MUIA_Scrollgroup_AutoBars, FALSE, msg->ops_AttrList);
+    data->nohoriz =
+        !!GetTagData(MUIA_Scrollgroup_NoHorizBar, FALSE, msg->ops_AttrList);
+    data->novert =
+        !!GetTagData(MUIA_Scrollgroup_NoVertBar, FALSE, msg->ops_AttrList);
 
     data->hook.h_Entry = (HOOKFUNC) Scrollgroup_Function;
     data->hook.h_Data = data;
@@ -838,6 +843,12 @@ IPTR Scrollgroup__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
     case MUIA_Scrollgroup_AutoBars:
         STORE = data->autobars;
         return 1;
+    case MUIA_Scrollgroup_NoHorizBar:
+        STORE = data->nohoriz;
+        return 1;
+    case MUIA_Scrollgroup_NoVertBar:
+        STORE = data->novert;
+        return 1;
     }
 
     return DoSuperMethodA(cl, obj, (Msg) msg);
@@ -846,19 +857,31 @@ IPTR Scrollgroup__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
 IPTR Scrollgroup__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 {
     struct Scrollgroup_DATA *data = INST_DATA(cl, obj);
-    struct TagItem *tag = FindTagItem(MUIA_Scrollgroup_AutoBars,
-        msg->ops_AttrList);
+    struct TagItem *tags = msg->ops_AttrList, *tag;
+    BOOL changed = FALSE;
 
-    if (tag && (BOOL)!!tag->ti_Data != data->autobars)
+    while ((tag = NextTagItem(&tags)))
     {
-        data->autobars = !!tag->ti_Data;
-        if (_flags(obj) & MADF_SETUP)
+        UBYTE *bar, on = tag->ti_Data != 0;
+
+        if (tag->ti_Tag == MUIA_Scrollgroup_AutoBars)
+            bar = &data->autobars;
+        else if (tag->ti_Tag == MUIA_Scrollgroup_NoHorizBar)
+            bar = &data->nohoriz;
+        else if (tag->ti_Tag == MUIA_Scrollgroup_NoVertBar)
+            bar = &data->novert;
+        else
+            continue;
+        if (*bar != on)
         {
-            /* Re-layout so scroller visibility follows the new mode */
-            if (DoMethod(obj, MUIM_Group_InitChange))
-                DoMethod(obj, MUIM_Group_ExitChange);
+            *bar = on;
+            changed = TRUE;
         }
     }
+    /* Re-layout so scroller visibility follows the new mode */
+    if (changed && (_flags(obj) & MADF_SETUP)
+        && DoMethod(obj, MUIM_Group_InitChange))
+        DoMethod(obj, MUIM_Group_ExitChange);
 
     return DoSuperMethodA(cl, obj, (Msg) msg);
 }

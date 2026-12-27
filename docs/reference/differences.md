@@ -46,8 +46,6 @@ they differ:
 | `MUIM_Application_Iconify` | declared, not handled by the Application dispatcher |
 | `MUIA_DoubleBuffer`, `MUIA_ExportID` | declared in `area.h`, not implemented by Area |
 | `MUIA_Prop_DoSmooth`, `MUIA_Prop_Slider` | declared, no consumer in Prop |
-| `MUIA_Virtgroup_Input` | declared, no implementation |
-| `MUIA_Scrollgroup_FreeHoriz`, `_FreeVert`, `_NoHorizBar`, `_NoVertBar` | declared, no local implementation |
 | `MUIA_Popstring_Button` replacement | "button replacement is not implemented" (its autodoc) |
 | `MUIA_Penadjust_PSIMode`, `MUIA_Coloradjust_ModeID` | declared, no local implementation |
 | `MUIA_List_Prop_*`, `MUIA_List_HorizProp_*` | not handled |

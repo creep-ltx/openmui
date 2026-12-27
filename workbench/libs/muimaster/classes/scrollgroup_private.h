@@ -13,7 +13,8 @@ struct Scrollgroup_DATA
     struct Hook hook;
     struct Hook *layout_hook;
     BOOL usewinborder;
-    BOOL autobars;              /* MUIA_Scrollgroup_AutoBars */
+    UBYTE autobars;             /* MUIA_Scrollgroup_AutoBars */
+    UBYTE nohoriz, novert;      /* MUIA_Scrollgroup_NoHorizBar, _NoVertBar */
 };
 
 #endif /* _SCROLLGROUP_PRIVATE_H_ */
