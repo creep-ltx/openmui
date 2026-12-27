@@ -13,7 +13,19 @@ the Lucide icons (ISC License, Copyright (c) 2026 Lucide Icons and
 Contributors) and the Inter font (SIL Open Font License 1.1, Copyright (c)
 2016 The Inter Project Authors, https://github.com/rsms/inter).
 
-Three fixes in muimaster.library (Group's nested InitChange count, a window's
+OpenMUI contains work of the amigazen project from Mushin
+(https://github.com/amigazen/mushin, AROS Public License 1.1), which came
+into it by way of Zune68:
+
+- in workbench/libs/muimaster: opentest.c, and parts of mui_addclipregion.c,
+  mui_addclipping.c, mui_removeclipregion.c, mui_redraw.c, muimaster_init.c
+  and support_amigaos.h
+- in workbench/prefs/Zune: parts of systemp.c, and headers in include/
+- the AmigaOS interface descriptions and headers made from them
+  (muimaster_lib.sfd and the clib, fd, inline, pragma, pragmas and proto
+  files of muimaster.library and muiscreen.library)
+
+Three more fixes in muimaster.library (Group's nested InitChange count, a window's
 requested height, MUI_RemoveClipRegion's clip stack) follow fixes the
 amigazen project made in Mushin (https://github.com/amigazen/mushin, AROS
 Public License 1.1), checked against MUI 3.8 and MUI 5 and written for

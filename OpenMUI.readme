@@ -126,6 +126,8 @@ Reports: https://github.com/creep-ltx/openmui/issues
 Origins and credits
 -------------------
 Zune: the MUI-compatible GUI toolkit of AROS, The AROS Development Team.
+Mushin: Zune for AmigaOS 3 by the amigazen project; parts of it are in
+Zune68 and OpenMUI (listed in ACKNOWLEDGEMENTS in the source).
 Zune68: Zune ported to AmigaOS 3 by Stefan Reinauer.
 OpenMUI: the lean edition of Zune68, rewritten for 68000-class machines.
 Bundled classes keep their authors' names and licences (see Source and
@@ -135,6 +137,7 @@ Source and licences
 -------------------
 Source.tar.gz in the archive has the complete source.
 OpenMUI: https://github.com/creep-ltx/openmui
+Mushin:  https://github.com/amigazen/mushin
 Zune68:  https://github.com/reinauer/zune68
 AROS:    https://github.com/aros-development-team/AROS
 The core is under the AROS Public License (LICENSE). The bundled classes

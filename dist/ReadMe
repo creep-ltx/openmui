@@ -12,7 +12,8 @@ studied black-box only: its behaviour was measured and its public
 documentation read; its code was never read or copied.
 
 Origins: Zune (The AROS Development Team), ported to AmigaOS 3 as Zune68
-(Stefan Reinauer); OpenMUI is the lean edition of Zune68.
+(Stefan Reinauer), with parts of Mushin (amigazen project); OpenMUI is the
+lean edition of Zune68.
 
 Home page, source, releases and problem reports:
 https://github.com/creep-ltx/openmui
@@ -156,6 +157,7 @@ Source and licences
 -------------------
 Source.tar.gz has the corresponding source and the native build tools.
 OpenMUI: https://github.com/creep-ltx/openmui
+Mushin: https://github.com/amigazen/mushin
 Zune68: https://github.com/reinauer/zune68
 AROS:   https://github.com/aros-development-team/AROS
 LICENSE has the AROS Public License; the bundled classes keep their own

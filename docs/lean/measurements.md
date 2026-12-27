@@ -1774,6 +1774,16 @@ Raw tables: `suite-real/mush-*` in the work folder (outside the repository).
 
 ### Is Zune68 forked from Mushin? What the code shows
 
+**Correction, 2026-12-27: the result below is wrong.** It compared 15 core files only. Over the whole tree, against Mushin
+of 2026-09-14 (978e1db, before Zune68's author contributed to it) and the AROS revision Zune68 started from, about 1,280
+non-trivial lines that are in Mushin and not in our AROS base or Mushin's AROS import are in Zune68's files of the same name of
+2026-10-08 (headers kept in two places are counted twice). `opentest.c`: 355 of Mushin's 391; `systemp.c` 44 of 44; `mui_redraw.c`
+53 of 73; `mui_addclipregion.c` 14 of 23; `mui_addclipping.c` 10 of 12; `mui_removeclipregion.c` 9 of 13; and the public
+headers and SFD files. So Zune68, and OpenMUI through it, contains Mushin's work. Zune68's git history starts from AROS and
+does not show it. The class files (window, group, list, ...) are indeed almost free of it. Credit: `ACKNOWLEDGEMENTS`.
+
+The text of 2026-11-26, kept as it was:
+
 Mushin's README says: "Zune68 ... is itself a fork of mushin, albeit one that does not acknowledge its origins".
 Checked against the sources:
 

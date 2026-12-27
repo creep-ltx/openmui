@@ -9,7 +9,8 @@ MUI 5. Its look and memory use follow MUI 3.8.
 > by Stefan Stuntz; MUI 4 and 5 come from the MUI team. OpenMUI is a separate
 > library that is compatible with MUI's programming interface. It is based on
 > Zune, the MUI-compatible toolkit of AROS (The AROS Development Team), as
-> ported to AmigaOS 3 by Stefan Reinauer (Zune68).
+> ported to AmigaOS 3 by Stefan Reinauer (Zune68), and contains parts of the
+> amigazen project's Mushin.
 
 **Version 1.3b7.** Problem reports: see
 [Reporting a problem](#reporting-a-problem).

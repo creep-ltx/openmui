@@ -208,6 +208,7 @@ plain text in `Docs/OpenMUI`.
 | | |
 |---|---|
 | **Zune** | The MUI-compatible GUI toolkit of [AROS](https://github.com/aros-development-team/AROS), by The AROS Development Team. |
+| **Mushin** | Zune for classic AmigaOS 3 by the amigazen project ([amigazen/mushin](https://github.com/amigazen/mushin)). Zune68, and through it OpenMUI, contains work from it; the files are listed in `ACKNOWLEDGEMENTS`. |
 | **Zune68** | Zune ported to classic AmigaOS 3 by Stefan Reinauer ([reinauer/zune68](https://github.com/reinauer/zune68)). |
 | **OpenMUI** | The lean edition of Zune68: rewritten classes for 68000-class machines, with MUI 3.8's look, memory use and speed as the target and MUI 3, 4 and 5 programs as the workload. |
 
