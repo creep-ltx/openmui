@@ -223,7 +223,7 @@ struct ZuneWintitleModule
     void (*hover_gone)(Object *);
     void (*scrollers)(Object *, struct MUI_RenderInfo *, Object **, ULONG);
 };
-/* The window border scrollers (MUIA_Window_Use{Right,Bottom}BorderScroller,
+/* The window border scrollers (MUIA_Window_Use{Right,Left,Bottom}BorderScroller,
  * MUI 5's scroll wrap): with gads NULL, the system images of render info
  * mri that the scrollers in which need and that are not made yet; else
  * the scrollers' gadgets for window obj into gads[6] (the vertical prop,
@@ -232,6 +232,7 @@ struct ZuneWintitleModule
  * module; without it a window has no border scrollers. */
 #define ZUNE_BS_RIGHT 1
 #define ZUNE_BS_BOTTOM 2
+#define ZUNE_BS_LEFT 4           /* the vertical one in the left border */
 void zune_window_scrollers(Object *obj, struct MUI_RenderInfo *mri,
     Object **gads, ULONG which);
 /* The hover background (MUICFG_Background_Hover, "" by default: nothing

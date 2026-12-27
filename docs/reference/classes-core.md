@@ -241,7 +241,7 @@ Difference: Event data is borrowed only for the call.
 | `MUIA_Window_ToolBox` |  |  |  | Request toolbox behavior. |
 | `MUIA_Window_TopEdge` | V4 | i.g | LONG | Request the next opening position. *TopEdge_Delta(p) is recognized only for p from 0 through 6, adding the offset below the screen bar or reference top plus the estimated top border.* |
 | `MUIA_Window_UseBottomBorderScroller` | V13 | isg | BOOL | Request native bottom-border scrollbar gadgets during opening. |
-| `MUIA_Window_UseLeftBorderScroller` | V13 | isg | BOOL | Declared in window.h, but not implemented by Window. |
+| `MUIA_Window_UseLeftBorderScroller` | V13 | is. | BOOL | Reserve a scroller in the window's left border for a Prop with MUIV_Prop_UseWinBorder_Left. |
 | `MUIA_Window_UseRightBorderScroller` | V13 | isg | BOOL | Request native right-border scrollbar gadgets during opening. |
 | `MUIA_Window_Width` | V4 | i.g | LONG | Request the window width. |
 | `MUIA_Window_Window` | V4 | ..g | struct Window | Return the native window while open, otherwise NULL. |

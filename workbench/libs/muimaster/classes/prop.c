@@ -225,11 +225,10 @@
 *       LONG; initialize only. Default None.
 *
 *   NOTES
-*       Right borrows mri_VertProp; Bottom borrows mri_HorizProp. Configure the
-*       window with the matching UseRightBorderScroller or
-*       UseBottomBorderScroller attribute. Left is declared but has no Show
-*       branch; other nonzero values likewise mark border mode without finding a
-*       gadget. No local setter/getter exists. Show writes the borrowed gadget
+*       Right and Left borrow mri_VertProp; Bottom borrows mri_HorizProp.
+*       Configure the window with the matching UseRightBorderScroller,
+*       UseLeftBorderScroller or UseBottomBorderScroller attribute. Other
+*       nonzero values mark border mode without finding a gadget. No local setter/getter exists. Show writes the borrowed gadget
 *       UserData; Hide does not dispose it, and Cleanup does not restore its
 *       UserData backlink.
 *
@@ -780,8 +779,15 @@ IPTR Prop__MUIM_Show(struct IClass *cl, Object *obj, struct MUIP_Show *msg)
     {
         switch (data->usewinborder)
         {
+        case MUIV_Prop_UseWinBorder_Left:
         case MUIV_Prop_UseWinBorder_Right:
+            /* the window has one vertical scroller, on either side */
             data->prop_object = muiRenderInfo(obj)->mri_VertProp;
+            if (data->prop_object
+                && !(((struct Gadget *)data->prop_object)->Activation
+                    & GACT_LEFTBORDER)
+                == (data->usewinborder == MUIV_Prop_UseWinBorder_Left))
+                data->prop_object = NULL;
             if (data->prop_object)
             {
                 /* Store pointer to this propclass object in

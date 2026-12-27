@@ -1043,15 +1043,16 @@ extern struct Library *MUIMasterBase;
 *       MUIA_Window_UseLeftBorderScroller
 *
 *   FUNCTION
-*       Declared in window.h, but not implemented by Window.
+*       Reserve a scroller in the window's left border for a Prop with
+*       MUIV_Prop_UseWinBorder_Left. Default FALSE.
 *
 *   INPUTS
-*       BOOL; declared initialize, set, get.
+*       BOOL; initialize, set (before the window opens).
 *
 *   NOTES
-*       There is no matching constructor, setter or getter behavior. Setter tags
-*       can still reach Notify. The declaration alone does not provide the named
-*       capability.
+*       A window has one vertical border scroller: with
+*       MUIA_Window_UseRightBorderScroller too, only the right one is there
+*       (MUI 3.8 makes both).
 *
 */
 /****** Window.mui/MUIA_Window_Menu ************
@@ -1242,6 +1243,15 @@ struct MUI_WindowData
                                          * was set up (Area tells): the
                                          * hover module looks at moves */
 #define MUIWF_NEEDSMOUSE        (1<<24) /* MUIA_Window_NeedsMouseObject */
+#define MUIWF_USELEFTSCROLLER   (1<<25) /* the vertical scroller in the left
+                                         * border, without a right one */
+#define MUIWF_SCROLLERS (MUIWF_USERIGHTSCROLLER | MUIWF_USEBOTTOMSCROLLER \
+    | MUIWF_USELEFTSCROLLER)
+#define LEFTSCROLLER(data) (((data)->wd_Flags & (MUIWF_USELEFTSCROLLER \
+    | MUIWF_USERIGHTSCROLLER)) == MUIWF_USELEFTSCROLLER)
+/* zune_window_scrollers' which */
+#define WHICHSCROLLERS(data) ((((data)->wd_Flags >> 8) & 3) \
+    | (LEFTSCROLLER(data) ? ZUNE_BS_LEFT : 0))
 
 /* Bubble help delays in IntuiTicks (1/10 s), from the settings as on
  * MUI 3.8 (2.0 s and 0.3 s by default); Zune used fixed 1.0 and 0.3 s */
@@ -1575,8 +1585,8 @@ static __attribute__((noinline)) BOOL SetupRenderInfo(Object *obj, struct MUI_Wi
      * scrollers; MUI 5's scroll wrap makes those it adds (ZUNE_SW_IMAGES) */
     mri->mri_LeftImage = mri->mri_RightImage = mri->mri_UpImage =
         mri->mri_DownImage = mri->mri_SizeImage = NULL;
-    if (data->wd_Flags & (MUIWF_USERIGHTSCROLLER | MUIWF_USEBOTTOMSCROLLER))
-        zune_window_scrollers(obj, mri, NULL, (data->wd_Flags >> 8) & 3);
+    if (data->wd_Flags & MUIWF_SCROLLERS)
+        zune_window_scrollers(obj, mri, NULL, WHICHSCROLLERS(data));
 
     /* In fact borderless windows could also have borders (e.g. if they
      * have a window title) but since they look ugly anyway we ignore it
@@ -1586,6 +1596,9 @@ static __attribute__((noinline)) BOOL SetupRenderInfo(Object *obj, struct MUI_Wi
     if (!(data->wd_CrtFlags & WFLG_BORDERLESS))
     {
         mri->mri_BorderLeft = scr->WBorLeft;
+        if (LEFTSCROLLER(data) && mri->mri_UpImage)
+            mri->mri_BorderLeft = MAX(mri->mri_BorderLeft,
+                IM(mri->mri_UpImage)->Width + 1);
         mri->mri_BorderRight = scr->WBorRight;
         mri->mri_BorderTop = scr->WBorTop + scr->Font->ta_YSize + 1;
         mri->mri_BorderBottom = scr->WBorBottom;
@@ -2045,9 +2058,9 @@ static __attribute__((noinline)) BOOL DisplayWindow(Object *obj, struct MUI_Wind
         FreeVisualInfo(visinfo);
     }
 
-    if (data->wd_Flags & (MUIWF_USERIGHTSCROLLER | MUIWF_USEBOTTOMSCROLLER))
+    if (data->wd_Flags & MUIWF_SCROLLERS)
         zune_window_scrollers(obj, &data->wd_RenderInfo, &data->wd_VertProp,
-            (data->wd_Flags >> 8) & 3);
+            WHICHSCROLLERS(data));
     altdims = data->wd_AltDim;
     CalcAltDimensions(obj, data, &altdims);
 
@@ -4250,6 +4263,7 @@ static const struct WindowBoolTag { ULONG tag; ULONG bit; UWORD crt; } window_bo
     { MUIA_Window_IsSubWindow, MUIWF_ISSUBWINDOW, 0 },
     { MUIA_Window_UseBottomBorderScroller, MUIWF_USEBOTTOMSCROLLER, 0 },
     { MUIA_Window_UseRightBorderScroller, MUIWF_USERIGHTSCROLLER, 0 },
+    { MUIA_Window_UseLeftBorderScroller, MUIWF_USELEFTSCROLLER, 0 },
 };
 
 /* The flag and plain attributes, from OM_NEW's and OM_SET's default
@@ -5262,8 +5276,7 @@ static BOOL WindowFits(struct MUI_WindowData *data)
 static __attribute__((noinline)) Object *WindowScrollWrap(Object *obj,
     struct MUI_WindowData *data)
 {
-    ULONG border = !(data->wd_Flags
-        & (MUIWF_USERIGHTSCROLLER | MUIWF_USEBOTTOMSCROLLER));
+    ULONG border = !(data->wd_Flags & MUIWF_SCROLLERS);
     Object *sg = zune_window_scrollwrap(obj,
         border ? ZUNE_SW_WRAPBORDER : ZUNE_SW_WRAP);
 

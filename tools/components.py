@@ -30,9 +30,10 @@ PLUGINS = {
     'thebar/toolbar_mcc': 'Toolbar.mcc',
 }
 IMAGE_CLASSES = ('Rawimage.mcc', 'Pixmap.mui', 'Listtree.mcc', 'Listtree.mcp', 'Busy.mcc', 'Busy.mcp',
-                 'Calltips.mcc', 'Textinput.mcc', 'Textinputscroll.mcc', 'Aboutbox.mcc', 'AboutWindow.mcc', 'Calendar.mcc',
-                 'Clock.mcc', 'Flexgroup.mcc', 'Hyperlink.mcc', 'IconImage.mcc',
-                 'Lamp.mcc', 'Pophotkey.mcc', 'Popplaceholder.mcc', 'PrefsWindow.mcc', 'QRCode.mcc',
+                 'Calltips.mcc', 'Textinput.mcc', 'Textinputscroll.mcc', 'Aboutbox.mcc', 'AboutWindow.mcc',
+                 'BetterBalance.mcc', 'Calendar.mcc', 'Clock.mcc', 'ColorSlider.mcc', 'Flexgroup.mcc', 'Guigfx.mcc',
+                 'Hyperlink.mcc', 'IconImage.mcc',
+                 'Lamp.mcc', 'NumericList.mcc', 'NumericString.mcc', 'Pophotkey.mcc', 'Popplaceholder.mcc', 'PrefsWindow.mcc', 'QRCode.mcc',
                  'Urltext.mcc')
 CLASS_FILES = (*PLUGINS.values(), *IMAGE_CLASSES)
 # The installer's options UP-MCC and the Up Rough themes (dist/Install, own
@@ -193,7 +194,9 @@ def sdk(build):
     copy(CLASSES / 'busy/Busy_mcc.h', build / 'SDK/include/mui/Busy_mcc.h')
     for path in ('calltips/Calltips_mcc.h', 'aboutbox/Aboutbox_mcc.h', 'lamp/Lamp_mcc.h',
                  'hyperlink/Hyperlink_mcc.h', 'pophotkey/Pophotkey_mcc.h',
-                 'popplaceholder/Popplaceholder_mcc.h', 'urltext/Urltext_mcc.h'):
+                 'popplaceholder/Popplaceholder_mcc.h', 'urltext/Urltext_mcc.h',
+                 'guigfx/Guigfx_mcc.h', 'betterbalance/BetterBalance_mcc.h', 'numericlist/NumericList_mcc.h',
+                 'numericstring/NumericString_mcc.h', 'colorslider/ColorSlider_mcc.h'):
         copy(CLASSES / path, build / 'SDK/include/mui' / Path(path).name)
     for name in ('aboutwindow', 'calendar', 'clock', 'flexgroup', 'iconimage',
                  'prefswindow', 'qrcode'):

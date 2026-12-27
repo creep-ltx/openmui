@@ -8,7 +8,8 @@ import re
 BASES = {'locale': ('struct LocaleBase', 'LocaleBase', 'locale.library', True),
          'icon': ('struct Library', 'IconBase', 'icon.library', True),
          'asl': ('struct Library', 'AslBase', 'asl.library', True),
-         'cybergraphics': ('struct Library', 'CyberGfxBase', 'cybergraphics.library', False)}
+         'cybergraphics': ('struct Library', 'CyberGfxBase', 'cybergraphics.library', False),
+         'datatypes': ('struct Library', 'DataTypesBase', 'datatypes.library', False)}
 
 
 def section(text, name):
