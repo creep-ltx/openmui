@@ -10,7 +10,7 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
 
 ### New
 
-- **Guigfx.mcc** (17 KB; iGame, AmigaGPT): shows a picture from a file, a bitmap or
+- **Guigfx.mcc** (16 KB; iGame, AmigaGPT): shows a picture from a file, a bitmap or
   an Intuition image, scaled to fit, with transparency. Files are read through
   datatypes, so every format the Amiga has a datatype for works. It does not need
   guigfx.library or render.library, which the original draws through. On true-colour
@@ -19,9 +19,9 @@ OpenMUI is not MUI and is not affiliated with MUI's authors.
   a byte per pixel in memory. Like MUI 5's class it makes no object when the picture
   cannot be read. Pictures made with guigfx.library (`MUIA_Guigfx_Picture`) are not
   drawn; no program we know passes one.
-- **BetterBalance.mcc** (5.4 KB; ATC's trader): a Balance whose position a program
+- **BetterBalance.mcc** (4.5 KB; ATC's trader): a Balance whose position a program
   saves and loads with its other settings.
-- **NumericString.mcc**, **NumericList.mcc** and **ColorSlider.mcc** (5-9 KB each):
+- **NumericString.mcc**, **NumericList.mcc** and **ColorSlider.mcc** (4-7 KB each):
   three small classes of MUI 5, compared with MUI 5's own.
 - **A scrollbar in the window's left border** (`MUIA_Window_UseLeftBorderScroller`,
   MUI 3.8), in MUI 3.8's place and size. A window that asks for a left and a right one
