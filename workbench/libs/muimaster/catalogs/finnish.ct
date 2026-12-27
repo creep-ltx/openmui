@@ -11,12 +11,12 @@ _Peru
 ; _Cancel
 ;
 MSG_ABOUTMUI_WINDOW_TITLE
-Tietoa Zunesta
-; About Zune
+Tietoa OpenMUIsta
+; About OpenMUI
 ;
 MSG_ABOUTMUI_STRING
-Zune, MUI-klooni\n\nK‰‰nnetty %s\nCopyright (C) 2002-2026, The AROS Development Team.
-; Zune, a MUI clone\n\nCompiled on %s\nCopyright (C) 2002-2026, The AROS Development Team.
+OpenMUI, MUI-klooni\n\nK‰‰nnetty %s\nCopyright (C) 2002-2026, The AROS Development Team.
+; OpenMUI, a MUI clone\n\nCompiled on %s\nCopyright (C) 2002-2026, The AROS Development Team.
 ;
 MSG_COLORADJUST_RED
 Punainen:

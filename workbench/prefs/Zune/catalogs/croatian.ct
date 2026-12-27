@@ -1,4 +1,4 @@
-## version $VER: Zune.catalog 2.1 (23.12.2019)
+## version $VER: OpenMUI.catalog 2.1 (23.12.2019)
 ## language hrvatski
 ## codeset 5
 ;
@@ -725,12 +725,12 @@ Dugma
 ; zune.c
 ;-------
 MSG_WINTITLE1
-Zune - Opæe Postavke
-; Zune - Global Prefs
+OpenMUI - Opæe Postavke
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - Postavke za : %s
-; Zune - Prefs for : %s
+OpenMUI - Postavke za : %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Projekt
@@ -758,7 +758,7 @@ A
 ;
 MSG_MEN_ABOUT
 O Programu...
-; About Zune ...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

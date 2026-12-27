@@ -1,4 +1,4 @@
-## version $VER: Zune.catalog 2.0 (06.01.2021)
+## version $VER: OpenMUI.catalog 2.0 (06.01.2021)
 ## language español
 ## codeset 0
 ;
@@ -726,12 +726,12 @@ Botones
 ; zune.c
 ;-------
 MSG_WINTITLE1
-Zune - Prefs Globales
-; Zune - Global Prefs
+OpenMUI - Prefs Globales
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - Prefs para: %s
-; Zune - Prefs for : %s
+OpenMUI - Prefs para: %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Proyecto
@@ -758,8 +758,8 @@ A
 ; A
 ;
 MSG_MEN_ABOUT
-Acerca de Zune...
-; About Zune ...
+Acerca de OpenMUI...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

@@ -29,7 +29,11 @@
  * MIGRATE [FILE]: for the installer, updating an earlier edition. The
  *          settings in ENVARC:Zune and ENV:Zune are moved to ENVARC:OpenMUI
  *          and ENV:OpenMUI (a file of the same name already there is not
- *          replaced: the old one stays where it is); FILE, the earlier
+ *          replaced: the old one stays where it is). When Zune68, the
+ *          other program with settings of that name, is on the system too,
+ *          they are its as well: copied, and only when OpenMUI has none
+ *          yet. The preferences program's own files, ZUNEPREF.* until
+ *          1.3b6, get their new name OPENMUIPREF.*; FILE, the earlier
  *          edition's class drawer (LIBS:Zune) once its record has taken its
  *          own files away: what is left there is the user's, moved to
  *          <home>/Data/Backup and written into the record as REPLACED with
@@ -46,6 +50,7 @@
  * and STATUS names one that is left in a LIBS: directory.
  * ISZUNE FILE: return code 0 when FILE is OpenMUI's or a Zune68 file, 5 when it is
  *          not, 10 when it cannot be read (for the installer).
+ * ISOPENMUI FILE: the same, 0 only when it is OpenMUI's (Zune68: 5).
  * LIBSDIR N: sets ENV:OpenMUI-LibsDir to the Nth directory of the LIBS:
  *          assign; return code 5 when there is none (for the installer).
  *
@@ -96,7 +101,7 @@ static int Strnicmp(const char *a, const char *b, int n)
 
 #define Stricmp(a, b) Strnicmp((const char *)(a), (const char *)(b), 0x7fff)
 
-static const char version[] __attribute__((used)) ="$VER: OpenMUISwitch 1.5 (23.12.2026) OpenMUI " ZUNE68_EDITION_NUMBER;
+static const char version[] __attribute__((used)) ="$VER: OpenMUISwitch 1.6 (27.12.2026) OpenMUI " ZUNE68_EDITION_NUMBER;
 
 struct IntuitionBase *IntuitionBase;
 struct Library *IconBase;
@@ -318,7 +323,8 @@ static BOOL move(const char *from, const char *to)
 
 /* Does the file contain "OpenMUI" (this edition), "Zune68" (earlier
  * editions, Zune68k lean) or "AROS native AmigaOS port" (the version
- * string of the classes built from AROS sources)? 1 yes, 0 no,
+ * string of the classes built from AROS sources)? With openmui, only
+ * "OpenMUI" counts: Zune68's files do not have it. 1 yes, 0 no,
  * -1 unreadable */
 static int word_char(UBYTE c)
 {
@@ -326,7 +332,7 @@ static int word_char(UBYTE c)
         || (c >= '0' && c <= '9') || c == '_';
 }
 
-static int file_is_zune(const char *path)
+static int file_is(const char *path, BOOL openmui)
 {
     static const char key[] = "Zune68";
     BPTR fh = Open((STRPTR)path, MODE_OLDFILE);
@@ -345,12 +351,12 @@ static int file_is_zune(const char *path)
     {
         n += keep;
         for (i = 0; i + 6 <= n; i++)
-            if ((buf[i] == 'Z' && !memcmp(buf + i, key, 6))
+            if ((!openmui && buf[i] == 'Z' && !memcmp(buf + i, key, 6))
                 /* a word of its own: MUI 5's library has the symbols
                  * _OpenMUILibrary and _OpenMUICatalog */
                 || (buf[i] == 'O' && i + 8 <= n && !memcmp(buf + i, "OpenMUI", 7)
                     && !word_char(buf[i + 7]) && (i == 0 || !word_char(buf[i - 1])))
-                || (buf[i] == 'A' && i + 24 <= n
+                || (!openmui && buf[i] == 'A' && i + 24 <= n
                     && !memcmp(buf + i, "AROS native AmigaOS port", 24)))
             {
                 found = 1;
@@ -363,6 +369,8 @@ static int file_is_zune(const char *path)
     Close(fh);
     return found;
 }
+
+#define file_is_zune(path) file_is(path, FALSE)
 
 /* The $VER text of a library file ("muimaster.library 19.35 (12.02.97)") */
 static void file_version(const char *path, char *out, int size)
@@ -1172,6 +1180,71 @@ static __attribute__((noinline)) void migrate_settings(const char *from,
     DeleteFile((STRPTR)from);
 }
 
+/* Is Zune68 (the other program that keeps its settings in ENVARC:Zune) on
+ * the system? Its installer leaves a record in MUI:Zune68 and the library
+ * it replaced as muimaster.library.zune68-old; and its library is where it
+ * was: an earlier OpenMUI's is gone by now, OpenMUI's own not there yet. */
+static __attribute__((noinline)) BOOL zune68_here(void)
+{
+    static char dirs[8][PATHLEN];
+    char p[PATHLEN];
+    int i, n = libs_dirs(dirs, 8);
+
+    if (exists("MUI:Zune68", NULL))
+        return TRUE;
+    for (i = 0; i < n; i++)
+    {
+        join(p, dirs[i], "muimaster.library.zune68-old");
+        if (exists(p, NULL))
+            return TRUE;
+        join(p, dirs[i], "muimaster.library");
+        if (file_is_zune(p) == 1 && file_is(p, TRUE) == 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+/* The settings of an edition that kept them under Zune's name */
+static void take_settings(const char *from, const char *to, BOOL shared)
+{
+    LONG type = 0;
+
+    if (!shared)
+        migrate_settings(from, to);
+    else if (!exists(to, NULL) && exists(from, &type) && type > 0)
+        copy_tree(from, to);
+}
+
+/* The preferences program's own settings and window positions in dir:
+ * ZUNEPREF.* until 1.3b6, OPENMUIPREF.* now. One that has the new name
+ * already is kept; keep: the old file stays too (Zune68's preferences
+ * program has the same name for its own). */
+static __attribute__((noinline)) void rename_prefs(const char *dir, BOOL keep)
+{
+    char src[PATHLEN], dst[PATHLEN], name[40];
+    LONG used, at;
+    char *names = dir_names(dir, &used);
+
+    for (at = 0; names && at < used; at += strlen(names + at) + 1)
+    {
+        const char *f = names + at;
+
+        if (Strnicmp(f, "ZUNEPREF.", 9) || strlen(f) > 28)
+            continue;
+        strcpy(name, "OPENMUIPREF.");
+        strcat(name, f + 9);
+        join(src, dir, f);
+        join(dst, dir, name);
+        if (exists(dst, NULL))
+            continue;
+        if (keep)
+            copyfile(src, dst);
+        else if (!move(src, dst))
+            say1(MSG_COULD_NOT_MOVE, src);
+    }
+    FreeVec(names);
+}
+
 /* What is left in an earlier edition's class drawer (its own files are
  * gone with its record) is the user's: into the backup, written down as
  * replaced. Returns 0, or 10 when something could not be done. */
@@ -1357,9 +1430,10 @@ int main(void)
         }
     }
 
-    if (!Stricmp((STRPTR)action, (STRPTR)"ISZUNE"))
+    if (!Stricmp((STRPTR)action, (STRPTR)"ISZUNE")
+        || !Stricmp((STRPTR)action, (STRPTR)"ISOPENMUI"))
     {
-        int z = args[1] ? file_is_zune((char *)args[1]) : -1;
+        int z = args[1] ? file_is((char *)args[1], lower(action[2]) == 'o') : -1;
 
         rc = z < 0 ? 10 : z ? 0 : 5;
         goto end;
@@ -1386,8 +1460,21 @@ int main(void)
          * they are Zune68's: copied by OpenMUI's preferences, left there. */
         if (args[3])
         {
-            migrate_settings("ENVARC:Zune", "ENVARC:OpenMUI");
-            migrate_settings("ENV:Zune", "ENV:OpenMUI");
+            struct Process *me = (struct Process *)FindTask(NULL);
+            APTR window = me->pr_WindowPtr;
+            BOOL shared;
+
+            me->pr_WindowPtr = (APTR)-1;    /* no "insert volume MUI:" */
+            shared = zune68_here();
+            me->pr_WindowPtr = window;
+            /* ENV: first: on OS 3.2 it shows ENVARC:'s files too, and a
+             * name just made there would look taken */
+            take_settings("ENV:Zune", "ENV:OpenMUI", shared);
+            take_settings("ENVARC:Zune", "ENVARC:OpenMUI", shared);
+            rename_prefs("ENV:OpenMUI", FALSE);
+            rename_prefs("ENVARC:OpenMUI", FALSE);
+            rename_prefs("ENV:MUI", shared);
+            rename_prefs("ENVARC:MUI", shared);
         }
         if (args[1])
             rc = retire_drawer((char *)args[1]);

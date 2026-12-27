@@ -1,6 +1,6 @@
 /* The PNG module (modules.h): PNG pictures OpenMUI decodes itself, with
  * their alpha, and their remapped copies on a planar screen (pngdecode.c,
- * pngremap.c). Zpicture.mui loads and calls it (datatypescache.c), only
+ * pngremap.c). Opicture.mui loads and calls it (datatypescache.c), only
  * for a PNG file. */
 
 #include "../pngdecode.c"
@@ -26,9 +26,9 @@ BOOPSI_DISPATCHER(IPTR, Zpng_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zpng_desc =
+const struct __MUIBuiltinClass _MUI_Opng_desc =
 {
-    MUIC_Zpng,
+    MUIC_Opng,
     ROOTCLASS,
     0,
     (void *) Zpng_Dispatcher

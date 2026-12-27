@@ -19,9 +19,9 @@ BOOPSI_DISPATCHER(IPTR, Zstring_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zstring_desc =
+const struct __MUIBuiltinClass _MUI_Ostring_desc =
 {
-    MUIC_Zstring,
+    MUIC_Ostring,
     ROOTCLASS,
     0,
     (void *) Zstring_Dispatcher

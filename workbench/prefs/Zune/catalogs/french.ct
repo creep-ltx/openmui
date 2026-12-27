@@ -1,4 +1,4 @@
-## version $VER: Zune.catalog 2.1 (23.12.2019)
+## version $VER: OpenMUI.catalog 2.1 (23.12.2019)
 ## language français
 ## codeset 0
 ;
@@ -725,12 +725,12 @@ Boutons
 ; zune.c
 ;-------
 MSG_WINTITLE1
-Zune - Préférences générales
-;Zune - Global Prefs
+OpenMUI - Préférences générales
+;OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - Préférences pour : %s
-;Zune - Prefs for : %s
+OpenMUI - Préférences pour : %s
+;OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Projet
@@ -757,8 +757,8 @@ A
 ;A
 ;
 MSG_MEN_ABOUT
-À propos de Zune ...
-;About Zune ...
+À propos de OpenMUI ...
+;About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

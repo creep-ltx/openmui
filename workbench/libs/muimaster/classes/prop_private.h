@@ -1,6 +1,6 @@
 /* Prop's instance data and its scaling of Entries/Visible/First to
  * propgclass's 16 bits, as classes/prop.c and the custom knob module
- * (propknob.c, Zpropknob.mui) read them */
+ * (propknob.c, Opropknob.mui) read them */
 #ifndef _ZUNE_PROP_PRIVATE_H
 #define _ZUNE_PROP_PRIVATE_H
 

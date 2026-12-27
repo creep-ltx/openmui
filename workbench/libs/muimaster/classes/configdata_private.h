@@ -1,5 +1,5 @@
 /* Configdata's default tables, as configdata.c and its setters
- * (configset.c, in the Zprefs module) both read them */
+ * (configset.c, in the Oprefs module) both read them */
 #ifndef _ZUNE_CONFIGDATA_PRIVATE_H
 #define _ZUNE_CONFIGDATA_PRIVATE_H
 

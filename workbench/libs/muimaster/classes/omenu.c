@@ -72,9 +72,9 @@ BOOPSI_DISPATCHER(IPTR, Zmenu_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zmenu_desc =
+const struct __MUIBuiltinClass _MUI_Omenu_desc =
 {
-    MUIC_Zmenu,
+    MUIC_Omenu,
     ROOTCLASS,
     0,
     (void *) Zmenu_Dispatcher

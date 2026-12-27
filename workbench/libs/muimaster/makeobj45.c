@@ -1,6 +1,6 @@
 /* MUI_MakeObject's MUIO_ImageButton (an AROS Zune extension, type 112:
- * neither MUI 3.8 nor MUI 5 has it) in the module Zmui45.mui
- * (classes/zmui45.c, modules.h): only a program that asks for one loads
+ * neither MUI 3.8 nor MUI 5 has it) in the module Omui45.mui
+ * (classes/omui45.c, modules.h): only a program that asks for one loads
  * it; without the module the object is not made (NULL, as on low memory). */
 #include <proto/alib.h>
 #include <proto/intuition.h>

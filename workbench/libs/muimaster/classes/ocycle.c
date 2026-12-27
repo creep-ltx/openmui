@@ -14,9 +14,9 @@ BOOPSI_DISPATCHER(IPTR, Zcycle_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zcycle_desc =
+const struct __MUIBuiltinClass _MUI_Ocycle_desc =
 {
-    MUIC_Zcycle,
+    MUIC_Ocycle,
     ROOTCLASS,
     0,
     (void *) Zcycle_Dispatcher

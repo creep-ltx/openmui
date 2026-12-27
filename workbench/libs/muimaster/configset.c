@@ -1,6 +1,6 @@
 /* Configdata's setters MUIM_Configdata_SetULong, SetImspec, SetFramespec,
  * SetPenspec and SetFont: only the prefs program uses them, so they are
- * the module Zprefs.mui (modules.h, classes/zprefs.c). SetString stays in
+ * the module Oprefs.mui (modules.h, classes/oprefs.c). SetString stays in
  * the library (MUIM_Application_SetConfigItem uses it). A value equal to
  * its default is removed from the dataspace instead of stored (it would
  * be redundant). */

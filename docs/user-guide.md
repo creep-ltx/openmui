@@ -11,7 +11,7 @@ MUI 5. Its look and memory use follow MUI 3.8.
 > Zune, the MUI-compatible toolkit of AROS (The AROS Development Team), as
 > ported to AmigaOS 3 by Stefan Reinauer (Zune68).
 
-**Version 1.3b6.** Problem reports: see
+**Version 1.3b7.** Problem reports: see
 [Reporting a problem](#reporting-a-problem).
 
 ## Memory and speed
@@ -53,7 +53,8 @@ First it looks, and changes nothing of what it finds:
 - a MUI you already have (MUI 3.x, 4 or 5, in `MUI:` or `SYS:MUI`),
 - MUI's lines in `S:User-Startup`,
 - every `muimaster.library` in the `LIBS:` drawers,
-- an earlier OpenMUI installation, including test builds named "Zune68k lean".
+- an earlier OpenMUI installation, including test builds named "Zune68k lean",
+- Zune68 (named as such in the list of what was found).
 
 Then it installs:
 
@@ -101,7 +102,27 @@ Test builds kept their class files in `LIBS:Zune` and their settings in
 `ENVARC:OpenMUI` and `ENV:OpenMUI` (a file already there is not replaced; the
 old one then stays where it is), and takes the test build's own files out
 of `LIBS:Zune`. Anything else in `LIBS:Zune` is yours: it goes to the backup
-and comes back with *Uninstall* or *Use real MUI*.
+and comes back with *Uninstall* or *Use real MUI*. If Zune68 is on the system
+too, those settings are its as well, and they are copied instead of moved.
+
+Up to 1.3b6 the preferences program kept its own settings and window positions
+as `ZUNEPREF.*`; an update gives them their new name, `OPENMUIPREF.*`.
+
+### With Zune68 installed
+
+OpenMUI and Zune68 are two programs: both provide `muimaster.library`, and the
+one installed last in `LIBS:` is the one in use. OpenMUI treats Zune68 as it
+treats a real MUI:
+
+- Zune68's `muimaster.library` goes to the backup and *Uninstall* puts it back;
+- its classes and its record in `MUI:Libs` and `MUI:Zune68`, its lines in
+  `S:User-Startup` and its settings in `ENVARC:Zune` are not touched;
+- OpenMUI's files are the ones written in `SYS:OpenMUI/Data/Manifest`, and only
+  those are removed by *Uninstall*. A file changed since it was installed is
+  left where it is.
+
+To go back to Zune68, uninstall OpenMUI. If you install Zune68 over OpenMUI,
+its library replaces OpenMUI's; run OpenMUI's *Install* again to return.
 
 Novice level installs everything without questions. Intermediate and Expert
 ask which options to install (below). Pretend mode changes nothing.
@@ -328,10 +349,10 @@ About 60 rarely used classes and parts of the library are files of their own
 in `LIBS:OpenMUI`, and are loaded the first time a program needs one. This keeps
 the library, and the memory a program takes, small. Class files are named
 `<Name>.mui` (for example `Register.mui`, `Gauge.mui`, `Popasl.mui`). Parts of
-the library that are not classes are `Z<name>.mui` (for example `Zmenu.mui`
-for context menus, `Zrequest.mui` for requesters, `Zpicture.mui` for pictures
-from files, `Zpng.mui` for PNG pictures, `Zmui4draw.mui` for MUI 4 font
-colours, `Zdarkpens.mui` for the lifted default colours on a dark screen).
+the library that are not classes are `O<name>.mui` (for example `Omenu.mui`
+for context menus, `Orequest.mui` for requesters, `Opicture.mui` for pictures
+from files, `Opng.mui` for PNG pictures, `Omui4draw.mui` for MUI 4 font
+colours, `Odarkpens.mui` for the lifted default colours on a dark screen).
 
 - Do not delete or rename files there. If one is missing, only the feature
   that needs it fails (no context menu, no requester, no picture, text in

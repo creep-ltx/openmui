@@ -1,4 +1,4 @@
-## version $VER: Zune.catalog 2.0 (06.08.2026)
+## version $VER: OpenMUI.catalog 2.0 (06.08.2026)
 ## language türkçe
 ## codeset 12
 ;
@@ -695,12 +695,12 @@ Düðmeler
 ; Buttons
 ;
 MSG_WINTITLE1
-Zune - Genel Tercihler
-; Zune - Global Prefs
+OpenMUI - Genel Tercihler
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - %s için Tercihler
-; Zune - Prefs for : %s
+OpenMUI - %s için Tercihler
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Proje
@@ -727,8 +727,8 @@ A
 ; A
 ;
 MSG_MEN_ABOUT
-Zune Hakkýnda ...
-; About Zune ...
+OpenMUI Hakkýnda ...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

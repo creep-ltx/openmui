@@ -1,4 +1,4 @@
-/* Cycle's popup (classes/cycle.c), in the cycle module (Zcycle.mui,
+/* Cycle's popup (classes/cycle.c), in the cycle module (Ocycle.mui,
  * modules.h): loaded the first time a popup opens. The popup's state is a
  * block of its own (struct CyclePopup), made when it opens and freed when
  * it closes, so a Cycle object carries one pointer for it. */

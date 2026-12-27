@@ -17,7 +17,7 @@
 #include "requesters.h"
 
 /* Built twice: the library has ZuneFreeFileResult() only, the request
- * module (modules.h, classes/zrequest.c) the rest */
+ * module (modules.h, classes/orequest.c) the rest */
 #ifdef ZUNE_REQUEST_MODULE
 struct Request
 {

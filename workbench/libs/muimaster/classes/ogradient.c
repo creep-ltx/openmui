@@ -27,9 +27,9 @@ BOOPSI_DISPATCHER(IPTR, Zgradient_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zgradient_desc =
+const struct __MUIBuiltinClass _MUI_Ogradient_desc =
 {
-    MUIC_Zgradient,
+    MUIC_Ogradient,
     ROOTCLASS,
     0,
     (void *) Zgradient_Dispatcher

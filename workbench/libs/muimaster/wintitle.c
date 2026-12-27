@@ -7,7 +7,7 @@
 /* The extra title bar gadgets as MUI 3.8 has them (Popup, Prefs, Snapshot
  * and Iconify, left of the zoom and depth gadgets) and the Popup gadget's
  * window menu. Off by default (Zune prefs, Windows page), so this code is
- * the title gadget module (modules.h, classes/zwintitle.c), loaded when a
+ * the title gadget module (modules.h, classes/owintitle.c), loaded when a
  * window first gets one of them; classes/window.c decides whether a window
  * gets any and handles the clicks. Written from a description of MUI 3.8's
  * behaviour (studied running, not disassembled); the drawings are our own

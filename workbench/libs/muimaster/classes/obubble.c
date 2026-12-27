@@ -17,9 +17,9 @@ BOOPSI_DISPATCHER(IPTR, Zbubble_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zbubble_desc =
+const struct __MUIBuiltinClass _MUI_Obubble_desc =
 {
-    MUIC_Zbubble,
+    MUIC_Obubble,
     ROOTCLASS,
     0,
     (void *) Zbubble_Dispatcher

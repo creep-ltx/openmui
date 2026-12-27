@@ -4,8 +4,8 @@
 */
 
 /* A text chunk with MUI 4/5's colours or effects (\33P[RRGGBB],
- * \33p[...], \33B, \33V, \33t, \33s, \33g): drawn by the module Zmui45
- * (classes/zmui45.c), which a text without them never loads. Moved out of
+ * \33p[...], \33B, \33V, \33t, \33s, \33g): drawn by the module Omui45
+ * (classes/omui45.c), which a text without them never loads. Moved out of
  * textengine.c (rw-draw, 2026-11) unchanged. */
 #include <proto/exec.h>
 #include <proto/graphics.h>

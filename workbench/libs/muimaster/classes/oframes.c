@@ -132,9 +132,9 @@ BOOPSI_DISPATCHER(IPTR, Zframes_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zframes_desc =
+const struct __MUIBuiltinClass _MUI_Oframes_desc =
 {
-    MUIC_Zframes,
+    MUIC_Oframes,
     ROOTCLASS,
     0,
     (void *) Zframes_Dispatcher

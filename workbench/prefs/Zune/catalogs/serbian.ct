@@ -1,4 +1,4 @@
-## version $VER: Zune.catalog 2.0 (06.08.2026)
+## version $VER: OpenMUI.catalog 2.0 (06.08.2026)
 ## language srpski
 ## codeset 8
 ;
@@ -695,12 +695,12 @@ Dugmad
 ; Buttons
 ;
 MSG_WINTITLE1
-Zune - Globalna podeçavanja
-; Zune - Global Prefs
+OpenMUI - Globalna podeçavanja
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - Podeçavanja za : %s
-; Zune - Prefs for : %s
+OpenMUI - Podeçavanja za : %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Projekat
@@ -727,8 +727,8 @@ A
 ; A
 ;
 MSG_MEN_ABOUT
-O Zune-u ...
-; About Zune ...
+O OpenMUI-u ...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

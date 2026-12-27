@@ -1,6 +1,6 @@
 /* MUI 4/5's pointer shapes (MUIA_PointerType, V20): classic two-plane
  * images drawn here, the normal and busy pointers are intuition's.
- * Built into the module Zmui45.mui (classes/zmui45.c, modules.h): a MUI 3
+ * Built into the module Omui45.mui (classes/omui45.c, modules.h): a MUI 3
  * program never asks for a shape, so it never loads this; the library
  * keeps the normal, busy and borrowed pointers and the freeing
  * (pointer.c). No RTG or FPU is required. */

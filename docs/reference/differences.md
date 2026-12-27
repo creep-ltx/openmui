@@ -18,7 +18,7 @@ whose "Behave as" says so.
 |---|---|---|
 | `MUI_AllocAslRequest` / `MUI_AslRequest` | every requester is asl.library's, with the program's tags, as MUI 3.8 does | a file or font requester whose tags the MUI panel supports opens as a MUI panel (Filepanel, Fontpanel) in a separate process |
 | Background pattern origin (Area) | 0 | the object's left/top (`_left`, `_top`) |
-| String editing keys | edited directly, as MUI 3.8 | the Textinput notification protocol and key release offered to every handler (MUI 4/5 behaviour; the methods are in the `Zmui45.mui` module) |
+| String editing keys | edited directly, as MUI 3.8 | the Textinput notification protocol and key release offered to every handler (MUI 4/5 behaviour; the methods are in the `Omui45.mui` module) |
 | A window larger than the screen | MUI 3.8's way first (moved up, or reopened with smaller fonts and spacing); one that does not fit even then opens with scrollbars in its border (since 1.2; MUI 3.8 does not open it) | MUI 5's scrollable contents |
 | Library version the program reads | 19.35 | 20.6000 (MUI 4) or 21.227 (MUI 5) |
 

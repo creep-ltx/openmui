@@ -1,4 +1,4 @@
-## version $VER: Zune.catalog 2.0 (06.08.2026)
+## version $VER: OpenMUI.catalog 2.0 (06.08.2026)
 ## language nederlands
 ## codeset 0
 ;
@@ -695,12 +695,12 @@ Knoppen
 ; Buttons
 ;
 MSG_WINTITLE1
-Zune - Algemene instellingen
-; Zune - Global Prefs
+OpenMUI - Algemene instellingen
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - Instellingen voor: %s
-; Zune - Prefs for : %s
+OpenMUI - Instellingen voor: %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Project
@@ -727,8 +727,8 @@ A
 ; A
 ;
 MSG_MEN_ABOUT
-Over Zune ...
-; About Zune ...
+Over OpenMUI ...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 echt verwijderen?

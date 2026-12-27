@@ -15,14 +15,14 @@ MSG_CANCEL
 ; -------------------------------------------------
 ; Aboutmui class
 MSG_ABOUTMUI_WINDOW_TITLE
-О Zune
-; About Zune
+О OpenMUI
+; About OpenMUI
 ;
 MSG_ABOUTMUI_STRING
-Zune, клон MUI\n\n\
+OpenMUI, клон MUI\n\n\
 Сборка от %s\n\
 Copyright (C) 2002-2026, The AROS Development Team.
-; Zune, a MUI clone\n\n\
+; OpenMUI, a MUI clone\n\n\
 ; Compiled on %s\n\
 ; Copyright (C) 2002-2026, The AROS Development Team.
 ;

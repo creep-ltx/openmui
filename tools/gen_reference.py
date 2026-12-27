@@ -159,8 +159,10 @@ def built_sources():
 def parse_class_sources():
     classes = {}
     built = built_sources()
+    # OpenMUI's modules (Omenu.mui, ...) are not classes
+    modules = {m.lower() for m in re.findall(r'"(O\w+)\.zmod"', read(MM / 'modules.h'))}
     for f in sorted(CLS.glob('*.c')):
-        if f.stem not in built or f.stem.startswith('z'):
+        if f.stem not in built or f.stem in modules or f.stem.startswith('z'):
             continue
         text = read(f)
         docs = parse_autodocs(text)

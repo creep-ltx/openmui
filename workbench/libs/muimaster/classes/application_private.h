@@ -5,7 +5,7 @@
 */
 
 /* Application's instance data and what classes/application.c and the
- * application module (appx.c, Zapp.mui: its rarely used parts) share.
+ * application module (appx.c, Oapp.mui: its rarely used parts) share.
  * Private to them. */
 
 #ifndef _MUI_CLASSES_APPLICATION_PRIVATE_H

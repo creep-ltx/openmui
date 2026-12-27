@@ -7,7 +7,7 @@
 /* List's rarely used methods, split out of classes/list.c: in-place
  * editing (MUIM_List_Edit, MUIM_List_EndEdit, MUI 5) and drag and drop
  * (MUIM_DragReport, MUIM_DragDrop, MUIM_CreateDragImage). In the native
- * build they are the list module (modules.h, classes/zlist.c); other builds
+ * build they are the list module (modules.h, classes/olist.c); other builds
  * include this file in classes/list.c. */
 
 #include <string.h>

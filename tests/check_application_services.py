@@ -203,7 +203,7 @@ class ApplicationHarness(NotifyHarness):
         self.queues[REXX_PORT].append(msg)
         return msg
 
-    # The application module's class (Zapp.zmod, appx.c: the rarely used
+    # The application module's class (Oapp.mui, appx.c: the rarely used
     # methods, ARexx, AppMessages) stays until the library's expunge, as
     # every module does: its block is kept out of the counted allocations.
     def make_class(self):

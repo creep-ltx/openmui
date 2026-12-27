@@ -139,7 +139,7 @@
 #define MUICFG_Dragndrop_Look           0x94    /* ULONG, solid, ghosted on obj (def), ... */
 #define MUICFG_Background_Page          0x95
 #define MUICFG_Background_ReadList      0x96
-/* MUI 4's menu art, drawn by Zmui4draw.mui (mui4draw.c) */
+/* MUI 4's menu art, drawn by Omui4draw.mui (mui4draw.c) */
 #define MUICFG_Background_MenuActive    0xca    /* highlighted entry */
 #define MUICFG_Frame_Menu               0xcb    /* a picture frame */
 #define MUICFG_Background_Menu          0xd3

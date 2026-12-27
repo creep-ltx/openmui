@@ -47,9 +47,9 @@ BOOPSI_DISPATCHER(IPTR, Zmui45_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zmui45_desc =
+const struct __MUIBuiltinClass _MUI_Omui45_desc =
 {
-    MUIC_Zmui45,
+    MUIC_Omui45,
     ROOTCLASS,
     0,
     (void *) Zmui45_Dispatcher

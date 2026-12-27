@@ -48,9 +48,9 @@ BOOPSI_DISPATCHER(IPTR, Zdragdrop_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zdragdrop_desc =
+const struct __MUIBuiltinClass _MUI_Odragdrop_desc =
 {
-    MUIC_Zdragdrop,
+    MUIC_Odragdrop,
     ROOTCLASS,
     0,
     (void *) Zdragdrop_Dispatcher

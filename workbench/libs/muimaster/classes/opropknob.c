@@ -21,9 +21,9 @@ BOOPSI_DISPATCHER(IPTR, Zpropknob_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zpropknob_desc =
+const struct __MUIBuiltinClass _MUI_Opropknob_desc =
 {
-    MUIC_Zpropknob,
+    MUIC_Opropknob,
     ROOTCLASS,
     0,
     (void *) Zpropknob_Dispatcher

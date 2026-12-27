@@ -2,7 +2,7 @@
  * (Area's frame attributes, String's kept Textinput values and 64-bit
  * integer, its multiline drawing and MUI 5's placeholder), Area's MUI 5
  * methods, MUIA_DoubleClick and String's Textinput methods.
- * Built as the module Zmui45.mui (modules.h, classes/zmui45.c): a MUI 3
+ * Built as the module Omui45.mui (modules.h, classes/omui45.c): a MUI 3
  * program never loads it, and the library keeps only the recognition of
  * the attributes and a call (modules.c). */
 #include <string.h>
@@ -180,7 +180,7 @@ void zune_draw_buffered(Object *obj, Msg msg)
     }
     if (li)
         DisposeLayerInfo(li);
-    /* the blits into it end before it goes (as zwintitle.c's) */
+    /* the blits into it end before it goes (as owintitle.c's) */
     WaitBlit();
     FreeBitMap(bm);
 }
@@ -298,7 +298,7 @@ void zune_window_double_click(Object *win, struct IntuiMessage *imsg)
  * phantom: its room is kept and its background painted where the frame
  * would be (Area's MUIM_Draw tests MADF2_FRAMEHIDDEN). FrameDynamic shows
  * the frame only while the pointer is over the object: hidden here, shown
- * by the window title module's hover (zwintitle.c), whose window is told
+ * by the window title module's hover (owintitle.c), whose window is told
  * (zune_window_framedyn; Area tells it at Setup too). */
 IPTR zune_area_mui45(Object *obj, ULONG attr, IPTR value, IPTR *store)
 {

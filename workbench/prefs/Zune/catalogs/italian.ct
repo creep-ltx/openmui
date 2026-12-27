@@ -725,12 +725,12 @@ Pulsanti
 ; zune.c
 ;-------
 MSG_WINTITLE1
-Zune - Preferenze generali
-; Zune - Global Prefs
+OpenMUI - Preferenze generali
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - Preferenze: %s
-; Zune - Prefs for : %s
+OpenMUI - Preferenze: %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Progetto
@@ -758,7 +758,7 @@ A
 ;
 MSG_MEN_ABOUT
 Informazioni ...
-; About Zune ...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

@@ -31,10 +31,10 @@
 extern struct Library *MUIMasterBase;
 
 static CONST_STRPTR const module_names[ZMOD_COUNT] = {
-    MUIC_Zmenu, MUIC_Zpicture, MUIC_Zdragdrop, MUIC_Zrequest, MUIC_Zgradient,
-    MUIC_Zwintitle, MUIC_Zframes, MUIC_Zlist, MUIC_Zmui45,
-    MUIC_Zprefs, MUIC_Zapp, MUIC_Zstring, MUIC_Zpropknob, MUIC_Zmui4draw,
-    MUIC_Zdarkpens, MUIC_Zcycle, MUIC_Zbubble
+    MUIC_Omenu, MUIC_Opicture, MUIC_Odragdrop, MUIC_Orequest, MUIC_Ogradient,
+    MUIC_Owintitle, MUIC_Oframes, MUIC_Olist, MUIC_Omui45,
+    MUIC_Oprefs, MUIC_Oapp, MUIC_Ostring, MUIC_Opropknob, MUIC_Omui4draw,
+    MUIC_Odarkpens, MUIC_Ocycle, MUIC_Obubble
 };
 
 /* Modules a process could not load: not tried again while the library

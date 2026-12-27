@@ -65,18 +65,6 @@
  * (the file VERSION, passed by the makefile). */
 #define ZUNEVERSION "$VER: OpenMUI " ZUNE68_EDITION_NUMBER " (" OPENMUI_BUILD_DATE ") by Tobias Karlsson"
 
-/* The catalogs (translations too) still say "Zune" in window titles and the
- * About menu item: show the same text with "OpenMUI" in its place. */
-static char *openmui_text(const char *text, char *buf, size_t size)
-{
-    const char *z = strstr(text, "Zune");
-
-    if (!z)
-        return (char *)text;
-    snprintf(buf, size, "%.*sOpenMUI%s", (int)(z - text), text, z + 4);
-    return buf;
-}
-
 ULONG __stack = 65536;
 struct Library *MUIMasterBase, *LocaleBase, *MUIScreenBase;
 APTR *appaddr;
@@ -142,7 +130,6 @@ static Object *main_page_group_displayed; /* The current displayed group */
 static Object *main_page_space; /* a space object */
 
 char titlebuf[255];
-static char aboutbuf[64];
 
 #ifdef PREFS_TIMING
 static LONG ts_start = -1;
@@ -618,12 +605,10 @@ int init_gui(void)
     page_display_hook.h_SubEntry = (APTR)main_page_list_display;
 
     if (!strcmp(appname, "global"))
-        wintitle = (STRPTR) openmui_text(_(MSG_WINTITLE1), titlebuf, 255);
+        wintitle = (STRPTR) _(MSG_WINTITLE1);
     else
     {
-        char fmt[160];
-
-        snprintf(titlebuf, 255, openmui_text(_(MSG_WINTITLE2), fmt, sizeof(fmt)), appname);
+        snprintf(titlebuf, 255, _(MSG_WINTITLE2), appname);
         wintitle = titlebuf;
     }
 
@@ -633,7 +618,7 @@ int init_gui(void)
         MUIA_Application_Copyright, (IPTR) " 2002-2026, The AROS Development Team and contributors",
         MUIA_Application_Description, wintitle,
         MUIA_Application_SingleTask, TRUE,
-        MUIA_Application_Base, "ZUNEPREF",
+        MUIA_Application_Base, "OPENMUIPREF",
         MUIA_Application_Menustrip, MenustripObject,
             MUIA_Family_Child, MenuObject,
                 MUIA_Menu_Title, _(MSG_MEN_PROJECT),
@@ -648,7 +633,7 @@ int init_gui(void)
                 End,
                 MUIA_Family_Child, MenuitemObject, MUIA_Menuitem_Title, NM_BARLABEL, End,
                 MUIA_Family_Child, aboutzune_menuitem = MenuitemObject,
-                    MUIA_Menuitem_Title, openmui_text(_(MSG_MEN_ABOUT), aboutbuf, sizeof(aboutbuf)), MUIA_Menuitem_Shortcut, _(MSG_MEN_ABOUT_SC),
+                    MUIA_Menuitem_Title, _(MSG_MEN_ABOUT), MUIA_Menuitem_Shortcut, _(MSG_MEN_ABOUT_SC),
                 End,
                 MUIA_Family_Child, MenuitemObject, MUIA_Menuitem_Title, NM_BARLABEL, End,
                 MUIA_Family_Child, quit_menuitem = MenuitemObject,

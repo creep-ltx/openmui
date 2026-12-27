@@ -1,4 +1,4 @@
-## version $VER: Zune.catalog 2.0 (06.08.2026)
+## version $VER: OpenMUI.catalog 2.0 (06.08.2026)
 ## language svenska
 ## codeset 0
 ;
@@ -695,12 +695,12 @@ Knappar
 ; Buttons
 ;
 MSG_WINTITLE1
-Zune - Globala inställningar
-; Zune - Global Prefs
+OpenMUI - Globala inställningar
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - Inställningar för : %s
-; Zune - Prefs for : %s
+OpenMUI - Inställningar för : %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Projekt
@@ -727,8 +727,8 @@ A
 ; A
 ;
 MSG_MEN_ABOUT
-Om Zune ...
-; About Zune ...
+Om OpenMUI ...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

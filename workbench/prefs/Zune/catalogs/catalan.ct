@@ -1,4 +1,4 @@
-## version $VER: Zune.catalog 2.0 (06.08.2026)
+## version $VER: OpenMUI.catalog 2.0 (06.08.2026)
 ## language català
 ## codeset 0
 ;
@@ -695,12 +695,12 @@ Botons
 ; Buttons
 ;
 MSG_WINTITLE1
-Zune - Preferències globals
-; Zune - Global Prefs
+OpenMUI - Preferències globals
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - Preferències per a : %s
-; Zune - Prefs for : %s
+OpenMUI - Preferències per a : %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Projecte
@@ -727,8 +727,8 @@ A
 ; A
 ;
 MSG_MEN_ABOUT
-Sobre Zune ...
-; About Zune ...
+Sobre OpenMUI ...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

@@ -28,9 +28,9 @@ BOOPSI_DISPATCHER(IPTR, Zrequest_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zrequest_desc =
+const struct __MUIBuiltinClass _MUI_Orequest_desc =
 {
-    MUIC_Zrequest,
+    MUIC_Orequest,
     ROOTCLASS,
     0,
     (void *) Zrequest_Dispatcher

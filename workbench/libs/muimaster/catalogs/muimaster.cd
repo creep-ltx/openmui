@@ -7,14 +7,12 @@ MSG_CANCEL (//)
 _Cancel
 ;
 ; -------------------------------------------------
-; Aboutmui class
+; Aboutmui class (no longer used; kept so that the numbers below stay)
 MSG_ABOUTMUI_WINDOW_TITLE (//)
-About Zune
+OpenMUI
 ;
 MSG_ABOUTMUI_STRING (//)
-Zune, a MUI clone\n\n\
-Compiled on %s\n\
-Copyright (C) 2002-2026, The AROS Development Team.
+OpenMUI
 ;
 ; -------------------------------------------------
 ; Coloradjust class

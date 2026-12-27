@@ -248,7 +248,7 @@ void MUIGfx_Install(struct Library *owner)
         base->lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
         base->lib_Version = MUIGFX_VERSION;
         base->lib_Revision = MUIGFX_REVISION;
-        base->lib_IdString = "$VER: muigfx.library 20.1 (10.10.2026) Zune68";
+        base->lib_IdString = "$VER: muigfx.library 20.1 (10.10.2026) OpenMUI";
         AddLibrary(base);
         MUIGfxBase = base;
         Owner = owner;

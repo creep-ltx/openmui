@@ -6,7 +6,7 @@
 
 /* MUIM_Menustrip_Popup: a menu strip shown as a Zune-drawn pop-up menu at
  * an object, split out of classes/menuitem.c. In the native build it is
- * part of the menu module (modules.h, classes/zmenu.c), which draws the
+ * part of the menu module (modules.h, classes/omenu.c), which draws the
  * menu; other builds include it in classes/menuitem.c. */
 
 #include <exec/types.h>

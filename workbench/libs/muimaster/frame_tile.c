@@ -7,7 +7,7 @@
 
 /* Drawing a custom frame (frame.config's tiled pictures): split out of
  * frame.c. The native build has it in the picture module (modules.h,
- * classes/zpicture.c), which made the frame's pictures in the first place,
+ * classes/opicture.c), which made the frame's pictures in the first place,
  * so a custom frame never loads anything new; other builds include it in
  * frame.c. */
 

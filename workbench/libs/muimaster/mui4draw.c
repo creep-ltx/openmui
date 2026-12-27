@@ -2,7 +2,7 @@
  * of the font presets (MUICFG_FontPen_*), the frames' tints and opacity
  * (MUICFG_FrameTint_*) and the backgrounds' brightness and centred
  * pictures (MUICFG_BackgroundMod_*), #14. Built as the module
- * Zmui4draw.mui (classes/zmui4draw.c), which the library loads at the
+ * Omui4draw.mui (classes/omui4draw.c), which the library loads at the
  * setup of a window whose settings have such an item (mui4_draw). Without
  * it, or without memory, text keeps the normal text pen. */
 #include <exec/types.h>

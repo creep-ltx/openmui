@@ -100,7 +100,7 @@ the developer guide describes; there are no vbcc or SAS/C project files or notes
 none are given here.
 
 ```sh
-m68k-amigaos-gcc -noixemul -Os -ISDK/include -o HelloZune HelloZune.c -lmui
+m68k-amigaos-gcc -noixemul -Os -ISDK/include -o HelloMUI HelloMUI.c -lmui
 ```
 
 - `-lmui` is the link library with the variable-argument forms (`MUI_NewObject`, `MUI_Request`,

@@ -114,7 +114,7 @@ void zune_text_draw_plain (ZText *text, Object *obj, WORD left, WORD right,
 void zune_text_draw_shortened(ZText *text, Object *obj, WORD left,
     WORD right, WORD top, LONG mode);
 
-/* In the module Zmui45 (textmark45.c, modules.h); without it nothing is
+/* In the module Omui45 (textmark45.c, modules.h); without it nothing is
  * drawn or marked and the copy is NULL */
 void zune_text_shortened45(ZText *text, Object *obj, WORD left,
     WORD right, WORD top, LONG mode);

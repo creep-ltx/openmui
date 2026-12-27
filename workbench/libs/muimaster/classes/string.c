@@ -7,7 +7,7 @@
  * rewrite round 6): the instance data is MUI 3.8's size (what only some
  * Strings need is in an extension, string_private.h), the clipboard, the
  * context menu and BetterString's Insert are in the String module
- * (stringx.c, Zstring.mui), MUI 4/5's own Textinput attributes in the MUI
+ * (stringx.c, Ostring.mui), MUI 4/5's own Textinput attributes in the MUI
  * 4/5 module (mui45.c), and a typed key's draw makes fewer text calls.
  */
 

@@ -725,12 +725,12 @@ Knöpfe
 ; zune.c
 ;-------
 MSG_WINTITLE1
-Zune-Einstellungen
-; Zune - Global Prefs
+OpenMUI-Einstellungen
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - Einstellungen für : %s
-; Zune - Prefs for : %s
+OpenMUI - Einstellungen für : %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Projekt
@@ -757,8 +757,8 @@ A
 ; A
 ;
 MSG_MEN_ABOUT
-Über Zune ...
-; About Zune ...
+Über OpenMUI ...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

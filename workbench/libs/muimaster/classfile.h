@@ -48,6 +48,6 @@ const struct __MUIBuiltinClass *ZUNE_LoadClassFile(CONST_STRPTR classid,
 void ZUNE_CloseClassFiles(struct Library *MUIMasterBase);
 
 /* The id string of every class file contains this. */
-#define ZUNE_CLASSFILE_IDTAG "Zune68 class"
+#define ZUNE_CLASSFILE_IDTAG "OpenMUI class"
 
 #endif /* ZUNE_CLASSFILE_H */

@@ -4,7 +4,7 @@
  * pointer itself: a drag moves the knob live, a track click moves one
  * page, the release sends MUIA_Prop_Release. Keys and the wheel go
  * through MUIA_Prop_First as before. Only themes use the Custom type, so
- * this is the module Zpropknob.mui (classes/zpropknob.c); classes/prop.c
+ * this is the module Opropknob.mui (classes/opropknob.c); classes/prop.c
  * calls it under the names modules.h gives, and without the module keeps
  * the stock knob. */
 #include <exec/types.h>

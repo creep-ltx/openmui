@@ -19,7 +19,7 @@
  * tests/lean/boopsiimg.c). Any other class has the size its object has
  * (an imageclass object without IA_Width/IA_Height is 80x40).
  *
- * Part of the picture module (classes/zpicture.c): only programs that use
+ * Part of the picture module (classes/opicture.c): only programs that use
  * such a spec load it. imspec.c draws the object itself.
  */
 #include <exec/execbase.h>

@@ -11,12 +11,12 @@ _Annuler
 ; _Cancel
 ;
 MSG_ABOUTMUI_WINDOW_TITLE
-À propos de Zune
-; About Zune
+À propos de OpenMUI
+; About OpenMUI
 ;
 MSG_ABOUTMUI_STRING
-Zune, un clone de MUI\n\nCompilé le %s\nCopyright (C) 2002-2026, l'équipe de développement d'AROS.
-; Zune, a MUI clone\n\nCompiled on %s\nCopyright (C) 2002-2026, The AROS Development Team.
+OpenMUI, un clone de MUI\n\nCompilé le %s\nCopyright (C) 2002-2026, l'équipe de développement d'AROS.
+; OpenMUI, a MUI clone\n\nCompiled on %s\nCopyright (C) 2002-2026, The AROS Development Team.
 ;
 MSG_COLORADJUST_RED
 Rouge :

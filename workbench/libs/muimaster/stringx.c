@@ -1,7 +1,7 @@
 /* String's rarely used parts (modules.h): the clipboard (copy, cut and
  * paste of the keys and the Textinput methods; Text's copy), the default
  * context menu, BetterString's MUIM_String_Insert. Built as the module
- * Zstring.mui (classes/zstring.c): a program loads it the first time its
+ * Ostring.mui (classes/ostring.c): a program loads it the first time its
  * user copies, cuts, pastes or opens a String's menu, or it sends Insert.
  * classes/string.c calls it under the names modules.h gives, with the
  * library's editing helpers in ops (classes/string_private.h). */

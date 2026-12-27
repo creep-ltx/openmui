@@ -4,7 +4,7 @@
 include $(SRCDIR)/config/aros.cfg
 
 FILES  := \
-    HelloZune \
+    HelloMUI \
     HGroup    \
     VGroup    \
     VHGroup   \

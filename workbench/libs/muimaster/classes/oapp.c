@@ -26,9 +26,9 @@ BOOPSI_DISPATCHER(IPTR, Zapp_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zapp_desc =
+const struct __MUIBuiltinClass _MUI_Oapp_desc =
 {
-    MUIC_Zapp,
+    MUIC_Oapp,
     ROOTCLASS,
     0,
     (void *) Zapp_Dispatcher

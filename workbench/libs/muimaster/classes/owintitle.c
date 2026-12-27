@@ -518,9 +518,9 @@ BOOPSI_DISPATCHER(IPTR, Zwintitle_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zwintitle_desc =
+const struct __MUIBuiltinClass _MUI_Owintitle_desc =
 {
-    MUIC_Zwintitle,
+    MUIC_Owintitle,
     ROOTCLASS,
     0,
     (void *) Zwintitle_Dispatcher

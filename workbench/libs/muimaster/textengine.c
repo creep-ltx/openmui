@@ -46,7 +46,7 @@ extern struct Library *MUIMasterBase;
  allocation, measured with one TextLength and drawn with one Text. Every
  other text's lines and chunks come from 192 bytes inline after the ZText,
  so a parse usually takes one allocation; lists re-parse their entries on
- every draw. MUI 4/5's colours and effects are drawn by the module Zmui45
+ every draw. MUI 4/5's colours and effects are drawn by the module Omui45
  (texteffect45.c), which a MUI 3 program never needs.
 **************************************************************************/
 
@@ -1058,7 +1058,7 @@ __attribute__((noinline)) void zune_text_draw_plain(ZText *text,
                 }
                 Move(rp, x, _font(obj)->tf_Baseline
                     + (chunk_node->cheight ? ctop : top));
-                /* MUI 4/5's colours and effects: Zmui45 (texteffect45.c);
+                /* MUI 4/5's colours and effects: Omui45 (texteffect45.c);
                  * hidden images and a selected state are no effects on
                  * text */
                 if ((chunk_node->effects & ~(ZTEXT_HIDEIMAGES
@@ -1125,7 +1125,7 @@ __attribute__((noinline)) void zune_text_draw_plain(ZText *text,
 }
 
 /* MUIA_Text_Shorten's elision and MUIA_Text_Marking (MUI 5, V20): in the
- * module Zmui45 (textmark45.c, modules.h), which MUI 3 programs never load.
+ * module Omui45 (textmark45.c, modules.h), which MUI 3 programs never load.
  * A line that fits is drawn here, as the module would draw it: a single
  * line text whose width fits, not as the plain fast path (the module's
  * view is not plain), so an ELIDE column or a shortened Text whose text

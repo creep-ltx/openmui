@@ -1,4 +1,4 @@
-## version $VER: Zune.catalog 2.1 (23.12.2019)
+## version $VER: OpenMUI.catalog 2.1 (23.12.2019)
 ## language czech
 ## codeset 5
 ;
@@ -725,12 +725,12 @@ Tlaèítka
 ; zune.c
 ;-------
 MSG_WINTITLE1
-Globální nastavení Zune
-; Zune - Global Prefs
+Globální nastavení OpenMUI
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Nastavení Zune pro %s
-; Zune - Prefs for : %s
+Nastavení OpenMUI pro %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Projekt
@@ -757,8 +757,8 @@ A
 ; A
 ;
 MSG_MEN_ABOUT
-O Zune...
-; About Zune ...
+O OpenMUI...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

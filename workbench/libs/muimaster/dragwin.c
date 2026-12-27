@@ -7,7 +7,7 @@
 /* A window's side of drag and drop (MUIM_Window_DragObject and the events
  * while an object is dragged), split out of classes/window.c. In the
  * native build it is part of the drag and drop module (modules.h,
- * classes/zdragdrop.c), which a drag needs anyway for its image; other
+ * classes/odragdrop.c), which a drag needs anyway for its image; other
  * builds include it in classes/window.c. The window's state is a struct
  * ZuneDrag (dragwin.h). */
 

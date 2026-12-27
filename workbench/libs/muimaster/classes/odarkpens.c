@@ -114,9 +114,9 @@ BOOPSI_DISPATCHER(IPTR, Zdarkpens_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zdarkpens_desc =
+const struct __MUIBuiltinClass _MUI_Odarkpens_desc =
 {
-    MUIC_Zdarkpens,
+    MUIC_Odarkpens,
     ROOTCLASS,
     0,
     (void *) Zdarkpens_Dispatcher

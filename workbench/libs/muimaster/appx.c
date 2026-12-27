@@ -4,8 +4,8 @@
     All rights reserved.
 */
 
-/* Application's rarely used parts, in the application module Zapp.mui
- * (classes/zapp.c, modules.h): ARexx commands, Workbench's icon and
+/* Application's rarely used parts, in the application module Oapp.mui
+ * (classes/oapp.c, modules.h): ARexx commands, Workbench's icon and
  * menu item while iconified, Exchange's commands and the hotkey,
  * AppMessages, ShowHelp, AboutMUI, OpenConfigWindow, AROS's version
  * attributes. A
@@ -340,15 +340,8 @@ static IPTR Application__MUIM_OpenConfigWindow(struct IClass *cl,
         {TAG_DONE}
     };
     char cmd[255];
-    CONST_STRPTR prefs = "sys:prefs/OpenMUI";
-    BPTR lock = Lock((STRPTR)prefs, SHARED_LOCK);
 
-    if (lock)
-        UnLock(lock);
-    else
-        prefs = "sys:prefs/Zune";
-
-    snprintf(cmd, 255, "%s %s %ld", prefs,
+    snprintf(cmd, 255, "sys:prefs/OpenMUI %s %ld",
         data->app_Base ? data->app_Base : (STRPTR) "", (long)obj);
 
     if (SystemTagList(cmd, tags) == -1)

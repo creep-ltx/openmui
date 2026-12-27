@@ -6,6 +6,29 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.3b7 (2026-12-27, not released yet)
+
+Names left from Zune, from which OpenMUI came. The credit to Zune and AROS stays, and so
+do the SDK's `zune/` headers, so that programs build as before.
+
+### Changed
+
+- The files in `LIBS:OpenMUI` that are not classes are named `O<name>.mui` (`Omenu.mui`,
+  `Opicture.mui`) instead of `Z<name>.mui`. An update removes the old ones.
+- The preferences program keeps its own settings and window positions as `OPENMUIPREF`
+  instead of `ZUNEPREF`; an update renames them. Its ARexx port is `OPENMUIPREF.1`.
+- The translations say OpenMUI where they said Zune, and `Version` names OpenMUI for
+  every file.
+- The example HelloZune is now HelloMUI.
+
+### Fixed
+
+- The installer called Zune68's library "OpenMUI" in its list of what it found.
+- With Zune68 installed, the installer's last page listed classes without saying whose
+  they are.
+- Updating from a test build that kept its settings in `ENVARC:Zune` moved them away from
+  Zune68 when that was installed too. They are copied then.
+
 ## 1.3b6 (2026-12-27, not released yet)
 
 What MUI 4 and 5 have that programs can use, and OpenMUI lacked. The library grew by

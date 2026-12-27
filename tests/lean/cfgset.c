@@ -1,5 +1,5 @@
 /* cfgset: Configdata's setters (MUIM_Configdata_SetULong ... SetString,
- * Zune's private methods, the Zprefs module since branch smaller2) on a
+ * Zune's private methods, the Oprefs module since branch smaller2) on a
  * Configdata object of its own: each value set to something else and then
  * back to its default, printing what GetULong/GetString answer and whether
  * the dataspace holds the item. The output must be the same on every

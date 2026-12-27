@@ -8,7 +8,7 @@
  * outline (MUIM_DragBegin, MUIM_DragFinish). Only a drag sends them, and
  * a drag needs the drag and drop module for its image and its events
  * anyway, so in the native build they are part of it (modules.h,
- * classes/zdragdrop.c): Area's dispatcher hands these methods to
+ * classes/odragdrop.c): Area's dispatcher hands these methods to
  * zune_area_drag(). Other builds include this file in classes/area.c. */
 
 #include <exec/types.h>

@@ -1,5 +1,5 @@
 /* Cycle's instance data, shared with its popup in the cycle module
- * (cyclepop.c, Zcycle.mui). */
+ * (cyclepop.c, Ocycle.mui). */
 #ifndef _CYCLE_PRIVATE_H_
 #define _CYCLE_PRIVATE_H_
 

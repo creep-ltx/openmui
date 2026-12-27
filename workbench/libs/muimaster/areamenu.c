@@ -7,7 +7,7 @@
  * the object builds and opens the menu, the pointer's moves follow it and
  * the release chooses. Only an object with a context menu gets here, and
  * the menu needs the menu module for its window anyway, so in the native
- * build this is part of it (modules.h, classes/zmenu.c): Area's event
+ * build this is part of it (modules.h, classes/omenu.c): Area's event
  * handling calls zune_area_menu(). Other builds include it in
  * classes/area.c. */
 

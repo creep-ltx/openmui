@@ -9,7 +9,7 @@
  * colour type and bit depth; an interlaced one, or any other file, still
  * goes through datatypes. The inflate is the one Pixmap.mui uses.
  *
- * The PNG module (modules.h, classes/zpng.c): datatypescache.c calls it
+ * The PNG module (modules.h, classes/opng.c): datatypescache.c calls it
  * only for a PNG file. */
 #include <string.h>
 

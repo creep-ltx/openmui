@@ -98,7 +98,12 @@ An installation of an earlier test build is migrated: its settings in
 ENVARC:Zune and ENV:Zune move to ENVARC:OpenMUI and ENV:OpenMUI (a file
 already there is not replaced), and its files leave LIBS:Zune. Other
 files in LIBS:Zune are kept in the backup and returned by Uninstall and
-"Use real MUI".
+"Use real MUI". If Zune68, which has its settings there too, is on the
+system, they are copied, not moved.
+
+Zune68 is treated like a real MUI: its muimaster.library is kept in the
+backup and Uninstall puts it back; its other files and its settings are
+not touched.
 
 Novice installs everything without questions; Intermediate and Expert
 ask which of the four options to install. Pretend mode changes nothing.
@@ -145,7 +150,7 @@ Developing with the SDK
 -----------------------
 Add SDK/include to the include path and link with -lmui:
 
-  m68k-amigaos-gcc -noixemul -Os -I../include -o HelloZune HelloZune.c -lmui
+  m68k-amigaos-gcc -noixemul -Os -I../include -o HelloMUI HelloMUI.c -lmui
 
 Source and licences
 -------------------

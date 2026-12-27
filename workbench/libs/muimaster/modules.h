@@ -20,25 +20,25 @@
 #include <intuition/classes.h>
 
 /* The class names, and the files (gcc/classfiles.py) */
-#define MUIC_Zmenu      "Zmenu.zmod"        /* Zmenu.mui: menu.c, menupopup.c */
-#define MUIC_Zpicture   "Zpicture.zmod"     /* Zpicture.mui: datatypescache.c, frame_tile.c */
-#define MUIC_Zdragdrop  "Zdragdrop.zmod"    /* Zdragdrop.mui: dragndrop.c, dragwin.c */
-#define MUIC_Zrequest   "Zrequest.zmod"     /* Zrequest.mui: requesters.c, mui_request.c */
-#define MUIC_Zgradient  "Zgradient.zmod"    /* Zgradient.mui: imspec_gradientdraw.c */
-#define MUIC_Zwintitle  "Zwintitle.zmod"    /* Zwintitle.mui: wintitle.c */
-#define MUIC_Zframes    "Zframes.zmod"      /* Zframes.mui: frame_round.c */
-#define MUIC_Zlist      "Zlist.zmod"        /* Zlist.mui: listx.c */
-/* Zmui45.mui: mui45.c, pointer45.c, textmark45.c, rtgtext45.c, makeobj45.c */
-#define MUIC_Zmui45     "Zmui45.zmod"
-#define MUIC_Zprefs     "Zprefs.zmod"       /* Zprefs.mui: configset.c */
-#define MUIC_Zapp       "Zapp.zmod"         /* Zapp.mui: appx.c */
-#define MUIC_Zstring    "Zstring.zmod"      /* Zstring.mui: stringx.c */
-#define MUIC_Zpropknob  "Zpropknob.zmod"    /* Zpropknob.mui: propknob.c */
-#define MUIC_Zmui4draw  "Zmui4draw.zmod"    /* Zmui4draw.mui: mui4draw.c */
-#define MUIC_Zpng       "Zpng.zmod"         /* Zpng.mui: pngdecode.c */
-#define MUIC_Zdarkpens  "Zdarkpens.zmod"    /* Zdarkpens.mui: classes/zdarkpens.c */
-#define MUIC_Zcycle     "Zcycle.zmod"       /* Zcycle.mui: cyclepop.c */
-#define MUIC_Zbubble    "Zbubble.zmod"      /* Zbubble.mui: bubbleengine.c */
+#define MUIC_Omenu      "Omenu.zmod"        /* Omenu.mui: menu.c, menupopup.c */
+#define MUIC_Opicture   "Opicture.zmod"     /* Opicture.mui: datatypescache.c, frame_tile.c */
+#define MUIC_Odragdrop  "Odragdrop.zmod"    /* Odragdrop.mui: dragndrop.c, dragwin.c */
+#define MUIC_Orequest   "Orequest.zmod"     /* Orequest.mui: requesters.c, mui_request.c */
+#define MUIC_Ogradient  "Ogradient.zmod"    /* Ogradient.mui: imspec_gradientdraw.c */
+#define MUIC_Owintitle  "Owintitle.zmod"    /* Owintitle.mui: wintitle.c */
+#define MUIC_Oframes    "Oframes.zmod"      /* Oframes.mui: frame_round.c */
+#define MUIC_Olist      "Olist.zmod"        /* Olist.mui: listx.c */
+/* Omui45.mui: mui45.c, pointer45.c, textmark45.c, rtgtext45.c, makeobj45.c */
+#define MUIC_Omui45     "Omui45.zmod"
+#define MUIC_Oprefs     "Oprefs.zmod"       /* Oprefs.mui: configset.c */
+#define MUIC_Oapp       "Oapp.zmod"         /* Oapp.mui: appx.c */
+#define MUIC_Ostring    "Ostring.zmod"      /* Ostring.mui: stringx.c */
+#define MUIC_Opropknob  "Opropknob.zmod"    /* Opropknob.mui: propknob.c */
+#define MUIC_Omui4draw  "Omui4draw.zmod"    /* Omui4draw.mui: mui4draw.c */
+#define MUIC_Opng       "Opng.zmod"         /* Opng.mui: pngdecode.c */
+#define MUIC_Odarkpens  "Odarkpens.zmod"    /* Odarkpens.mui: classes/odarkpens.c */
+#define MUIC_Ocycle     "Ocycle.zmod"       /* Ocycle.mui: cyclepop.c */
+#define MUIC_Obubble    "Obubble.zmod"      /* Obubble.mui: bubbleengine.c */
 
 /* Numbers, not an enum: modules.c's call stubs give them to the
  * assembler */
@@ -135,7 +135,7 @@ struct ZunePictureModule
         const UWORD *);
 };
 
-/* PNG pictures OpenMUI decodes itself (pngdecode.c). Only Zpicture.mui
+/* PNG pictures OpenMUI decodes itself (pngdecode.c). Only Opicture.mui
  * calls it, for a file that is a PNG (datatypescache.c); the library has
  * no stubs for it */
 struct ZunePngModule
@@ -610,7 +610,7 @@ extern const struct ZuneMui4drawModule *zune_mui4draw;
  * obtains the window's pens (MRIF_FONTPENS). Without it the flag stays
  * clear and text is drawn in the text pen. */
 void zune_mui4draw_open(Object *obj, struct MUI_RenderInfo *mri);
-/* A dark screen's default pens (classes/zdarkpens.c): the window asks for
+/* A dark screen's default pens (classes/odarkpens.c): the window asks for
  * it only when the screen's Background is darker than SURFACE_FLOOR in
  * every gun (window.h). lift takes the screen's shine, background and
  * shadow guns (GetRGB32, three each), lifts those the settings borrow from

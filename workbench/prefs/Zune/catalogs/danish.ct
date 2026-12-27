@@ -1,4 +1,4 @@
-## version $VER: Zune.catalog 2.1 (23.12.2019)
+## version $VER: OpenMUI.catalog 2.1 (23.12.2019)
 ## language dansk
 ## codeset 0
 ;
@@ -726,12 +726,12 @@ Knapper
 ; zune.c
 ;-------
 MSG_WINTITLE1
-Zune - globale indstillinger
-; Zune - Global Prefs
+OpenMUI - globale indstillinger
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - indstillinger for : %s
-; Zune - Prefs for : %s
+OpenMUI - indstillinger for : %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Projekt
@@ -758,8 +758,8 @@ A
 ; A
 ;
 MSG_MEN_ABOUT
-Om Zune ...
-; About Zune ...
+Om OpenMUI ...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

@@ -1,6 +1,6 @@
 /* MUI 5's text shortening (MUIA_Text_Shorten, a List format's ELIDE) and
- * marking (MUIA_Text_Marking), both V20: in the module Zmui45.mui
- * (classes/zmui45.c, modules.h). The library draws a text that fits itself
+ * marking (MUIA_Text_Marking), both V20: in the module Omui45.mui
+ * (classes/omui45.c, modules.h). The library draws a text that fits itself
  * (textengine.c's zune_text_draw_shortened) and calls these for the rest;
  * MUI 3.8 has neither, so a MUI 3 program never loads them. */
 #include <string.h>

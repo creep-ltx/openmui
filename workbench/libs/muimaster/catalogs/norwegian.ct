@@ -11,12 +11,12 @@ _Avbryt
 ; _Cancel
 ;
 MSG_ABOUTMUI_WINDOW_TITLE
-Om Zune
-; About Zune
+Om OpenMUI
+; About OpenMUI
 ;
 MSG_ABOUTMUI_STRING
-Zune, en MUI-klone\n\nKompilert %s\nOpphavsrett (C) 2002-2026, The AROS Development Team.
-; Zune, a MUI clone\n\nCompiled on %s\nCopyright (C) 2002-2026, The AROS Development Team.
+OpenMUI, en MUI-klone\n\nKompilert %s\nOpphavsrett (C) 2002-2026, The AROS Development Team.
+; OpenMUI, a MUI clone\n\nCompiled on %s\nCopyright (C) 2002-2026, The AROS Development Team.
 ;
 MSG_COLORADJUST_RED
 Rød:

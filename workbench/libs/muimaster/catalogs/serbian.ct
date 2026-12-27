@@ -11,12 +11,12 @@ _Poniçti
 ; _Cancel
 ;
 MSG_ABOUTMUI_WINDOW_TITLE
-O Zune-u
-; About Zune
+O OpenMUI-u
+; About OpenMUI
 ;
 MSG_ABOUTMUI_STRING
-Zune, MUI klon\n\nKompajlirano %s\nCopyright (C) 2002-2026, The AROS Development Team.
-; Zune, a MUI clone\n\nCompiled on %s\nCopyright (C) 2002-2026, The AROS Development Team.
+OpenMUI, MUI klon\n\nKompajlirano %s\nCopyright (C) 2002-2026, The AROS Development Team.
+; OpenMUI, a MUI clone\n\nCompiled on %s\nCopyright (C) 2002-2026, The AROS Development Team.
 ;
 MSG_COLORADJUST_RED
 Crvena:

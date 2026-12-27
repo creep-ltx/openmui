@@ -14,14 +14,14 @@ _Deuseztu
 ; -------------------------------------------------
 ; Aboutmui class
 MSG_ABOUTMUI_WINDOW_TITLE
-Zune aplikazioari buruz
-; About Zune
+OpenMUI aplikazioari buruz
+; About OpenMUI
 ;
 MSG_ABOUTMUI_STRING
-Zune, MUI klon bat\n\n\
+OpenMUI, MUI klon bat\n\n\
 kompilazioa: %s\n\
 Copyright (C) 2002-2026, The AROS Development Team.
-; Zune, a MUI clone\n\n\
+; OpenMUI, a MUI clone\n\n\
 ; Compiled on %s\n\
 ; Copyright (C) 2002-2026, The AROS Development Team.
 ;

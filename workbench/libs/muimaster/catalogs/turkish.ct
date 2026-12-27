@@ -11,12 +11,12 @@ _Vazgeç
 ; _Cancel
 ;
 MSG_ABOUTMUI_WINDOW_TITLE
-Zune Hakkýnda
-; About Zune
+OpenMUI Hakkýnda
+; About OpenMUI
 ;
 MSG_ABOUTMUI_STRING
-Zune, bir MUI klonu\n\n%s tarihinde derlendi\nTelif Hakký (C) 2002-2026, AROS Geliþtirme Takýmý.
-; Zune, a MUI clone\n\nCompiled on %s\nCopyright (C) 2002-2026, The AROS Development Team.
+OpenMUI, bir MUI klonu\n\n%s tarihinde derlendi\nTelif Hakký (C) 2002-2026, AROS Geliþtirme Takýmý.
+; OpenMUI, a MUI clone\n\nCompiled on %s\nCopyright (C) 2002-2026, The AROS Development Team.
 ;
 MSG_COLORADJUST_RED
 Kýrmýzý:

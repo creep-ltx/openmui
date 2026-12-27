@@ -81,13 +81,13 @@ asm(
 #endif
 
 extern const struct __MUIBuiltinClass _MUI_Settings_desc;
-extern const struct __MUIBuiltinClass _MUI_Zmenu_desc, _MUI_Zpicture_desc,
-    _MUI_Zdragdrop_desc, _MUI_Zrequest_desc, _MUI_Zgradient_desc,
-    _MUI_Zwintitle_desc, _MUI_Zframes_desc, _MUI_Zlist_desc,
-    _MUI_Zmui45_desc, _MUI_Zprefs_desc, _MUI_Zapp_desc, _MUI_Zstring_desc,
-    _MUI_Zpropknob_desc,
-    _MUI_Zmui4draw_desc, _MUI_Zpng_desc, _MUI_Zdarkpens_desc,
-    _MUI_Zcycle_desc, _MUI_Zbubble_desc;
+extern const struct __MUIBuiltinClass _MUI_Omenu_desc, _MUI_Opicture_desc,
+    _MUI_Odragdrop_desc, _MUI_Orequest_desc, _MUI_Ogradient_desc,
+    _MUI_Owintitle_desc, _MUI_Oframes_desc, _MUI_Olist_desc,
+    _MUI_Omui45_desc, _MUI_Oprefs_desc, _MUI_Oapp_desc, _MUI_Ostring_desc,
+    _MUI_Opropknob_desc,
+    _MUI_Omui4draw_desc, _MUI_Opng_desc, _MUI_Odarkpens_desc,
+    _MUI_Ocycle_desc, _MUI_Obubble_desc;
 
 static const struct __MUIBuiltinClass *const builtins[] = {
     &_MUI_Notify_desc,
@@ -197,59 +197,59 @@ static const struct __MUIBuiltinClass *const builtins[] = {
         ZUNE_DRAGHANDLE_DESC
         ZUNE_PANELTITLE_DESC
     /* Modules (modules.h): parts of the library that are not classes */
-#if ZUNE_BUILTIN_ZMENU
-    &_MUI_Zmenu_desc,
+#if ZUNE_BUILTIN_OMENU
+    &_MUI_Omenu_desc,
 #endif
-#if ZUNE_BUILTIN_ZPICTURE
-    &_MUI_Zpicture_desc,
+#if ZUNE_BUILTIN_OPICTURE
+    &_MUI_Opicture_desc,
 #endif
-#if ZUNE_BUILTIN_ZDRAGDROP
-    &_MUI_Zdragdrop_desc,
+#if ZUNE_BUILTIN_ODRAGDROP
+    &_MUI_Odragdrop_desc,
 #endif
-#if ZUNE_BUILTIN_ZREQUEST
-    &_MUI_Zrequest_desc,
+#if ZUNE_BUILTIN_OREQUEST
+    &_MUI_Orequest_desc,
 #endif
-#if ZUNE_BUILTIN_ZGRADIENT
-    &_MUI_Zgradient_desc,
+#if ZUNE_BUILTIN_OGRADIENT
+    &_MUI_Ogradient_desc,
 #endif
-#if ZUNE_BUILTIN_ZWINTITLE
-    &_MUI_Zwintitle_desc,
+#if ZUNE_BUILTIN_OWINTITLE
+    &_MUI_Owintitle_desc,
 #endif
-#if ZUNE_BUILTIN_ZFRAMES
-    &_MUI_Zframes_desc,
+#if ZUNE_BUILTIN_OFRAMES
+    &_MUI_Oframes_desc,
 #endif
-#if ZUNE_BUILTIN_ZLIST
-    &_MUI_Zlist_desc,
+#if ZUNE_BUILTIN_OLIST
+    &_MUI_Olist_desc,
 #endif
-#if ZUNE_BUILTIN_ZMUI45
-    &_MUI_Zmui45_desc,
+#if ZUNE_BUILTIN_OMUI45
+    &_MUI_Omui45_desc,
 #endif
-#if ZUNE_BUILTIN_ZPREFS
-    &_MUI_Zprefs_desc,
+#if ZUNE_BUILTIN_OPREFS
+    &_MUI_Oprefs_desc,
 #endif
-#if ZUNE_BUILTIN_ZAPP
-    &_MUI_Zapp_desc,
+#if ZUNE_BUILTIN_OAPP
+    &_MUI_Oapp_desc,
 #endif
-#if ZUNE_BUILTIN_ZSTRING
-    &_MUI_Zstring_desc,
+#if ZUNE_BUILTIN_OSTRING
+    &_MUI_Ostring_desc,
 #endif
-#if ZUNE_BUILTIN_ZPROPKNOB
-    &_MUI_Zpropknob_desc,
+#if ZUNE_BUILTIN_OPROPKNOB
+    &_MUI_Opropknob_desc,
 #endif
-#if ZUNE_BUILTIN_ZMUI4DRAW
-    &_MUI_Zmui4draw_desc,
+#if ZUNE_BUILTIN_OMUI4DRAW
+    &_MUI_Omui4draw_desc,
 #endif
-#if ZUNE_BUILTIN_ZPNG
-    &_MUI_Zpng_desc,
+#if ZUNE_BUILTIN_OPNG
+    &_MUI_Opng_desc,
 #endif
-#if ZUNE_BUILTIN_ZDARKPENS
-    &_MUI_Zdarkpens_desc,
+#if ZUNE_BUILTIN_ODARKPENS
+    &_MUI_Odarkpens_desc,
 #endif
-#if ZUNE_BUILTIN_ZCYCLE
-    &_MUI_Zcycle_desc,
+#if ZUNE_BUILTIN_OCYCLE
+    &_MUI_Ocycle_desc,
 #endif
-#if ZUNE_BUILTIN_ZBUBBLE
-    &_MUI_Zbubble_desc,
+#if ZUNE_BUILTIN_OBUBBLE
+    &_MUI_Obubble_desc,
 #endif
 };
 
@@ -260,11 +260,13 @@ static BOOL zune_is_mui_file(CONST_STRPTR name)
     return len > 4 && !Stricmp(name + len - 4, ".mui");
 }
 
-/* Zune68's own .mui files say so in their id string; those built before
- * 2026-11-04 (Pixmap.mui 20.29) said "AROS native AmigaOS port". */
+/* OpenMUI's own .mui files say so in their id string; earlier ones, and
+ * Zune68's, say "Zune68", those built before 2026-11-04 (Pixmap.mui 20.29)
+ * "AROS native AmigaOS port". */
 static BOOL zune_is_own_id(CONST_STRPTR id)
 {
-    return id && (strstr((const char *)id, "Zune68")
+    return id && (strstr((const char *)id, "OpenMUI")
+        || strstr((const char *)id, "Zune68")
         || strstr((const char *)id, "AROS"));
 }
 
@@ -647,7 +649,7 @@ static const struct __MUIBuiltinClass *classfile_query(classfile_queryfn fn,
 }
 
 /* The query vector of a loaded class file: its Resident tag (the tag
- * points at itself once relocated), a Zune68 class id string of this
+ * points at itself once relocated), an OpenMUI class id string of this
  * library's version, an auto-init table whose function table has exactly
  * the six vectors of classfile.c. */
 static classfile_queryfn classfile_find_query(BPTR seglist)

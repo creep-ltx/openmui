@@ -15,14 +15,14 @@ _Abbrechen
 ; -------------------------------------------------
 ; Aboutmui class
 MSG_ABOUTMUI_WINDOW_TITLE
-Über Zune
-; About Zune
+Über OpenMUI
+; About OpenMUI
 ;
 MSG_ABOUTMUI_STRING
-Zune, ein MUI-Klon\n\n\
+OpenMUI, ein MUI-Klon\n\n\
 Kompiliert am %s\n\
 Copyright (C) 2002-2026, The AROS Development Team.
-; Zune, a MUI clone\n\n\
+; OpenMUI, a MUI clone\n\n\
 ; Compiled on %s\n\
 ; Copyright (C) 2002-2026, The AROS Development Team.
 ;

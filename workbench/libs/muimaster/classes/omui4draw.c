@@ -20,9 +20,9 @@ BOOPSI_DISPATCHER(IPTR, Zmui4draw_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zmui4draw_desc =
+const struct __MUIBuiltinClass _MUI_Omui4draw_desc =
 {
-    MUIC_Zmui4draw,
+    MUIC_Omui4draw,
     ROOTCLASS,
     0,
     (void *) Zmui4draw_Dispatcher

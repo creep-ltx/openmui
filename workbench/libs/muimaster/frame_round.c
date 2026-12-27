@@ -10,7 +10,7 @@
  * frame.c. No default setting uses them; MUI 3.8 programs only get them
  * from a user's settings, MUI 4/5 programs also from frame specs. The
  * native build has them in the round frame module (modules.h,
- * classes/zframes.c), which zune_zframe_get_with_state() asks for their
+ * classes/oframes.c), which zune_zframe_get_with_state() asks for their
  * drawing functions (zune_round_frames); other builds include this file
  * in frame.c. */
 

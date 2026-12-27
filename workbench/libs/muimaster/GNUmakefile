@@ -127,11 +127,11 @@ SOURCES = \
   classes/settings.c classes/settingsgroup.c classes/slider.c \
   classes/string.c classes/text.c classes/textdata.c classes/title.c classes/virtgroup.c \
   classes/volumelist.c classes/window.c \
-  classes/zmenu.c classes/zpicture.c classes/zdragdrop.c classes/zrequest.c \
-  classes/zgradient.c classes/zwintitle.c classes/zframes.c \
-  classes/zlist.c classes/zmui45.c classes/zprefs.c classes/zapp.c \
-  classes/zstring.c classes/zpropknob.c classes/zmui4draw.c classes/zpng.c \
-  classes/zdarkpens.c classes/zcycle.c classes/zbubble.c
+  classes/omenu.c classes/opicture.c classes/odragdrop.c classes/orequest.c \
+  classes/ogradient.c classes/owintitle.c classes/oframes.c \
+  classes/olist.c classes/omui45.c classes/oprefs.c classes/oapp.c \
+  classes/ostring.c classes/opropknob.c classes/omui4draw.c classes/opng.c \
+  classes/odarkpens.c classes/ocycle.c classes/obubble.c
 # The functions the checks trap, kept out of line in an LTO build (above).
 # `make trapped-list` regenerates the list from a run of the checks on an
 # LTO=0 build (tests/symbols.py records every name they look up).
@@ -158,8 +158,8 @@ CLASSFILES ?= balance boopsi coloradjust colorfield dirlist floattext \
   fontpanel filepanel selectorpanel keyadjust title datamap textdata \
   selectgroup process slave argstring dtpic register bitmap bodychunk chunkyimage \
   settingsgroup settings crawling radio aboutmui \
-  zmenu zpicture zdragdrop zrequest zgradient zwintitle zframes \
-  zlist zmui45 zprefs zapp zstring zpropknob zmui4draw zpng zdarkpens zcycle zbubble
+  omenu opicture odragdrop orequest ogradient owintitle oframes \
+  olist omui45 oprefs oapp ostring opropknob omui4draw opng odarkpens ocycle obubble
 CF_SOURCES = $(addprefix classes/,$(CLASSFILES:=.c))
 CF_OBJECTS = $(addprefix $(BUILD)/cf/,$(CLASSFILES:=.o))
 CF_FILES = $(foreach c,$(CLASSFILES),$(BUILD)/OpenMUI/$(shell echo $(c) | awk '{print toupper(substr($$0,1,1)) substr($$0,2)}').mui)

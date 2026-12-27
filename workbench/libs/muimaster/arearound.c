@@ -7,7 +7,7 @@
  * parent's background over the whole box first (it shows in the corners
  * outside the frame), then the object's own background clipped to the
  * rounded inside. The frame's drawing is in the round frame module, so in
- * the native build this is too (modules.h, classes/zframes.c): Area's
+ * the native build this is too (modules.h, classes/oframes.c): Area's
  * MUIM_Draw calls zune_area_round_background() for such a frame. Other
  * builds include it in classes/area.c. */
 

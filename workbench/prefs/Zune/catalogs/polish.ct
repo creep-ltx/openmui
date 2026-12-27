@@ -695,12 +695,12 @@ Przyciski
 ; Buttons
 ;
 MSG_WINTITLE1
-Zune - preferencje globalne
-; Zune - Global Prefs
+OpenMUI - preferencje globalne
+; OpenMUI - Global Prefs
 ;
 MSG_WINTITLE2
-Zune - preferencje dla: %s
-; Zune - Prefs for : %s
+OpenMUI - preferencje dla: %s
+; OpenMUI - Prefs for : %s
 ;
 MSG_MEN_PROJECT
 Projekt
@@ -727,8 +727,8 @@ A
 ; A
 ;
 MSG_MEN_ABOUT
-O Zune...
-; About Zune ...
+O OpenMUI...
+; About OpenMUI ...
 ;
 MSG_MEN_ABOUT_SC
 ?

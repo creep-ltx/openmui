@@ -1,4 +1,4 @@
-; $VER: Install-OpenMUI 3.0 (23.12.2026) OpenMUI [EDITION]
+; $VER: Install-OpenMUI 3.1 (27.12.2026) OpenMUI [EDITION]
 ; Amiga Installer script, Installer 43 or newer (OS 3.1: Installer 43.3
 ; from Aminet; OS 3.2: SYS:System/Installer). tools/release.py fills in the
 ; lines marked COMPONENT_... when it builds the archive.
@@ -41,7 +41,13 @@
 ;   ENVARC:OpenMUI and ENV:OpenMUI (a file already there is not replaced),
 ;   and what is left in LIBS:Zune once the earlier record has taken its own
 ;   files away is the user's: kept in the backup and written down, so that
-;   Uninstall and "Use real MUI" put it back (Tools/OpenMUISwitch MIGRATE);
+;   Uninstall and "Use real MUI" put it back (Tools/OpenMUISwitch MIGRATE).
+;   When Zune68, which keeps its settings there too, is on the system, they
+;   are copied (once), not moved. The preferences program's own files
+;   (ZUNEPREF.* until 1.3b6) get their new name, OPENMUIPREF.*;
+; - Zune68 (another MUI replacement, from which OpenMUI came) is treated as
+;   the user's own: its library is named in the list of what was found,
+;   goes to the backup like a real MUI's, and Uninstall puts it back;
 ; - the user's MUI image sets in an earlier edition's LIBS:Zune/Images are
 ;   copied to LIBS:OpenMUI/Images when that does not exist (also without an
 ;   earlier record; copied, not recorded: Uninstall leaves images alone).
@@ -508,8 +514,17 @@
                 (set #found (cat #found #muiname " " (P_Version #muiver)
                     " in " #muidir (if (<> #muiassign "") " (MUI:)" "") ".\n"))
             )
-            (set #found (cat #found "A MUI drawer " #muidir
-                " without Libs/muimaster.library.\n"))
+            (if (= (exists (tackon #muidir "Zune68") (noreq)) 2)
+                (
+                    (set #muiname "Zune68")
+                    (set #found (cat #found "Zune68's classes in " #muidir ".\n"))
+                )
+                (
+                    (set #muiname "MUI")
+                    (set #found (cat #found "A MUI drawer " #muidir
+                        " without Libs/muimaster.library.\n"))
+                )
+            )
         )
     )
 )
@@ -534,7 +549,10 @@
             (
                 (set #iszune (= 0 (run (cat (P_Quote #tool) " ISZUNE " (P_Quote #f)) (safe))))
                 (set #found (cat #found #f " " (P_Version (getversion #f))
-                    (if #iszune ": OpenMUI" ": not OpenMUI (a real MUI)") ".\n"))
+                    (if (not #iszune) ": not OpenMUI (a real MUI)"
+                        (if (= 0 (run (cat (P_Quote #tool) " ISOPENMUI " (P_Quote #f)) (safe)))
+                            ": OpenMUI" ": Zune68, not OpenMUI"))
+                    ".\n"))
                 (if (and #iszune (= #i 1)) (set #zuneold 1))
                 (if (not #iszune) (set #realmui 1))
             )
@@ -569,8 +587,8 @@
 (if #update
     (set #found (cat #found "OpenMUI is installed in " #home ".\n"))
     (if (and #zuneold (not #old))
-        (set #found (cat #found "That Zune is not from this installer: "
-            "it is kept in the backup.\n"))
+        (set #found (cat #found "It is kept in the backup: Uninstall "
+            "puts it back.\n"))
     )
 )
 (if (= (exists (tackon #libsdir "zunemaster.library") (noreq)) 1)
@@ -582,7 +600,7 @@
 )
 (if (= (exists "ENVARC:Zune" (noreq)) 2)
     (if (or #update #old)
-        (set #found (cat #found "Your settings in ENVARC:Zune move to ENVARC:OpenMUI.\n"))
+        (set #found (cat #found "Your settings in ENVARC:Zune go to ENVARC:OpenMUI.\n"))
         (set #found (cat #found "Settings in ENVARC:Zune: OpenMUI prefs copies them.\n"))
     )
 )

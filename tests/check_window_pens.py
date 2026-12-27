@@ -147,7 +147,7 @@ def grey(v):
 def check_dark(path):
     """Default pens that borrow the screen (Shine, Background, Shadow): a
     dark screen (every background gun below SURFACE_FLOOR 0x3a) loads
-    Zdarkpens and lifts them; any other screen keeps them and never looks
+    Odarkpens and lifts them; any other screen keeps them and never looks
     the module up. DrawInfo SHINEPEN is 3, SHADOWPEN 4, BACKGROUNDPEN 7;
     each case gives their screen colours as 0xRRGGBB."""
     from check_window_lifecycle import WindowHarness
@@ -191,7 +191,7 @@ def check_dark(path):
             ('dark, black shadow', (0x404040, 0x101010, 0x000000), True,
              [grey(0x82), grey(0x4c), grey(0x3a), grey(0x30), 's4'],
              {0x803a3a3a, 0x80525252}),
-            # no Zdarkpens.mui: the pens stay as they are
+            # no Odarkpens.mui: the pens stay as they are
             ('dark, no module', (0x404040, 0x000000, 0x202020), False,
              None, set()),
             # light palettes keep every pen, even a Shine short of white
@@ -225,7 +225,7 @@ def check_dark(path):
         finally:
             h.machine.cleanup()
     print(f'{path.name}: dark screen lifts borrowed default pens through '
-          'Zdarkpens; light, OS3 grey and MagicWB screens and a missing '
+          'Odarkpens; light, OS3 grey and MagicWB screens and a missing '
           'module keep them')
 
 

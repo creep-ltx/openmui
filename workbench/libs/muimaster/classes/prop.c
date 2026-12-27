@@ -626,7 +626,7 @@ IPTR Prop__MUIM_Setup(struct IClass *cl, Object *obj,
     if (!rc)
         return 0;
 
-    /* Custom scrollbar type: the theme's knob (Zpropknob.mui); without
+    /* Custom scrollbar type: the theme's knob (Opropknob.mui); without
      * the module the stock propgclass knob */
     if (muiGlobalInfo(obj)->mgi_Prefs->scrollbar_type
         == SCROLLBAR_TYPE_CUSTOM)

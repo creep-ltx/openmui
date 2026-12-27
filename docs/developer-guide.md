@@ -169,10 +169,10 @@ rule below forbids (`docs/lean/compiler.md`, "LTO, done right").
 Add `SDK/include` from the archive to the include path and link with `-lmui`:
 
 ```sh
-m68k-amigaos-gcc -noixemul -Os -I../include -o HelloZune HelloZune.c -lmui
+m68k-amigaos-gcc -noixemul -Os -I../include -o HelloMUI HelloMUI.c -lmui
 ```
 
-The archive has an `Examples` drawer (HelloZune, HGroup, VGroup, VHGroup,
+The archive has an `Examples` drawer (HelloMUI, HGroup, VGroup, VHGroup,
 VHGroup2, HVGroup, Notify, TheBarDemo). Open `muimaster.library` by that name
 (there is no second name).
 

@@ -4,7 +4,7 @@ COMPONENT_BUILD := $(abspath $(BUILD))
 FLEXCAT ?= flexcat
 PLUGIN_DIRS := $(shell $(PYTHON) $(ROOT)/tools/components.py list)
 PLUGIN_TARGETS := $(addprefix plugin-,$(PLUGIN_DIRS))
-EXAMPLE_NAMES := HelloZune HGroup VGroup VHGroup VHGroup2 HVGroup Notify TheBarDemo
+EXAMPLE_NAMES := HelloMUI HGroup VGroup VHGroup VHGroup2 HVGroup Notify TheBarDemo
 EXAMPLES := $(addprefix $(BUILD)/Examples/,$(EXAMPLE_NAMES))
 
 .PHONY: core prefs plugins catalogs sdk examples tools $(PLUGIN_TARGETS)

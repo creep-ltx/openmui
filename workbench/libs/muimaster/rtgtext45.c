@@ -1,5 +1,5 @@
 /* MUI 5's RGB and alpha text pens (\33P[rrggbb], \33P[aarrggbb]) drawn on a
- * true-colour screen: in the module Zmui45.mui (classes/zmui45.c,
+ * true-colour screen: in the module Omui45.mui (classes/omui45.c,
  * modules.h). MUI 3.8 knows no such escape, so a MUI 3 program never loads
  * this; the library draws the text plainly when the module is missing. */
 #include <proto/exec.h>

@@ -404,7 +404,7 @@ struct MUI_RenderInfoTail
 
 #define LIFT_RGB 0x80000000UL
 /* a screen whose Background is darker than this in every gun is dark: its
- * borrowed default pens are lifted (classes/zdarkpens.c) */
+ * borrowed default pens are lifted (classes/odarkpens.c) */
 #define SURFACE_FLOOR 0x3aUL
 
 struct MUI_RenderInfo

@@ -43,7 +43,7 @@ class StringHarness(Harness):
         self.trap(INTUITION - 648, self.set_attrs)
         self.trap(EXEC - 624, self.copy)
         self.trap(EXEC - 630, self.copy)
-        # String's MUI 4/5 attributes are in the module Zmui45 (modules.h),
+        # String's MUI 4/5 attributes are in the module Omui45 (modules.h),
         # built in here: the module lookup hands out its table
         if '_zmod_string_mui45' in self.symbols:
             self.mem.w32(MODTABLE, self.symbols['_zmod_area_mui45'])

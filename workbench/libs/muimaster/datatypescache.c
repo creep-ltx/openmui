@@ -37,7 +37,7 @@ extern struct Library *MUIMasterBase;
 
 /* Built twice in the native build: the library has the image containers,
  * the masked blit and the size of a picture; the picture module
- * (modules.h, classes/zpicture.c) loads and draws pictures and custom
+ * (modules.h, classes/opicture.c) loads and draws pictures and custom
  * frames. Other builds have both halves in the library. */
 #if !defined(ZUNE68_GCC_NATIVE)
 #define DTC_LIBRARY 1
@@ -196,7 +196,7 @@ VOID MyBltMaskBitMapRastPort(struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
 
 #if DTC_PICTURES
 
-/* The PNG module (modules.h, classes/zpng.c), looked up here so that the
+/* The PNG module (modules.h, classes/opng.c), looked up here so that the
  * library holds nothing for it; NULL without it, and datatypes then load
  * the picture. A process that could not load it does not look again, as
  * zune_module_get (modules.c). */
@@ -209,7 +209,7 @@ static __attribute__((noinline)) const struct ZunePngModule *png_module_get(
 
     if (failed)
         return NULL;
-    if (!(*clp = ZUNE_GetBuiltinClass(MUIC_Zpng, MUIMasterBase)))
+    if (!(*clp = ZUNE_GetBuiltinClass(MUIC_Opng, MUIMasterBase)))
     {
         if (FindTask(NULL)->tc_Node.ln_Type == NT_PROCESS
             && IoErr() != ERROR_NO_FREE_STORE)

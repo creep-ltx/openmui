@@ -74,7 +74,7 @@ THEME_FILES = ('Themes/OpenMUI/Up Rough Dark.prefs', 'Themes/OpenMUI/Up Rough Li
                # as first released, for settings saved then (themes.h THEMES_OLD)
                'Themes/OpenMUI/Old/Up Rough Dark.prefs', 'Themes/OpenMUI/Old/Up Rough Light.prefs')
 EXTRAS_FILES = (*(n for n, _ in UPMCC_FILES), *THEME_FILES)
-EXAMPLES = ['HelloZune', 'HGroup', 'VGroup', 'VHGroup', 'VHGroup2', 'HVGroup', 'Notify', 'TheBarDemo']
+EXAMPLES = ['HelloMUI', 'HGroup', 'VGroup', 'VHGroup', 'VHGroup2', 'HVGroup', 'Notify', 'TheBarDemo']
 
 
 # Package paths stay ASCII; Amiga Installer maps these to native OS3 names.

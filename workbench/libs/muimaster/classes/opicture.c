@@ -46,9 +46,9 @@ BOOPSI_DISPATCHER(IPTR, Zpicture_Dispatcher, cl, obj, msg)
 }
 BOOPSI_DISPATCHER_END
 
-const struct __MUIBuiltinClass _MUI_Zpicture_desc =
+const struct __MUIBuiltinClass _MUI_Opicture_desc =
 {
-    MUIC_Zpicture,
+    MUIC_Opicture,
     ROOTCLASS,
     0,
     (void *) Zpicture_Dispatcher

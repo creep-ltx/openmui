@@ -1,6 +1,6 @@
 /* string45: String's MUI 4/5 attributes that only MUI 4/5 programs use
  * (MUIA_String_Integer64, the Textinput values String keeps and answers),
- * in the Zmui45 module since branch smaller2: prints what a String
+ * in the Omui45 module since branch smaller2: prints what a String
  * answers after init and set. The output must be the same on every
  * library build. Built by hand:
  *   m68k-amigaos-gcc -m68000 -noixemul -Os -s -o string45 tests/lean/string45.c

@@ -1,6 +1,6 @@
 /* A window's pointer (MUIA_PointerType): intuition's normal and busy
  * pointers and a borrowed pointerclass object here; MUI 4/5's drawn
- * shapes come from the module Zmui45 (pointer45.c, modules.h), which a
+ * shapes come from the module Omui45 (pointer45.c, modules.h), which a
  * MUI 3 program never loads. Without the module a shape is the normal
  * pointer, as on low memory. */
 #include <exec/memory.h>

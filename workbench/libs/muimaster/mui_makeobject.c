@@ -422,7 +422,7 @@ STATIC Object *CreateMenuString(struct NewMenu * newmenu, ULONG flags,
                  * or 5 (get CycleChain 0, Tab passes it by) */
                 TAG_DONE);
         }
-    case MUIO_ImageButton: /* AROS's; in the module Zmui45 (makeobj45.c) */
+    case MUIO_ImageButton: /* AROS's; in the module Omui45 (makeobj45.c) */
         return zune_image_button
         (
             (CONST_STRPTR) params[0],
