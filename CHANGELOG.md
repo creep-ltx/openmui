@@ -6,7 +6,7 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## 1.3b7 (2026-12-27, not released yet)
+## 1.3b7 (2026-12-27, public beta)
 
 Names left from Zune, from which OpenMUI came. The credit to Zune and AROS stays, and so
 do the SDK's `zune/` headers, so that programs build as before.
@@ -29,7 +29,7 @@ do the SDK's `zune/` headers, so that programs build as before.
 - Updating from a test build that kept its settings in `ENVARC:Zune` moved them away from
   Zune68 when that was installed too. They are copied then.
 
-## 1.3b6 (2026-12-27, not released yet)
+## 1.3b6 (2026-12-27, not released)
 
 What MUI 4 and 5 have that programs can use, and OpenMUI lacked. The library grew by
 2.2 KB; the rest is in files opened only by a program that uses it.
