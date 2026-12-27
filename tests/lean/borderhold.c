@@ -134,6 +134,7 @@ static void hold(int which)
     {
         int x, y;
         if (g->GadgetType & GTYP_SYSGADGET) continue;
+        if (!g->GadgetID) continue; /* MUI's own title bar button */
         if (g->Width <= 0 || g->Height <= 0 || g->Width > 30 || g->Height > 30) continue;
         if (n++ != which) continue;
         x = (g->Flags & GFLG_RELRIGHT) ? w->Width - 1 + g->LeftEdge : g->LeftEdge;
@@ -169,7 +170,7 @@ static void arrows(void)
         printf("gadget id %ld type %lx flags %lx\n", (long)g->GadgetID,
             (long)(g->GadgetType & GTYP_GTYPEMASK), (long)(g->Flags & 0x30));
         /* the arrows: small; a prop has a relative (negative) length */
-        if (g->Width <= 0 || g->Height <= 0 || g->Width > 30
+        if (!g->GadgetID || g->Width <= 0 || g->Height <= 0 || g->Width > 30
             || g->Height > 30)
             continue;
         x = (g->Flags & GFLG_RELRIGHT) ? w->Width - 1 + g->LeftEdge
