@@ -228,7 +228,14 @@ static LONG copy_drawer(CONST_STRPTR from, CONST_STRPTR to,
         {
             if (fib->fib_DirEntryType >= 0)
                 continue;
-            snprintf(dst, sizeof(dst), "%s/%s", to, fib->fib_FileName);
+            /* this program's own settings: ZUNEPREF.* there */
+            {
+                CONST_STRPTR name = (CONST_STRPTR)fib->fib_FileName;
+                BOOL own = !strncmp((const char *)name, "ZUNEPREF.", 9);
+
+                snprintf(dst, sizeof(dst), "%s/%s%s", to,
+                    own ? "OPENMUIPREF." : "", own ? name + 9 : name);
+            }
             if (exists(dst))
                 continue;
             snprintf(src, sizeof(src), "%s/%s", from, fib->fib_FileName);
