@@ -1297,6 +1297,12 @@ int main(void)
     {
         rda = ReadArgs("PROGRAM,ADDRESS/N,THEME/K,SAVE/S,USE/S",
             (LONG *)args, NULL);
+        if (!rda)
+        {
+            PrintFault(IoErr(), "OpenMUI");
+            memset(args, 0, sizeof(args));
+            retval = RETURN_ERROR;
+        }
         appname=(STRPTR)args[ARG_APPNAME];
         appaddr=(APTR)args[ARG_APPADDR];
         if (appaddr)appaddr=*(appaddr);
