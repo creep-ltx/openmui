@@ -1892,6 +1892,7 @@ Beta 5 672,304 / 267,872-267,936, OpenMUI 1.2 430,320 / 186,912, MUI 3.8 460,296
 List dragging: in MUI 3.8's DragnDrop demo an entry of "Available Fields" can be dragged to "Visible Fields" with Beta 7
 (their 064f1b44) and not with OpenMUI 1.2, with the same mouse events: list.c sets MUIA_Draggable but never calls
 MUIM_DoDrag. MUI 3.8 itself does not react to these injected moves (IECLASS_POINTERPOS), so it was no control here.
+Fixed in 1.2.1; its opbench times and memory (430,448 / 186,848-186,912) are those of 1.2.
 
 ## Tools
 
