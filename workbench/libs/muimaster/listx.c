@@ -221,8 +221,8 @@ IPTR zune_list_create_drag_image(struct IClass *cl, Object *obj,
         return DoSuperMethodA(cl, obj, (Msg)msg);
 
     /* Get info on dragged entry */
-    DoMethod(obj, MUIM_List_TestPos, _left(data->area) + msg->touchx,
-        _top(data->area) + msg->touchy, (IPTR) &pos);
+    DoMethod(obj, MUIM_List_TestPos, _left(obj) + msg->touchx,
+        _top(obj) + msg->touchy, (IPTR) &pos);
     if (pos.entry == -1)
         success = FALSE;
 
@@ -232,7 +232,7 @@ IPTR zune_list_create_drag_image(struct IClass *cl, Object *obj,
         width = _mwidth(data->area);
         height = data->entry_maxheight;
         left = _mleft(data->area);
-        top = _top(data->area) + msg->touchy
+        top = _top(obj) + msg->touchy
             - (pos.yoffset + data->entry_maxheight / 2);
 
         /* Allocate drag image structure */
@@ -273,10 +273,10 @@ IPTR zune_list_create_drag_image(struct IClass *cl, Object *obj,
             muiRenderInfo(obj)->mri_RastPort = rp_save;
         }
 
-        /* Ensure drag point matches where user clicked */
-        img->touchx = msg->touchx - zframe->ileft + _addleft(obj);
-        img->touchy = -(pos.yoffset + data->entry_maxheight / 2)
-            - zframe->itop;
+        /* The click's place in the image, which is drawn at the pointer
+         * less these: the entry stays where it was grabbed */
+        img->touchx = _left(obj) + msg->touchx - left + zframe->ileft;
+        img->touchy = _top(obj) + msg->touchy - top + zframe->itop;
         img->flags = 0;
     }
 

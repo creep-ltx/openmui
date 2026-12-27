@@ -269,7 +269,7 @@ def check_edition(package, line):
     """Every binary that names an OpenMUI release must name the library's
     (line, "OpenMUI 1.2"): a file left from an earlier build would show the
     old number."""
-    pattern = re.compile(rb'OpenMUI (\d+\.\d+(?:b\d+)?)(?![\w.])')
+    pattern = re.compile(rb'OpenMUI (\d+\.\d+(?:\.\d+|b\d+)?)(?![\w.])')
     for path in sorted(package.rglob('*')):
         if not path.is_file():
             continue

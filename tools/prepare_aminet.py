@@ -36,7 +36,7 @@ def release_date(release_dir, tag):
 
 def prepare(release_dir, output_dir, tag):
     edition = '*'
-    if re.fullmatch(r'v[0-9]+\.[0-9]+(?:b[0-9]+)?', tag):
+    if re.fullmatch(r'v[0-9]{1,2}\.[0-9]+(?:\.[0-9]+|b[0-9]+)?', tag):
         edition = tag[1:]
         tag = 'v' + release_date(release_dir, tag)
     if not re.fullmatch(r'v[0-9]{4}\.[0-9]{2}\.[0-9]{2}', tag):

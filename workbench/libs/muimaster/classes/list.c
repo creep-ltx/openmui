@@ -4858,6 +4858,8 @@ IPTR List__MUIM_HandleEvent(struct IClass *cl, Object *obj,
                         imsg->MouseX, imsg->MouseY)))
                 {
                     data->mouse_click = MOUSE_CLICK_ENTRY;
+                    muiAreaData(obj)->mad_Live->ClickX = imsg->MouseX;
+                    muiAreaData(obj)->mad_Live->ClickY = imsg->MouseY;
 
                     if (!data->read_only && pos.entry != -1)
                     {
@@ -4920,6 +4922,25 @@ IPTR List__MUIM_HandleEvent(struct IClass *cl, Object *obj,
             break;
 
         case IDCMP_MOUSEMOVE:
+            /* The pressed entry is dragged (MUIA_Listview_DragType): the
+             * settings' start distance and qualifier are Area's (the drag
+             * and drop module). In a multi-select list only once the
+             * pointer leaves the entries at the side, since moving up and
+             * down selects (MUI 3.8's behaviour as measured by the
+             * Zune68 project, its commit 064f1b44). */
+            if (data->drag_type != MUIV_Listview_DragType_None
+                && data->mouse_click == MOUSE_CLICK_ENTRY
+                && (imsg->Qualifier & IEQUALIFIER_LEFTBUTTON)
+                && (data->multiselect == MUIV_Listview_MultiSelect_None
+                    || imsg->MouseX < _left(area)
+                    || imsg->MouseX > _right(area))
+                && zune_area_drag_motion(obj, imsg))
+            {
+                data->mouse_click = 0;
+                List_DragEvents(obj, data, FALSE);
+                return MUI_EventHandlerRC_Eat;
+            }
+            /* fall through */
         case IDCMP_INTUITICKS:
             if (pos.flags & MUI_LPR_ABOVE)
                 new_active = MUIV_List_Active_Up;

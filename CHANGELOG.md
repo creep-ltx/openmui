@@ -6,6 +6,18 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.2.1 (2026-12-27)
+
+### Fixed
+
+- Entries of a list can be dragged with the mouse, within the list and to
+  another one, in programs that allow it (`MUIA_Listview_DragType`): the drag
+  never started. A list with one selected entry starts it after the settings'
+  drag distance; a list with multiple selection when the pointer leaves the
+  entries at the side, since moving up and down selects. That rule is MUI 3.8's
+  as the Zune68 project measured it. The dragged entry's picture stays under the
+  pointer where it was taken. NList has its own dragging and is not affected.
+
 ## 1.2 (2026-12-26)
 
 1.2b11 as a release. For everything new since 1.1, read 1.2b1 to 1.2b11 below.

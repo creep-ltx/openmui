@@ -237,7 +237,7 @@ class ReleaseTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'version differ'):
                     prepare(self.output, destination, 'v2026.10.12')
                 self.assertEqual((destination / 'OpenMUI.readme').read_bytes(), original)
-        for tag in ['../v2026.10.12', 'v1.2.3', 'v2026.10.12.1']:
+        for tag in ['../v2026.10.12', 'v1.2.3.4', 'v2026.10.12.1']:
             with self.assertRaisesRegex(ValueError, 'date tag'):
                 prepare(self.output, destination, tag)
 
@@ -255,6 +255,18 @@ class ReleaseTests(unittest.TestCase):
         for tag in ('v1.1', 'v1.2b1', 'v19.81'):
             with self.assertRaisesRegex(ValueError, 'archives of the release'):
                 prepare(self.output, destination, tag)
+
+    def test_bugfix_version_tag(self):
+        # three parts, beside the release it corrects; a date is no version
+        for name in ('1.2-2026.12.26', '1.2.1-2026.12.27'):
+            archive = self.output / f'OpenMUI-{name}-amigaos3-m68k.lha'
+            archive.write_bytes(name.encode())
+            edition, date = name.split('-')
+            archive.with_suffix('.readme').write_text(
+                f'Type: util/libs\nVersion: {date} - OpenMUI {edition}\n\nBody\n')
+        prepare(self.output, self.root / 'aminet', 'v1.2.1')
+        self.assertEqual((self.root / 'aminet' / 'OpenMUI.lha').read_bytes(),
+                         b'1.2.1-2026.12.27')
 
     def test_aminet_pair_with_extras(self):
         # OpenMUI Extras (2026-12-03) beside an edition: not a second

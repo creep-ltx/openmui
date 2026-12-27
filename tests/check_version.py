@@ -14,7 +14,9 @@ EXCLUDED = ('CHANGELOG.md', 'docs/lean/', 'docs/production.md', 'docs/stats/',
             'tests/', 'vendor/', 'LICENSE', 'license.html', 'ACKNOWLEDGEMENTS',
             'workbench/classes/zune/betterstring/', 'workbench/classes/zune/nlist/',
             'workbench/classes/zune/thebar')
-MENTION = re.compile(rb'(?<!-)OpenMUI (\d+\.\d+(?:b\d+)?)(?![\w.]*\d)')
+MENTION = re.compile(rb'(?<!-)OpenMUI (\d+\.\d+(?:\.\d+|b\d+)?)(?![\w.]*\d)')
+# A bugfix release X.Y.Z may still quote what X.Y measured
+ALLOWED = {VERSION, re.sub(r'^(\d+\.\d+)\.\d+$', r'\1', VERSION)}
 DOCLINE = re.compile(r'^\*\*Version (\S+?)\.\*\*', re.M)
 
 
@@ -34,7 +36,7 @@ def tracked_files():
 
 class VersionTests(unittest.TestCase):
     def test_format(self):
-        self.assertRegex(VERSION, r'^\d+\.\d+(b\d+)?$')
+        self.assertRegex(VERSION, r'^\d+\.\d+(\.\d+|b\d+)?$')
 
     def test_no_hardcoded_release_version(self):
         bad = []
@@ -43,7 +45,7 @@ class VersionTests(unittest.TestCase):
             if name.startswith(EXCLUDED) or not (ROOT / name).is_file():
                 continue
             for found in MENTION.findall((ROOT / name).read_bytes()):
-                if found.decode() != VERSION:
+                if found.decode() not in ALLOWED:
                     bad.append(f'{name}: OpenMUI {found.decode()}')
         self.assertEqual(bad, [], 'hard-coded release versions (edit VERSION '
                          'and use the placeholder or the macro instead)')
