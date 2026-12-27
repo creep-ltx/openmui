@@ -204,6 +204,16 @@ APTR zune_bubble_create(Object *obj, LONG x, LONG y, char *text,
         return NULL;
     }
 
+    /* OS 3.2 sends the mouse wheel to the window under the pointer, which
+     * is the bubble when it is open: passed on to the program's window
+     * (window.c, WheelMessage) */
+    if (IntuitionBase->LibNode.lib_Version >= 47)
+    {
+        bubble->win->UserPort = _window(obj)->UserPort;
+        bubble->win->UserData = _window(obj)->UserData;
+        ModifyIDCMP(bubble->win, IDCMP_EXTENDEDMOUSE);
+    }
+
     zune_bubble_draw(obj, bubble);
 
     return bubble;
@@ -216,7 +226,28 @@ void zune_bubble_delete(Object *obj, APTR bubble)
     if (b)
     {
         if (b->win)
+        {
+            struct MsgPort *port = b->win->UserPort;
+
+            if (port)
+            {
+                /* the program's port: the bubble's messages taken off it */
+                struct Node *n, *next;
+
+                Forbid();
+                for (n = port->mp_MsgList.lh_Head; (next = n->ln_Succ);
+                    n = next)
+                    if (((struct IntuiMessage *)n)->IDCMPWindow == b->win)
+                    {
+                        Remove(n);
+                        ReplyMsg((struct Message *)n);
+                    }
+                b->win->UserPort = NULL;
+                ModifyIDCMP(b->win, 0);
+                Permit();
+            }
             CloseWindow(b->win);
+        }
         if (b->ztext)
             zune_text_destroy(b->ztext);
 
