@@ -144,7 +144,12 @@ class ApplicationHarness(NotifyHarness):
         assert text in self.allocations, 'argument storage freed before FreeArgs'
 
     def open_guide(self):
-        assert self.mem.r_cstr(self.cpu.r_reg(9)) == 'amigaguide.library'
+        name = self.mem.r_cstr(self.cpu.r_reg(9))
+        if name == 'screennotify.library':
+            # not installed (Application's first NewInput looks for it)
+            self.cpu.w_reg(0, 0)
+            return
+        assert name == 'amigaguide.library'
         self.cpu.w_reg(0, 0 if self.fail_guide else GUIDE)
 
     def close_guide(self):

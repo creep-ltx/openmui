@@ -6,7 +6,7 @@ is in the group's extra block (struct GroupExtra), at VIRT within it."""
 CHILDLIST = 2           # childlist (struct MinList)
 FLAGS = 14              # flags (ULONG)
 EXTRA = 18              # x (struct GroupExtra *)
-EXTRA_SIZE = 102        # a virtual group's extra block
+EXTRA_SIZE = 142        # a virtual group's extra block
 X_LAYOUT_HOOK = 30      # offsetof(struct GroupExtra, layout_hook)
 VIRT = 34               # offsetof(struct GroupExtra, virt)
 GROUP_CHANGING = 1 << 4
@@ -15,4 +15,4 @@ GROUP_UPDATE_SCROLL = 1 << 12   # MUI_Redraw(): the virtual offsets moved
 GROUP_XFULL = 1 << 15
 GROUP_LAYOUTHOOK = 1 << 16    # the extra block's layout_hook is set
 # struct GroupVirtual, from its start (VIRT within the extra block)
-OFFX, OFFY, OLDX, OLDY, EXTW, EXTH = 24, 28, 32, 36, 40, 44
+OFFX, OFFY, OLDX, OLDY, EXTW, EXTH = 64, 68, 72, 76, 80, 84

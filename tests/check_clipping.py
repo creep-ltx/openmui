@@ -157,10 +157,10 @@ def check_virtual_paint(path):
             h.mem.w32(data + G.EXTRA, extra)
             h.mem.w32(data + G.FLAGS, G.GROUP_VIRTUAL | G.GROUP_XFULL
                 | (G.GROUP_UPDATE_SCROLL if update == 2 else 0))
-            h.mem.w32(virt + 24, (100 + dx) & 0xffffffff)
-            h.mem.w32(virt + 28, (100 + dy) & 0xffffffff)
-            h.mem.w32(virt + 32, 100)
-            h.mem.w32(virt + 36, 100)
+            h.mem.w32(virt + G.OFFX, (100 + dx) & 0xffffffff)
+            h.mem.w32(virt + G.OFFY, (100 + dy) & 0xffffffff)
+            h.mem.w32(virt + G.OLDX, 100)
+            h.mem.w32(virt + G.OLDY, 100)
             if fail_second:
                 def rect():
                     h.rect()
