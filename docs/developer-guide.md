@@ -213,11 +213,15 @@ The method and results of each round are in `docs/lean/README.md`;
 
 ## The clean-room rule
 
-- **MUI is studied black-box only.** Its behaviour is measured (what a MUI
+- **MUI is studied black-box.** Its behaviour is measured (what a MUI
   program does on real MUI: windows, sizes, timing, the files it writes), and
   its public documentation is read: the autodocs, the SDK headers and the
-  guide that come with it. MUI's code is never read or disassembled and
-  never copied.
+  guide that come with it. MUI's code is never copied.
+- **One exception so far:** on 2026-12-06 parts of MUI 3.8 were disassembled
+  to study compatibility: `muiscreen.library`, and parts of
+  `muimaster.library`, `PSI` and `Popscreen.mui`. OpenMUI's
+  `muiscreen.library`, its PSI and `zune_app_pubscreen` in `appx.c` were
+  written after that study. No MUI code was copied.
 - **Third-party programs and classes may be disassembled for
   interoperability**, to see what they expect of the library. An example in
   the notes is the size method of the image classes that ship with MUI 5,

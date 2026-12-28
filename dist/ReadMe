@@ -8,8 +8,10 @@ memory use follow MUI 3.8.
 
 OpenMUI is not MUI and is not affiliated with MUI's authors. MUI was
 created by Stefan Stuntz; MUI 4 and 5 come from the MUI team. MUI was
-studied black-box only: its behaviour was measured and its public
-documentation read; its code was never read or copied.
+studied by measuring its behaviour and reading its public documentation.
+Parts of MUI 3.8, mainly muiscreen.library, were also disassembled to
+study compatibility. OpenMUI's own muiscreen.library was written after
+that study; no MUI code was copied.
 
 Origins: Zune (The AROS Development Team), ported to AmigaOS 3 as Zune68
 (Stefan Reinauer), with parts of Mushin (amigazen project); OpenMUI is the

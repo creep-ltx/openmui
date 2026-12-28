@@ -9,8 +9,10 @@ use follow MUI 3.8.
 > **OpenMUI is not MUI and is not affiliated with MUI's authors.** MUI was
 > created by Stefan Stuntz; MUI 4 and 5 come from the MUI team. OpenMUI is a
 > separate library that is compatible with MUI's programming interface. MUI 3.8,
-> 4 and 5 were studied black-box only: their behaviour was measured and their
-> public documentation read; their code was never read, disassembled or copied.
+> 4 and 5 were studied by measuring their behaviour and reading their public
+> documentation. Parts of MUI 3.8, mainly `muiscreen.library`, were also
+> disassembled to study compatibility. OpenMUI's own `muiscreen.library` was
+> written after that study; no MUI code was copied.
 
 **Version 1.3b10.** All figures in this document come from
 cycle-exact emulation (FS-UAE) of an A1200 and an A600, not from a real Amiga.

@@ -50,7 +50,7 @@ This page lists the checkable criteria for OpenMUI 1.0. OpenMUI 1.0 ships when e
 |---|---|---|
 | Every change builds and passes `make check` in CI | GitHub Actions on creep-ltx/openmui | yes |
 | A code audit of the whole library for memory safety and error paths, findings fixed | a dedicated review round | round 2 (2026-11-12): every string and memory copy read, allocation results scanned, dispose and set paths, sizes: 6 found and fixed (Configdata, PanelTitle, Gauge, List size, Boopsi get, Popasl parts) besides the sweeps'; one left by the stack rule (Popasl NULL contents) |
-| Clean-room record: MUI studied only black-box | docs, commit messages | kept |
+| Clean-room record: MUI studied black-box, no MUI code copied | docs, commit messages | kept, with one exception: parts of MUI 3.8 were disassembled on 2026-12-06 to study compatibility ([developer guide](developer-guide.md), "The clean-room rule") |
 | No compiler warnings in the library | build with -Wall -Wextra | -Wall: 0 in muimaster.library and its class files (round 2, was 4); the bundled third-party classes keep their 29; -Wextra: about 800, nearly all unused parameters and sign comparisons (the buffer ones read, none real), not switched on |
 
 ## 6. Documentation and release

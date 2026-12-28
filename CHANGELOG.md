@@ -28,6 +28,13 @@ Tested in emulation (Amiberry) against MUI 3.8, not on a real Amiga.
 - A window with a scroller in its border keeps its size gadget also when its contents have
   a fixed size, and the scrollers stand where MUI 3.8 puts them (one or two pixels off before).
 
+### Documentation
+
+- Corrected: the documents said that MUI's code had never been read or disassembled. Parts of
+  MUI 3.8, mainly `muiscreen.library`, were disassembled on 2026-12-06 to study compatibility.
+  OpenMUI's own `muiscreen.library` (since 1.1) was written after that study; no MUI code was
+  copied.
+
 ## 1.3b9 (2026-12-27, public beta)
 
 ### Fixed

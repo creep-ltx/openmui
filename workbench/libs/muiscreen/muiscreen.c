@@ -1,8 +1,7 @@
 /*
  * muiscreen.library for AmigaOS 3 (m68k): MUI's public screen library,
- * written for OpenMUI from the behaviour of MUI 3.8's muiscreen.library
- * 19.12 (~/Projects/Knowledge/amiga/mui-38-muiscreen-library.md; nothing
- * of it copied). The same function table, file format and screen
+ * written for OpenMUI after a study of MUI 3.8's muiscreen.library 19.12
+ * (docs/developer-guide.md, "The clean-room rule"; no code copied). The same function table, file format and screen
  * process, without MUI's private muigfx/muilowlevel libraries.
  *
  *   -30 AllocPubScreenDesc(src a0)     -36 FreePubScreenDesc(desc a0)
@@ -63,8 +62,6 @@
 #define DESC_SIZE 1084
 #define DESC_VERSION 19
 #define PROC_PREFIX "MUI-PubScreen-"
-#define MAGIC1 0xB72F4A2DUL
-#define MAGIC2 0x37651FD7UL
 
 _Static_assert(sizeof(struct MUI_PubScreenDesc) == DESC_SIZE, "desc size");
 
@@ -413,8 +410,6 @@ static void tell_clients(void)
 
 struct Opened
 {
-    ULONG magic[2];            /* sc_UserData points here */
-    struct Opened *self;
     struct Screen *screen;
     struct TextFont *font;
     struct TextAttr ta;
@@ -629,9 +624,6 @@ static BOOL open_screen(struct Opened *o, struct MUI_PubScreenDesc *d)
     int i, npens = GfxBase->LibNode.lib_Version > 37 ? 12 : 9;
     struct Screen *s;
 
-    o->magic[0] = MAGIC1;
-    o->magic[1] = MAGIC2;
-    o->self = o;
     for (i = 0; i < npens; i++)
     {
         LONG p = d->SystemPens[i];
@@ -726,7 +718,6 @@ static BOOL close_screen(struct Opened *o)
     free_background(o);
     if (o->font)
         CloseFont(o->font);
-    o->magic[0] = o->magic[1] = 0;
     return TRUE;
 }
 

@@ -2,8 +2,8 @@
 
 Decided with our partner on 2026-11-05. The direction: MUI 3.8's look,
 memory and speed (better where we can), MUI 3, 4 and 5 programs running.
-MUI 3.8 is studied black-box or from its documentation, never from its
-code. One phase at a time; each phase ends measured, tested (make check,
+MUI 3.8 is studied black-box or from its documentation (one exception, on
+2026-12-06: the developer guide, "The clean-room rule"). One phase at a time; each phase ends measured, tested (make check,
 fullcheck, the real-program suite) and merged.
 
 Measured on 2026-11-05 (FS-UAE A1200, OS 3.1, 4 MB fast RAM, MUI-Demo):

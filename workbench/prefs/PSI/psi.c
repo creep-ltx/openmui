@@ -2,8 +2,8 @@
  * PSI: OpenMUI's public screen inspector, for muiscreen.library. Edits the
  * descriptions in ENV:OpenMUI/PublicScreens.iff (Use) and ENVARC: (Save),
  * opens and closes the screens; started from the settings program's
- * "Call Inspector". Written for OpenMUI after MUI 3.8's PSI's functions
- * (~/Projects/Knowledge/amiga/mui-38-muiscreen-library.md); its own code.
+ * "Call Inspector". Written for OpenMUI after a study of MUI 3.8's PSI
+ * (docs/developer-guide.md, "The clean-room rule"); its own code.
  *
  *   PSI [NAME screen] [OPEN] [CLOSE]
  *   without OPEN/CLOSE: the window; with them: that screen opened or
