@@ -41,7 +41,7 @@
 #define MUIM_Application_SetConfigItem 0x80424a80
 #endif
 
-static const char version[] = "$VER: PSI 1.0 (06.12.2026) OpenMUI";
+static const char version[] = "$VER: PSI 1.1 (28.12.2026) OpenMUI";
 
 #define FILE_USE "ENV:OpenMUI/PublicScreens.iff"
 #define FILE_SAVE "ENVARC:OpenMUI/PublicScreens.iff"
@@ -500,27 +500,28 @@ static int command_line(const char *name, BOOL open, BOOL close)
     if (close)
     {
         BOOL ok = MUIS_ClosePubScreen((STRPTR)name);
-        Printf(ok ? "Screen closed\n" : "Failed to close screen\n");
+        Printf(ok ? "\"%s\" is asked to close.\n"
+            : "PSI: no screen \"%s\" that PSI or a MUI program opened.\n", name);
         return ok ? 0 : 5;
     }
     if (!(pf = MUIS_OpenPubFile(FILE_USE, MODE_OLDFILE))
         && !(pf = MUIS_OpenPubFile(FILE_MUI, MODE_OLDFILE)))
     {
-        Printf("Screen not found\n");
+        Printf("PSI: there are no public screen descriptions yet.\n");
         return 5;
     }
     while ((d = MUIS_ReadPubFile(pf)))
         if (!Stricmp(d->Name, (STRPTR)name))
             break;
     if (!d)
-        Printf("Screen not found\n");
+        Printf("PSI: \"%s\" is not in the list of screens.\n", name);
     else if (MUIS_OpenPubScreen(d))
     {
-        Printf("Screen opened\n");
+        Printf("\"%s\" is open.\n", name);
         rc = 0;
     }
     else
-        Printf("Failed to open screen\n");
+        Printf("PSI: \"%s\" could not be opened (is it open already?).\n", name);
     MUIS_ClosePubFile(pf);
     return rc;
 }
@@ -560,7 +561,7 @@ int main(int argc, char **argv)
     {
         if (!(rda = ReadArgs((STRPTR)tmpl, args, NULL)))
         {
-            Printf("Syntax Error in command line\n");
+            Printf("Usage: PSI [NAME screen] [OPEN] [CLOSE]\n");
             CloseLibrary(MUIScreenBase);
             return 10;
         }
@@ -568,7 +569,7 @@ int main(int argc, char **argv)
         {
             rc = args[0] ? command_line((char *)args[0], args[1], args[2]) : 10;
             if (!args[0])
-                Printf("Syntax Error in command line\n");
+                Printf("Usage: PSI [NAME screen] [OPEN] [CLOSE]\n");
             FreeArgs(rda);
             CloseLibrary(MUIScreenBase);
             return rc;

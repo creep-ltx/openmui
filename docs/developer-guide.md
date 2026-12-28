@@ -221,7 +221,9 @@ The method and results of each round are in `docs/lean/README.md`;
   to study compatibility: `muiscreen.library`, and parts of
   `muimaster.library`, `PSI` and `Popscreen.mui`. OpenMUI's
   `muiscreen.library`, its PSI and `zune_app_pubscreen` in `appx.c` were
-  written after that study. No MUI code was copied.
+  written after that study. No MUI code was copied. The screen handling in
+  `muiscreen.library` was rewritten on 2026-12-28 from the SDK's header and
+  from measurements (`tests/lean/muiscreenprobe.c`).
 - **Third-party programs and classes may be disassembled for
   interoperability**, to see what they expect of the library. An example in
   the notes is the size method of the image classes that ship with MUI 5,

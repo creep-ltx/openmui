@@ -19,6 +19,7 @@
  * and closes it.
  */
 
+#include <stddef.h>
 #include <exec/types.h>
 #include <exec/resident.h>
 #include <exec/libraries.h>
@@ -52,9 +53,9 @@
 
 #define LIBNAME "muiscreen.library"
 #define VERSION 19
-/* 19.1: below MUI 3.8's 19.12, so the installer keeps a real MUI's own one */
-#define REVISION 1
-#define VSTRING "muiscreen.library 19.1 (06.12.2026) OpenMUI"
+/* below MUI 3.8's 19.12, so the installer keeps a real MUI's own one */
+#define REVISION 2
+#define VSTRING "muiscreen.library 19.2 (28.12.2026) OpenMUI"
 
 #ifndef REG
 #define REG(r, a) a __asm(#r)
@@ -408,27 +409,38 @@ static void tell_clients(void)
 
 /* ---- the screen process ---- */
 
-struct Opened
+/* One screen, held by its process. Every part is optional but the screen;
+ * a part that cannot be made is left out. */
+struct Stage
 {
     struct Screen *screen;
-    struct TextFont *font;
-    struct TextAttr ta;
-    struct Hook backfill;
-    Object *picture;           /* datatype object of the background */
-    struct BitMap *bm;         /* its (remapped) bitmap, tiled */
-    WORD bmw, bmh;
-    struct Window *gadwin;
-    Object *gadget, *image;
-    struct DrawInfo *dri;
-    struct DrawInfo mydri;     /* FILLPEN = BACKGROUNDPEN for the close image */
-    UWORD mypens[NUMDRIPENS + 1];
-    BYTE pubsig;
-    char name[32];
-    char title[128 + 64];
-    char fontname[48 + 8];
-    UWORD pens[13];
-    ULONG colors[6];
-    struct Library *dfbase;
+    LONG leave;                    /* signal: the last visitor left; -1: none */
+    char name[PSD_MAXLEN_NAME];
+    char title[64 + PSD_MAXLEN_TITLE]; /* room for the gadget's spaces first */
+
+    struct                         /* the screen's font */
+    {
+        struct TextFont *font;
+        struct TextAttr attr;
+        char file[PSD_MAXLEN_FONT + 6];
+    } type;
+
+    struct                         /* the background picture, tiled */
+    {
+        struct Hook hook;
+        Object *picture;           /* datatype object that owns the bitmap */
+        struct BitMap *bm;
+        WORD w, h;
+    } wall;
+
+    struct                         /* the close gadget: a small backdrop window */
+    {
+        struct Window *window;
+        struct Gadget gadget;
+        Object *image;
+        struct DrawInfo info;      /* the screen's, with quiet pens */
+        UWORD pens[NUMDRIPENS + 1];
+    } door;
 };
 
 struct Startup
@@ -450,12 +462,12 @@ struct BackFillMsg
 static ULONG backfill_func(REG(a0, struct Hook *h), REG(a2, struct RastPort *rp),
     REG(a1, struct BackFillMsg *m))
 {
-    struct Opened *o = h->h_Data;
+    struct Stage *st = h->h_Data;
     struct RastPort my = *rp;
     LONG x, y;
 
     my.Layer = NULL;
-    if (!o->bm)
+    if (!st->wall.bm)
     {
         SetAPen(&my, 0);
         RectFill(&my, m->r.MinX, m->r.MinY, m->r.MaxX, m->r.MaxY);
@@ -463,17 +475,17 @@ static ULONG backfill_func(REG(a0, struct Hook *h), REG(a2, struct RastPort *rp)
     }
     for (y = m->r.MinY; y <= m->r.MaxY; )
     {
-        LONG sy = (UWORD)y % (UWORD)o->bmh, h2 = o->bmh - sy;
+        LONG sy = (UWORD)y % (UWORD)st->wall.h, h2 = st->wall.h - sy;
 
         if (h2 > m->r.MaxY - y + 1)
             h2 = m->r.MaxY - y + 1;
         for (x = m->r.MinX; x <= m->r.MaxX; )
         {
-            LONG sx = (UWORD)x % (UWORD)o->bmw, w2 = o->bmw - sx;
+            LONG sx = (UWORD)x % (UWORD)st->wall.w, w2 = st->wall.w - sx;
 
             if (w2 > m->r.MaxX - x + 1)
                 w2 = m->r.MaxX - x + 1;
-            BltBitMap(o->bm, sx, sy, my.BitMap, x, y, w2, h2, 0xC0, 0xFF, NULL);
+            BltBitMap(st->wall.bm, sx, sy, my.BitMap, x, y, w2, h2, 0xC0, 0xFF, NULL);
             x += w2;
         }
         y += h2;
@@ -481,297 +493,352 @@ static ULONG backfill_func(REG(a0, struct Hook *h), REG(a2, struct RastPort *rp)
     return 0;
 }
 
-/* (in the screen's process while OpenPubScreen holds the semaphore) */
-static void load_background(struct Opened *o, const char *file)
+/* The picture loaded for the open screen, and drawn below its title bar
+ * (in the screen's process while OpenPubScreen holds the semaphore) */
+static void hang_wall(struct Stage *st, const char *file)
 {
+    struct Screen *s = st->screen;
     struct BitMapHeader *bmh = NULL;
+    struct BackFillMsg all = { NULL,
+        { 0, s->BarHeight + 1, s->Width - 1, s->Height - 1 }, 0, 0 };
 
     if (!DataTypesBase && !(DataTypesBase = OpenLibrary("datatypes.library", 39)))
         return;
-    o->picture = NewDTObject((APTR)file, DTA_GroupID, GID_PICTURE,
-        PDTA_Screen, (ULONG)o->screen, PDTA_Remap, TRUE, PDTA_FreeSourceBitMap, TRUE,
+    st->wall.picture = NewDTObject((APTR)file, DTA_GroupID, GID_PICTURE,
+        PDTA_Screen, (ULONG)s, PDTA_Remap, TRUE, PDTA_FreeSourceBitMap, TRUE,
         OBP_Precision, PRECISION_IMAGE, TAG_DONE);
-    if (!o->picture)
+    if (!st->wall.picture)
         return;
-    if (DoDTMethod(o->picture, NULL, NULL, DTM_PROCLAYOUT, NULL, TRUE))
+    if (DoDTMethod(st->wall.picture, NULL, NULL, DTM_PROCLAYOUT, NULL, TRUE))
     {
-        GetDTAttrs(o->picture, PDTA_DestBitMap, (ULONG)&o->bm, PDTA_BitMapHeader, (ULONG)&bmh,
-            TAG_DONE);
-        if (!o->bm)
-            GetDTAttrs(o->picture, PDTA_BitMap, (ULONG)&o->bm, TAG_DONE);
+        GetDTAttrs(st->wall.picture, PDTA_DestBitMap, (ULONG)&st->wall.bm,
+            PDTA_BitMapHeader, (ULONG)&bmh, TAG_DONE);
+        if (!st->wall.bm)
+            GetDTAttrs(st->wall.picture, PDTA_BitMap, (ULONG)&st->wall.bm, TAG_DONE);
     }
-    if (o->bm && bmh && bmh->bmh_Width && bmh->bmh_Height)
+    if (st->wall.bm && bmh && bmh->bmh_Width && bmh->bmh_Height)
     {
-        o->bmw = bmh->bmh_Width;
-        o->bmh = bmh->bmh_Height;
+        st->wall.w = bmh->bmh_Width;
+        st->wall.h = bmh->bmh_Height;
+        backfill_func(&st->wall.hook, &s->RastPort, &all);
     }
     else
-        o->bm = NULL;
+        st->wall.bm = NULL;
 }
 
-static void free_background(struct Opened *o)
+static void drop_wall(struct Stage *st)
 {
-    if (o->picture)
-        DisposeDTObject(o->picture);
-    o->picture = NULL;
-    o->bm = NULL;
+    st->wall.bm = NULL;
+    if (st->wall.picture)
+        DisposeDTObject(st->wall.picture);
+    st->wall.picture = NULL;
 }
 
 /* "name/size" (MUI's font spec) opened from disk */
-#define DiskfontBase o->dfbase
-static void open_font(struct Opened *o, const char *spec)
+static void find_type(struct Stage *st, const char *spec)
 {
-    char *p = o->fontname, *slash = NULL;
+    struct Library *DiskfontBase;
+    struct TextAttr *ta = &st->type.attr;
+    char *p = st->type.file;
     LONG size = 0;
 
-    while (*spec && *spec != '/' && p < o->fontname + 48)
+    while (*spec && *spec != '/' && p < st->type.file + PSD_MAXLEN_FONT)
         *p++ = *spec++;
     *p = 0;
-    if (*spec == '/')
-        slash = (char *)spec + 1;
-    if (!slash || p == o->fontname)
+    if (*spec++ != '/' || p == st->type.file)
         return;
-    while (*slash >= '0' && *slash <= '9')
-        size = size * 10 + *slash++ - '0';
-    if (p - o->fontname < 5 || !sameci(p - 5, ".font"))
+    while (*spec >= '0' && *spec <= '9')
+        size = size * 10 + *spec++ - '0';
+    if (p - st->type.file < 5 || !sameci(p - 5, ".font"))
         sappend(p, ".font");
-    o->ta.ta_Name = o->fontname;
-    o->ta.ta_YSize = size;
-    if ((o->dfbase = OpenLibrary("diskfont.library", 36)))
+    ta->ta_Name = st->type.file;
+    ta->ta_YSize = size;
+    if (!(DiskfontBase = OpenLibrary("diskfont.library", 36)))
+        return;
+    if ((st->type.font = OpenDiskFont(ta)))
     {
-        o->font = OpenDiskFont(&o->ta);
-        CloseLibrary(o->dfbase);
-        o->dfbase = NULL;
+        ta->ta_YSize = st->type.font->tf_YSize;
+        ta->ta_Style = st->type.font->tf_Style;
+        ta->ta_Flags = st->type.font->tf_Flags;
     }
-    if (o->font)
-    {
-        o->ta.ta_YSize = o->font->tf_YSize;
-        o->ta.ta_Style = o->font->tf_Style;
-        o->ta.ta_Flags = o->font->tf_Flags;
-    }
+    CloseLibrary(DiskfontBase);
 }
-#undef DiskfontBase
 
-/* title NULL: it is in o->title already, moved right */
-static void close_gadget(struct Opened *o, const char *title)
+static void drop_door(struct Stage *st)
 {
-    struct Screen *s = o->screen;
-    WORD sp = 8;
-    char *t;
+    if (st->door.window)
+        CloseWindow(st->door.window);
+    if (st->door.image)
+        DisposeObject(st->door.image);
+    st->door.window = NULL;
+    st->door.image = NULL;
+}
+
+/* The close gadget at the title bar's left end. A screen has no gadgets of
+ * its own there: a backdrop window as large as the gadget carries it, and
+ * the bar goes behind the backdrop windows (ShowTitle). */
+static void fit_door(struct Stage *st)
+{
+    struct Screen *s = st->screen;
+    struct Gadget *g = &st->door.gadget;
+    struct DrawInfo *dri = GetScreenDrawInfo(s);
+    UWORD n;
+
+    if (!dri)
+        return;
+    /* a click makes the window active: it shall not show in the gadget */
+    st->door.info = *dri;
+    st->door.info.dri_Pens = st->door.pens;
+    n = dri->dri_NumPens < NUMDRIPENS ? dri->dri_NumPens : NUMDRIPENS;
+    mcopy(st->door.pens, dri->dri_Pens, n * sizeof(UWORD));
+    st->door.pens[FILLPEN] = st->door.pens[BACKGROUNDPEN];
+    st->door.info.dri_NumPens = n;
+    FreeScreenDrawInfo(s, dri);
+
+    st->door.image = NewObject(NULL, "sysiclass", SYSIA_Which, CLOSEIMAGE,
+        SYSIA_DrawInfo, (ULONG)&st->door.info, IA_Height, s->BarHeight + 1, TAG_DONE);
+    if (!st->door.image)
+        return;
+    g->NextGadget = NULL;
+    g->Width = ((struct Image *)st->door.image)->Width;
+    g->Height = ((struct Image *)st->door.image)->Height;
+    g->Flags = GFLG_GADGIMAGE | GFLG_GADGHIMAGE;
+    g->Activation = GACT_RELVERIFY;
+    g->GadgetType = GTYP_BOOLGADGET;
+    g->GadgetRender = g->SelectRender = st->door.image;
+    st->door.window = OpenWindowTags(NULL, WA_CustomScreen, (ULONG)s,
+        WA_Left, 0, WA_Top, 0, WA_Width, g->Width, WA_Height, g->Height, WA_Backdrop, TRUE, WA_Borderless, TRUE,
+        WA_RMBTrap, TRUE, WA_IDCMP, IDCMP_GADGETUP, WA_Gadgets, (ULONG)g, TAG_DONE);
+    if (!st->door.window)
+        drop_door(st);
+}
+
+/* The title moved right of the gadget: spaces in front of it */
+static void shift_title(struct Stage *st, const char *title)
+{
+    struct Screen *s = st->screen;
+    UWORD space = TextLength(&s->RastPort, " ", 1);
+    UWORD n = space ? (UWORD)(st->door.gadget.Width + 1 + space) / space : 0;
+    char *t = st->title;
+
+    if (n > 63)
+        n = 63;
+    while (n--)
+        *t++ = ' ';
+    scopy(t, title, PSD_MAXLEN_TITLE);
+    s->Title = s->DefaultTitle = st->title;
+    ShowTitle(s, TRUE);            /* drawn again */
+}
+
+/* The description's fields that are a screen tag as they are, after an
+ * exclusive or and an addition */
+#define FIELD(tag, f, flip, add) { tag, offsetof(struct MUI_PubScreenDesc, f), \
+    sizeof(((struct MUI_PubScreenDesc *)0)->f), flip, add }
+static const struct { ULONG tag; UWORD at; UBYTE size, flip, add; } fields[] = {
+    FIELD(SA_DisplayID, DisplayID, 0, 0),
+    FIELD(SA_Overscan, OverscanType, 0, OSCAN_TEXT),
+    FIELD(SA_Width, DisplayWidth, 0, 0),
+    FIELD(SA_Height, DisplayHeight, 0, 0),
+    FIELD(SA_Depth, DisplayDepth, 0, 0),
+    FIELD(SA_Interleaved, Interleaved, 0, 0),
+    FIELD(SA_AutoScroll, AutoScroll, 0, 0),
+    FIELD(SA_Exclusive, Exclusive, 0, 0),
+    FIELD(SA_Draggable, NoDrag, 1, 0),
+};
+#define NFIELDS (sizeof(fields) / sizeof(fields[0]))
+
+static ULONG field_value(const struct MUI_PubScreenDesc *d, int i)
+{
+    const UBYTE *p = (const UBYTE *)d + fields[i].at;
+    ULONG v = fields[i].size == 4 ? *(const ULONG *)p
+        : fields[i].size == 2 ? *(const UWORD *)p : *p;
+
+    return (v ^ fields[i].flip) + fields[i].add;
+}
+
+/* A pen of the description counts from the first (0 to 3) or, negative,
+ * from the last (-1 to -4): the pen on a screen of ncol colours */
+static LONG real_pen(LONG pen, LONG ncol)
+{
+    return pen < 0 ? ncol + pen : pen;
+}
+
+/* Pen number and colour of the palette's entry i on a screen of ncol
+ * colours: the first four pens and, from 8 colours on, the last four.
+ * FALSE: the screen has no such pen. */
+static BOOL palette_pen(LONG *pen, int i, LONG ncol)
+{
+    *pen = real_pen(i < 4 ? i : i - 8, ncol);
+    return i < 4 ? i < ncol : ncol >= 8;
+}
+
+/* The palette as SA_Colors32 takes it: one run for each colour (count and
+ * first pen in one long), a 0 at the end */
+#define COLOURLIST (PSD_NUMCOLS * 4 + 1)
+
+static void colour_list(ULONG *l, const struct MUI_PubScreenDesc *d, LONG ncol)
+{
+    LONG pen;
     int i;
 
-    if (!(o->dri = GetScreenDrawInfo(s)))
-        return;
-    o->mydri = *o->dri;
-    for (i = 0; i < NUMDRIPENS && i < o->dri->dri_NumPens; i++)
-        o->mypens[i] = o->dri->dri_Pens[i];
-    o->mypens[FILLPEN] = o->mypens[BACKGROUNDPEN];
-    o->mydri.dri_Pens = o->mypens;
-    o->image = NewObject(NULL, "sysiclass", SYSIA_DrawInfo, (ULONG)&o->mydri,
-        SYSIA_Which, CLOSEIMAGE, IA_Height, s->BarHeight + 1, TAG_DONE);
-    if (!o->image)
-        return;
-    o->gadget = NewObject(NULL, "buttongclass", GA_Left, 0, GA_Top, 0,
-        GA_Width, ((struct Image *)o->image)->Width,
-        GA_Height, ((struct Image *)o->image)->Height,
-        GA_Highlight, GFLG_GADGHIMAGE, GA_Image, (ULONG)o->image, GA_RelVerify, TRUE,
-        TAG_DONE);
-    if (o->gadget)
-        o->gadwin = OpenWindowTags(NULL, WA_Left, 0, WA_Top, 0,
-            WA_Width, ((struct Image *)o->image)->Width,
-            WA_Height, ((struct Image *)o->image)->Height,
-            WA_Flags, WFLG_BORDERLESS | WFLG_BACKDROP | WFLG_RMBTRAP,
-            WA_IDCMP, IDCMP_GADGETUP, WA_CustomScreen, (ULONG)s,
-            WA_Gadgets, (ULONG)o->gadget, TAG_DONE);
-    if (!o->gadwin)
-    {
-        if (o->gadget) DisposeObject(o->gadget);
-        DisposeObject(o->image);
-        o->gadget = o->image = NULL;
-        return;
-    }
-    if (!title)
-        return;
-    /* the title starts after the gadget: spaces in front of it */
-    if (s->BarLayer && s->BarLayer->rp)
-        sp = TextLength(s->BarLayer->rp, " ", 1);
-    if (sp < 1)
-        sp = 8;
-    t = o->title;
-    for (i = 0; i * sp < ((struct Image *)o->image)->Width + 2 && i < 63; i++)
-        *t++ = ' ';
-    scopy(t, title, 128);
-    s->Title = s->DefaultTitle = o->title;
-    ShowTitle(s, TRUE);
-    ShowTitle(s, FALSE);
-}
-
-static void free_opened(struct Opened *o)
-{
-    if (o->gadwin) CloseWindow(o->gadwin);
-    if (o->gadget) DisposeObject(o->gadget);
-    if (o->image) DisposeObject(o->image);
-    if (o->dri) FreeScreenDrawInfo(o->screen, o->dri);
-    o->gadwin = NULL;
-    o->gadget = o->image = NULL;
-    o->dri = NULL;
-}
-
-/* Open the screen of desc for this (the screen's) process */
-static BOOL open_screen(struct Opened *o, struct MUI_PubScreenDesc *d)
-{
-    LONG depth = d->DisplayDepth, ncol = depth >= 8 ? 256 : 1 << depth;
-    int i, npens = GfxBase->LibNode.lib_Version > 37 ? 12 : 9;
-    struct Screen *s;
-
-    for (i = 0; i < npens; i++)
-    {
-        LONG p = d->SystemPens[i];
-        o->pens[i] = p < 0 ? ncol + p : p;
-    }
-    o->pens[npens] = (UWORD)~0;
-    scopy(o->name, d->Name, sizeof(o->name));
-    scopy(o->title, d->Title, 128);
-    if (d->Font[0])
-        open_font(o, d->Font);
-    o->backfill.h_Entry = (HOOKFUNC)backfill_func;
-    o->backfill.h_Data = o;
-    o->pubsig = d->AutoClose ? AllocSignal(-1) : -1;
-    o->colors[0] = 1L << 16;
-    o->colors[1] = d->Palette[0].red;
-    o->colors[2] = d->Palette[0].green;
-    o->colors[3] = d->Palette[0].blue;
-    o->colors[4] = 0;
-    s = OpenScreenTags(NULL, SA_Type, PUBLICSCREEN, SA_PubName, (ULONG)o->name,
-        SA_Title, (ULONG)o->title, SA_Width, d->DisplayWidth, SA_Height, d->DisplayHeight,
-        SA_Depth, depth, SA_Overscan, d->OverscanType + 1, SA_AutoScroll, d->AutoScroll,
-        SA_Draggable, !d->NoDrag, SA_Exclusive, d->Exclusive, SA_Interleaved, d->Interleaved,
-        SA_DisplayID, d->DisplayID, SA_SharePens, TRUE, SA_Pens, (ULONG)o->pens,
-        SA_Behind, TRUE, SA_ShowTitle, FALSE, SA_PubTask, (ULONG)FindTask(NULL),
-        SA_PubSig, o->pubsig, SA_Colors32, (ULONG)o->colors,
-        o->font ? SA_Font : SA_SysFont, o->font ? (ULONG)&o->ta : 1,
-        d->Background[0] ? SA_BackFill : TAG_IGNORE, (ULONG)&o->backfill,
-        TAG_DONE);
-    if (!(o->screen = s))
-    {
-        if (o->font) CloseFont(o->font);
-        if (o->pubsig >= 0) FreeSignal(o->pubsig);
-        return FALSE;
-    }
-    s->UserData = (APTR)o;
-    /* the palette: pens 0-3 and the last four, kept for the screen */
-    for (i = 0; i < 8; i++)
-    {
-        LONG pen = i < 4 ? i : ncol - 8 + i;
-
-        if ((i >= 4 && ncol < 8) || (i >= 2 && ncol < 4))
-            continue;
-        if (GfxBase->LibNode.lib_Version >= 39)
+    for (i = 0; i < PSD_NUMCOLS; i++)
+        if (palette_pen(&pen, i, ncol))
         {
-            SetRGB32(&s->ViewPort, pen, d->Palette[i].red, d->Palette[i].green,
-                d->Palette[i].blue);
-            ObtainPen(s->ViewPort.ColorMap, pen, 0, 0, 0, PEN_NO_SETCOLOR);
+            *l++ = 1UL << 16 | pen;
+            *l++ = d->Palette[i].red;
+            *l++ = d->Palette[i].green;
+            *l++ = d->Palette[i].blue;
         }
-        else
-            SetRGB4(&s->ViewPort, pen, d->Palette[i].red >> 28, d->Palette[i].green >> 28,
-                d->Palette[i].blue >> 28);
-    }
-    if (d->CloseGadget)
-        close_gadget(o, (const char *)d->Title);
-    if (d->Background[0])
-    {
-        struct BackFillMsg m;
+    *l = 0;
+}
 
-        load_background(o, d->Background);
-        m.l = NULL;
-        m.r.MinX = 0;
-        m.r.MinY = s->BarHeight + 1;
-        m.r.MaxX = s->Width - 1;
-        m.r.MaxY = s->Height - 1;
-        m.ox = m.oy = 0;
-        backfill_func(&o->backfill, &s->RastPort, &m);
+/* Open and furnish the screen of desc for this (the screen's) process.
+ * It stays behind the others until it is ready. */
+static BOOL raise_stage(struct Stage *st, struct MUI_PubScreenDesc *d)
+{
+    ULONG colours[COLOURLIST];
+    struct TagItem tags[NFIELDS + 1];
+    UWORD pens[PSD_NUMSYSPENS + 1];
+    LONG pen, ncol = 1L << (d->DisplayDepth < 8 ? d->DisplayDepth : 8);
+    BOOL picture = d->Background[0] != 0;
+    int i;
+
+    for (i = 0; i < NFIELDS; i++)
+    {
+        tags[i].ti_Tag = fields[i].tag;
+        tags[i].ti_Data = field_value(d, i);
     }
+    tags[i].ti_Tag = TAG_DONE;
+    for (i = 0; i < PSD_NUMSYSPENS; i++)
+        pens[i] = real_pen(d->SystemPens[i], ncol);
+    pens[i] = (UWORD)~0;
+    colour_list(colours, d, ncol);
+
+    scopy(st->name, d->Name, sizeof(st->name));
+    scopy(st->title, d->Title, PSD_MAXLEN_TITLE);
+    find_type(st, d->Font);
+    st->wall.hook.h_Entry = (HOOKFUNC)backfill_func;
+    st->wall.hook.h_Data = st;
+    st->leave = d->AutoClose ? AllocSignal(-1) : -1;
+
+    st->screen = OpenScreenTags(NULL,
+        SA_PubName, (ULONG)st->name,
+        SA_PubTask, (ULONG)FindTask(NULL),
+        SA_PubSig, st->leave,
+        SA_Title, (ULONG)st->title,
+        SA_Pens, (ULONG)pens,
+        SA_Colors32, (ULONG)colours,
+        SA_SharePens, TRUE,
+        SA_Behind, TRUE,
+        st->type.font ? SA_Font : SA_SysFont, st->type.font ? (ULONG)&st->type.attr : 1,
+        picture ? SA_BackFill : TAG_IGNORE, (ULONG)&st->wall.hook,
+        TAG_MORE, (ULONG)tags);
+    if (!st->screen)
+        return FALSE;
+    /* the palette's pens stay as they are while the screen is open */
+    for (i = 0; i < PSD_NUMCOLS; i++)
+        if (palette_pen(&pen, i, ncol))
+            ObtainPen(st->screen->ViewPort.ColorMap, pen, d->Palette[i].red,
+                d->Palette[i].green, d->Palette[i].blue, 0);
+    if (d->CloseGadget)
+        fit_door(st);
+    if (st->door.window)
+        shift_title(st, (const char *)d->Title);
+    ShowTitle(st->screen, FALSE);
+    if (picture)
+        hang_wall(st, (const char *)d->Background);
     if (!d->Behind)
-        ScreenToFront(s);
-    PubScreenStatus(s, 0);
+        ScreenToFront(st->screen);
+    PubScreenStatus(st->screen, 0);
     return TRUE;
 }
 
-/* Make the screen private and close it: FALSE (and nothing changed)
- * while visitors remain */
-static BOOL close_screen(struct Opened *o)
+/* Close the screen: FALSE, and it is as before, while someone uses it */
+static BOOL strike_stage(struct Stage *st)
 {
-    struct Screen *s = o->screen;
-    BOOL gadget = o->gadwin != NULL;
+    BOOL door = st->door.window != NULL;
 
-    if (!(PubScreenStatus(s, PSNF_PRIVATE) & 1))
+    if (!(PubScreenStatus(st->screen, PSNF_PRIVATE) & 1))
         return FALSE;
-    ScreenToBack(s);
-    free_opened(o);
-    if (!CloseScreen(s))
+    drop_door(st);
+    /* a window that is not a visitor's (opened by address) keeps it open */
+    if (!st->screen->FirstWindow)
     {
-        if (gadget)
-            close_gadget(o, NULL);
-        PubScreenStatus(s, 0);
-        return FALSE;
+        /* the picture first: it holds pens of the screen */
+        drop_wall(st);
+        if (CloseScreen(st->screen))
+            return TRUE;
     }
-    free_background(o);
-    if (o->font)
-        CloseFont(o->font);
-    return TRUE;
+    if (door)
+        fit_door(st);
+    PubScreenStatus(st->screen, 0);
+    return FALSE;
+}
+
+/* What the screen leaves behind, or a failed opening */
+static void free_stage(struct Stage *st)
+{
+    if (st->type.font)
+        CloseFont(st->type.font);
+    if (st->leave >= 0)
+        FreeSignal(st->leave);
+    FreeVec(st);
+}
+
+/* TRUE when the close gadget was clicked */
+static BOOL door_used(struct Stage *st)
+{
+    struct Message *m;
+    BOOL used = FALSE;
+
+    if (st->door.window)
+        while ((m = GetMsg(st->door.window->UserPort)))
+        {
+            used = TRUE;           /* the window asks for nothing else */
+            ReplyMsg(m);
+        }
+    return used;
 }
 
 static void screen_process(void)
 {
-    struct ExecBase *sysbase = *(struct ExecBase **)4;
     struct Process *me;
-    struct Startup *st;
-    struct Opened *o;
+    struct Startup *order;
+    struct Stage *st;
     struct Library *self;
+    BOOL ok;
 
-    SysBase = sysbase;
+    SysBase = *(struct ExecBase **)4;
     me = (struct Process *)FindTask(NULL);
     WaitPort(&me->pr_MsgPort);
-    st = (struct Startup *)GetMsg(&me->pr_MsgPort);
+    order = (struct Startup *)GetMsg(&me->pr_MsgPort);
     /* the library stays open for the screen's lifetime */
     self = OpenLibrary(LIBNAME, 0);
-    o = AllocVec(sizeof(*o), MEMF_PUBLIC | MEMF_CLEAR);
-    st->ok = o && open_screen(o, st->desc);
-    if (!st->ok)
+    if ((st = AllocVec(sizeof(*st), MEMF_PUBLIC | MEMF_CLEAR)))
+        st->leave = -1;
+    ok = order->ok = st && raise_stage(st, order->desc);
+    ReplyMsg(&order->msg);
+    if (ok)
     {
-        if (o) FreeVec(o);
-        Forbid();
-        ReplyMsg(&st->msg);
-        if (self) CloseLibrary(self);
-        return;
-    }
-    ReplyMsg(&st->msg);
-    tell_clients();
-    for (;;)
-    {
-        ULONG win = o->gadwin ? 1UL << o->gadwin->UserPort->mp_SigBit : 0;
-        ULONG got = Wait(win | SIGBREAKF_CTRL_C | (o->pubsig >= 0 ? 1UL << o->pubsig : 0));
-        BOOL tryclose = (got & SIGBREAKF_CTRL_C) || (o->pubsig >= 0 && (got & (1UL << o->pubsig)));
+        ULONG asked = SIGBREAKF_CTRL_C, got;
 
-        if (got & win)
+        if (st->leave >= 0)
+            asked |= 1UL << st->leave;
+        tell_clients();
+        do
         {
-            struct IntuiMessage *im;
-            while (o->gadwin && (im = (struct IntuiMessage *)GetMsg(o->gadwin->UserPort)))
-            {
-                if (im->Class == IDCMP_GADGETUP)
-                    tryclose = TRUE;
-                ReplyMsg(&im->ExecMessage);
-            }
-        }
-        if (tryclose && close_screen(o))
-            break;
+            /* the gadget's window can be a new one after a failed close */
+            got = Wait(asked | (st->door.window
+                ? 1UL << st->door.window->UserPort->mp_SigBit : 0));
+        } while (!((got & asked) | door_used(st)) || !strike_stage(st));
+        tell_clients();
     }
-    tell_clients();
-    if (o->pubsig >= 0)
-        FreeSignal(o->pubsig);
-    FreeVec(o);
+    if (st)
+        free_stage(st);
+    /* no switch to another task between the close and this code's end */
     Forbid();
-    CloseLibrary(self);
+    if (self)
+        CloseLibrary(self);
 }
 
 static STRPTR L_OpenPubScreen(REG(a0, struct MUI_PubScreenDesc *d))

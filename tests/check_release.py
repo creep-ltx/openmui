@@ -30,7 +30,7 @@ class ReleaseTests(unittest.TestCase):
         (self.build / 'Tools').mkdir()
         self.library('Tools/OpenMUISwitch', '1.0')
         (self.build / 'Libs').mkdir()
-        self.library('Libs/muiscreen.library', '19.1')
+        self.library('Libs/muiscreen.library', '19.2')
 
     def library(self, name, version, date='12.10.2026', stage=' Zune68 Beta 1'):
         code = b'\x70\x00\x4e\x75' + f'$VER: {name} {version} ({date}){stage}\r\n\0'.encode()
