@@ -87,8 +87,8 @@ they differ:
 - **Groups with a zero-weight Rectangle beside a Space** (`HGroup(VGroup(object, VSpace(0)), HSpace(0))`)
   get a box reaching across the screen and a test hung reading it; not compared with MUI 3.8, not traced.
 - **Programs that fail on OpenMUI for their own reasons**: Voyager 3.5.3 can reset the machine after a quit by
-  its close gadget (its own blit is still running when its own `FreeBitMap` frees the bitmap; reproducible
-  only on OpenMUI; decided as Voyager's bug). NewsCoaster 1.61 resets at its first start or at quit
+  its close gadget (its own blit is still running when its own `FreeBitMap` frees the bitmap; the same
+  happens with MUI 3.8 and Zune68 Beta 7 once a page has been loaded, tested 2026-12-27; Voyager's bug). NewsCoaster 1.61 resets at its first start or at quit
   (a stray write of its own lands in the library's code). AmigaGPT keeps
   MUI 3.8's geometry because it asks for version 19. AnimMaker's resets are its own (6.2 % of boots on
   OpenMUI and 6.4 % on MUI 3.8).
