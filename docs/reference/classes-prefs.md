@@ -127,7 +127,7 @@ Difference: Only valid terminated specifications in full 32-byte structures may 
 
 | Attribute | Since | ISG | Type | Meaning, default |
 |---|---|---|---|---|
-| `MUIA_Penadjust_PSIMode` | V11 | i.. | BOOL | Taken and ignored: MUI 3.8 shows nothing different for it either. |
+| `MUIA_Penadjust_PSIMode` | V11 | i.. | BOOL | The first page is System and lists the screen's twelve pens (Detail to Bartrim), Text active, instead of MUI's eight. |
 | `MUIA_Penadjust_Spec` |  | isg* |  |  |
 
 Also handled by the dispatcher: `OM_NEW`, `OM_SET`, `OM_GET`.

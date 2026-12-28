@@ -781,13 +781,24 @@ IPTR Prop__MUIM_Show(struct IClass *cl, Object *obj, struct MUIP_Show *msg)
         {
         case MUIV_Prop_UseWinBorder_Left:
         case MUIV_Prop_UseWinBorder_Right:
-            /* the window has one vertical scroller, on either side */
+            /* the window's vertical scroller, on either side; with two of
+             * them it is the right one, and the left one is the user data
+             * of its down button, the second gadget after it (window.c,
+             * SECONDSCROLLER) */
             data->prop_object = muiRenderInfo(obj)->mri_VertProp;
             if (data->prop_object
                 && !(((struct Gadget *)data->prop_object)->Activation
                     & GACT_LEFTBORDER)
                 == (data->usewinborder == MUIV_Prop_UseWinBorder_Left))
-                data->prop_object = NULL;
+            {
+                struct Gadget *g = data->usewinborder
+                    == MUIV_Prop_UseWinBorder_Left
+                    ? ((struct Gadget *)data->prop_object)->NextGadget : NULL;
+
+                if (g)
+                    g = g->NextGadget;
+                data->prop_object = g ? (Object *)g->UserData : NULL;
+            }
             if (data->prop_object)
             {
                 /* Store pointer to this propclass object in

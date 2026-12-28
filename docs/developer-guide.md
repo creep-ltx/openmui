@@ -89,7 +89,6 @@ Emu68, OS 3.2): 18 of MUI's demos and 14 programs, no crash.
   list by 1 pixel, TinyMeterPrefs' default height, and others listed in the
   README).
 - Busy's MUI 5 look (grey with blue blocks) is not done.
-- Popscreen sets no `WindowHook` (MUI 3.8 does).
 - Voyager 3.5.3 can reset the machine after a quit by its close gadget, once a
   page has been loaded. The write is Voyager's own blit, still running when its
   own `FreeBitMap` frees the page's bitmap. It is Voyager's bug: in the

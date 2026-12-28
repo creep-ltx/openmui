@@ -40,7 +40,7 @@
 *
 *   METHODS
 *       Before each normal opening, clear the list, lock the public-screen list,
-*       append each node name in enumeration order and unlock. Select the first
+*       insert each node name sorted (as MUI 3.8) and unlock. Select the first
 *       case-insensitive match with String_Contents. If no match exists, a
 *       nonempty string selects Active_Off; an empty string requests entry zero.
 *       Return success regardless of insertion failures. There is no live
@@ -86,7 +86,7 @@ LONG PopscreenStrObjFunc(struct Hook *hook, Object *popup, Object *str)
     ForeachNode(pubscrlist, pubscrnode)
     {
         DoMethod(data->list, MUIM_List_InsertSingle,
-            (IPTR) pubscrnode->psn_Node.ln_Name, MUIV_List_Insert_Bottom);
+            (IPTR) pubscrnode->psn_Node.ln_Name, MUIV_List_Insert_Sorted);
     }
     UnlockPubScreenList();
 
@@ -133,6 +133,16 @@ void PopscreenObjStrFunc(struct Hook *hook, Object *popup, Object *str)
 }
 
 /*
+ * The popup window's hook: the Listview is its default object, so that the
+ * cursor keys and Return choose a screen, as in MUI 3.8 (black box:
+ * tests/lean/popscrhook.c). popup is the Listview.
+ */
+void PopscreenWindowFunc(struct Hook *hook, Object *popup, Object *win)
+{
+    set(win, MUIA_Window_DefaultObject, popup);
+}
+
+/*
  * Construct List/Listview popup, install embedded conversion hooks and
  * double-click Close(TRUE) notification; return superclass object or NULL.
  * Requires inherited button/string. Preserve child arrangement and follow
@@ -174,8 +184,12 @@ IPTR Popscreen__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         data->objstr_hook.h_SubEntry = (HOOKFUNC) PopscreenObjStrFunc;
         data->objstr_hook.h_Data = data;
 
+        data->window_hook.h_Entry = HookEntry;
+        data->window_hook.h_SubEntry = (HOOKFUNC) PopscreenWindowFunc;
+
         SetAttrs(obj, MUIA_Popobject_StrObjHook, (IPTR) & data->strobj_hook,
             MUIA_Popobject_ObjStrHook, (IPTR) & data->objstr_hook,
+            MUIA_Popobject_WindowHook, (IPTR) & data->window_hook,
             TAG_DONE);
 
         DoMethod(lv, MUIM_Notify, MUIA_Listview_DoubleClick, TRUE,

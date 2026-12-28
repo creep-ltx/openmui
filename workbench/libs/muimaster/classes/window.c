@@ -1050,9 +1050,10 @@ extern struct Library *MUIMasterBase;
 *       BOOL; initialize, set (before the window opens).
 *
 *   NOTES
-*       A window has one vertical border scroller: with
-*       MUIA_Window_UseRightBorderScroller too, only the right one is there
-*       (MUI 3.8 makes both).
+*       With MUIA_Window_UseRightBorderScroller too the window has a
+*       scroller in both borders, each with its own Prop, as in MUI 3.8. A
+*       window with a border scroller keeps its size gadget even when its
+*       contents have a fixed size.
 *
 */
 /****** Window.mui/MUIA_Window_Menu ************
@@ -1243,12 +1244,17 @@ struct MUI_WindowData
                                          * was set up (Area tells): the
                                          * hover module looks at moves */
 #define MUIWF_NEEDSMOUSE        (1<<24) /* MUIA_Window_NeedsMouseObject */
-#define MUIWF_USELEFTSCROLLER   (1<<25) /* the vertical scroller in the left
-                                         * border, without a right one */
+#define MUIWF_USELEFTSCROLLER   (1<<25) /* a vertical scroller in the left
+                                         * border */
 #define MUIWF_SCROLLERS (MUIWF_USERIGHTSCROLLER | MUIWF_USEBOTTOMSCROLLER \
     | MUIWF_USELEFTSCROLLER)
-#define LEFTSCROLLER(data) (((data)->wd_Flags & (MUIWF_USELEFTSCROLLER \
-    | MUIWF_USERIGHTSCROLLER)) == MUIWF_USELEFTSCROLLER)
+#define LEFTSCROLLER(data) ((data)->wd_Flags & MUIWF_USELEFTSCROLLER)
+/* with a scroller in both side borders wd_VertProp, wd_UpButton and
+ * wd_DownButton are the right one's; the left one's prop is the down
+ * button's user data (else NULL), its up and down button follow it in the
+ * window's gadget list (classes/owintitle.c) */
+#define SECONDSCROLLER(down) ((Object *)((struct Gadget *)(down))->UserData)
+#define NEXTGADGET(gad) ((Object *)((struct Gadget *)(gad))->NextGadget)
 /* zune_window_scrollers' which */
 #define WHICHSCROLLERS(data) ((((data)->wd_Flags >> 8) & 3) \
     | (LEFTSCROLLER(data) ? ZUNE_BS_LEFT : 0))
@@ -2041,8 +2047,11 @@ static __attribute__((noinline)) BOOL DisplayWindow(Object *obj, struct MUI_Wind
         flags |= WFLG_TOOLBOX;
 #endif
 
+    /* a window with a border scroller keeps it (MUI 3.8:
+     * tests/lean/leftscroll.c) */
     if (data->wd_MinMax.MinHeight == data->wd_MinMax.MaxHeight
-        && data->wd_MinMax.MinWidth == data->wd_MinMax.MaxWidth)
+        && data->wd_MinMax.MinWidth == data->wd_MinMax.MaxWidth
+        && !(data->wd_Flags & MUIWF_SCROLLERS))
         flags &= ~WFLG_SIZEGADGET;
 
     if ((flags & WFLG_SIZEGADGET) && !(flags & WFLG_SIZEBRIGHT))
@@ -2216,6 +2225,12 @@ static __attribute__((noinline)) BOOL DisplayWindow(Object *obj, struct MUI_Wind
 }
 
 
+static void FreeBorderGadget(Object *obj, Object *gad)
+{
+    DoMethod(obj, MUIM_Window_FreeGadgetID, ((struct Gadget *)gad)->GadgetID);
+    DisposeObject(gad);
+}
+
 /* Optionally snapshot, clear exposed native pointers and active state,
  * detach/free native menus, remove and reply queued messages belonging to
  * this window under Forbid, detach the shared port and close Intuition.
@@ -2300,16 +2315,21 @@ static void UndisplayWindow(Object *obj, struct MUI_WindowData *data)
     /* the six border scroller gadgets, wd_VertProp ... wd_RightButton in
      * this order in the instance data */
     {
-        Object **gad = &data->wd_VertProp;
+        Object **gad = &data->wd_VertProp, *g, *next;
         int i;
 
+        if (data->wd_DownButton)
+            for (g = SECONDSCROLLER(data->wd_DownButton), i = 3; g && i;
+                g = next, i--)
+            {
+                next = NEXTGADGET(g);
+                FreeBorderGadget(obj, g);
+            }
         for (i = 0; i < 6; i++, gad++)
         {
             if (*gad)
             {
-                DoMethod(obj, MUIM_Window_FreeGadgetID,
-                    ((struct Gadget *)*gad)->GadgetID);
-                DisposeObject(*gad);
+                FreeBorderGadget(obj, *gad);
                 *gad = NULL;
             }
         }
@@ -3082,25 +3102,30 @@ BOOL HandleWindowEvent(Object *oWin, struct MUI_WindowData *data,
             /* the border arrows: decrease or increase their scroller's
              * prop object (the prop gadget's user data, classes/prop.c);
              * wd_VertProp, its up and down button, wd_HorizProp, its left
-             * and right button in this order */
+             * and right button in this order; then a second vertical one */
             struct TagItem *tag =
                 FindTagItem(GA_ID, (struct TagItem *)imsg->IAddress);
             Object **g = &data->wd_VertProp;
             int i;
 
-            for (i = 0; tag && i < 6; i += 3)
+            for (i = 0; tag && i < 9; i += 3)
             {
                 ULONG method = 0;
+                Object *p, *up, *down;
 
-                if (!g[i])
+                /* the last round: the left one of two side scrollers */
+                p = i < 6 ? g[i] : g[2] ? SECONDSCROLLER(g[2]) : NULL;
+                if (!p)
                     continue;
-                if (tag->ti_Data == GADGETID(g[i + 1]))
+                up = i < 6 ? g[i + 1] : NEXTGADGET(p);
+                down = i < 6 ? g[i + 2] : NEXTGADGET(up);
+                if (tag->ti_Data == GADGETID(up))
                     method = MUIM_Prop_Decrease;
-                else if (tag->ti_Data == GADGETID(g[i + 2]))
+                else if (tag->ti_Data == GADGETID(down))
                     method = MUIM_Prop_Increase;
                 if (method)
                 {
-                    Object *prop = (Object *)G(g[i])->UserData;
+                    Object *prop = (Object *)G(p)->UserData;
 
                     is_handled = TRUE;
                     WindowArrow(oWin, data, prop, method,
@@ -3300,7 +3325,8 @@ static __attribute__((noinline)) BOOL CaseShortcut(Object *win,
         && sensitive && zune_window_case_shortcut(win, data->wd_Menu, key);
 }
 
-/* The key handlers of one object (IDCMP_RAWKEY or MUI_EHF_ALWAYSKEYS) in
+/* The key handlers of one object, and of a List whose Listview it is
+ * (MUI_EHF_PARENTKEYS) (IDCMP_RAWKEY or MUI_EHF_ALWAYSKEYS) in
  * the list's order; TRUE when the key was eaten or the dispatch must end.
  * With watch, stop at the first handler after which another object is
  * active. */
@@ -3315,7 +3341,9 @@ static __attribute__((noinline)) BOOL KeyToObject(struct MUI_WindowData *data,
     {
         struct MUI_EventHandlerNode *ehn = (struct MUI_EventHandlerNode *)mn;
 
-        if ((ehn->ehn_Object == target)
+        if ((ehn->ehn_Object == target
+                || ((ehn->ehn_Flags & MUI_EHF_PARENTKEYS)
+                    && _parent(ehn->ehn_Object) == target))
             && ((ehn->ehn_Events & IDCMP_RAWKEY)
                 || (ehn->ehn_Flags & MUI_EHF_ALWAYSKEYS)))
         {
@@ -4171,8 +4199,9 @@ static void WindowRealBorders(struct MUI_WindowData *data, LONG *rightp,
     LONG right, bottom;
 
     sizing = (flags & WFLG_SIZEGADGET) && !(flags & WFLG_BORDERLESS)
-        && !(data->wd_MinMax.MinWidth == data->wd_MinMax.MaxWidth
-        && data->wd_MinMax.MinHeight == data->wd_MinMax.MaxHeight);
+        && (!(data->wd_MinMax.MinWidth == data->wd_MinMax.MaxWidth
+        && data->wd_MinMax.MinHeight == data->wd_MinMax.MaxHeight)
+        || (data->wd_Flags & MUIWF_SCROLLERS));
     right = mri->mri_BorderRight;
     bottom = (flags & WFLG_BORDERLESS) ? 0 : scr->WBorBottom;
     if (sizing && !(flags & WFLG_SIZEBRIGHT))

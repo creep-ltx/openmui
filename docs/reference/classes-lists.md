@@ -216,5 +216,5 @@ Also handled by the dispatcher: `OM_NEW`, `OM_DISPOSE`, `OM_SET`, `OM_GET`, `MUI
 
 ## Scrmodelist
 
-Not implemented: `MUIC_Scrmodelist` is declared in the header but no class of that name is built.
+Not implemented: `MUIC_Scrmodelist` is declared in the header but no class of that name is built. MUI 3.8 and MUI 5 cannot make one either.
 

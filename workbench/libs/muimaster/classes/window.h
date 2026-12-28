@@ -505,6 +505,7 @@ struct MUI_EventHandlerNode
 #define MUI_EHF_ALWAYSKEYS  (1<<0)
 #define MUI_EHF_GUIMODE     (1<<1)      /* handler will not be called if object
                                          * is not visible or disabled */
+#define MUI_EHF_PARENTKEYS  (1<<14)     /* ZUNEPRIV: the keys of the parent too */
 #define MUI_EHF_HANDLEINPUT (1<<15)     /* ZUNEPRIV: Send MUIM_HandleInput */
                                         /* ZUNEPRIV: instead of MUIM_HandleEvent */
 

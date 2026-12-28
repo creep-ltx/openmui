@@ -8,6 +8,7 @@ struct Popscreen_DATA
 {
     struct Hook strobj_hook;
     struct Hook objstr_hook;
+    struct Hook window_hook;
     Object  	*list;
 };
 

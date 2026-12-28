@@ -45,8 +45,8 @@
 *       internal specifications are embedded copies. Construction returns NULL
 *       if superclass construction fails.
 *       The private Spec interface copies a complete MUI_PenSpec and maps m, p
-*       or r forms to the corresponding page. Public PSIMode is declared but has
-*       no implementation.
+*       or r forms to the corresponding page. With MUIA_Penadjust_PSIMode the
+*       first page lists the twelve system pens (s0 to s11) instead of MUI's.
 *
 *   METHODS
 *       Setting the private specification updates controls through ordinary
@@ -56,15 +56,15 @@
 *       publishes a new Spec after every user edit.
 *       MUI entries select indices zero through seven. The color-map page uses
 *       Numeric's -128..127 limits. Coloradjust supplies full component values
-*       subject to its interaction quantization. There is no system-pen page:
-*       parsing s forms leaves the page unchanged, and the next Get replaces
-*       that specification from the currently active page.
+*       subject to its interaction quantization. A specification of the kind the
+*       first page does not list (s forms normally, m forms in PSIMode) leaves
+*       the page unchanged, and the next Get replaces it from the active page.
 *
 *   NOTES
 *       Only valid terminated specifications in full 32-byte structures may be
 *       passed to the private interface; NULL is dereferenced and
 *       parser/converter results are ignored. Invalid forms have no dependable
-*       editor behavior. System pens are not preserved through a normal Get. The
+*       editor behavior. System pens survive a Get in PSIMode only. The
 *       display hook uses a shared static text buffer; its icon text must be
 *       consumed synchronously. Preserve the built-in child structure while
 *       using this class.
@@ -76,16 +76,12 @@
 *       MUIA_Penadjust_PSIMode
 *
 *   FUNCTION
-*       Declared constructor option without local implementation.
+*       Edit a pen of the screen instead of one of MUI's: the first page is
+*       titled System and lists Intuition's pens, Detail to Bartrim, with Text
+*       active. The other two pages are the same.
 *
 *   INPUTS
-*       The header declares initialize-only BOOL. No local default, state,
-*       setter or getter is implemented.
-*
-*   NOTES
-*       The constructor forwards the tag to Register but does not inspect it. It
-*       does not alter the available pages or enable a system-pen editor. Do not
-*       infer behavior from the attribute name.
+*       BOOL, initialize only, default FALSE.
 *
 */
 
@@ -104,7 +100,11 @@ static void UpdateState(Object *obj, struct Penadjust_DATA *data)
     switch (data->intpenspec.p_type)
     {
     case PST_MUI:
-        set(data->listobj, MUIA_List_Active, data->intpenspec.p_mui);
+    case PST_SYS:
+        if ((data->intpenspec.p_type == PST_SYS) != data->psimode)
+            break;
+        set(data->listobj, MUIA_List_Active, data->psimode
+            ? data->intpenspec.p_sys : data->intpenspec.p_mui);
         set(obj, MUIA_Group_ActivePage, 0);
         break;
 
@@ -117,9 +117,6 @@ static void UpdateState(Object *obj, struct Penadjust_DATA *data)
         set(data->coloradjobj, MUIA_Coloradjust_RGB,
             (IPTR) & data->intpenspec.p_rgb);
         set(obj, MUIA_Group_ActivePage, 2);
-        break;
-
-    case PST_SYS:
         break;
     }
 }
@@ -140,11 +137,18 @@ static void UpdatePenspec(Object *obj, struct Penadjust_DATA *data)
     switch (val)
     {
     case 0:
-        data->intpenspec.p_type = PST_MUI;
-
         val = 0;
         get(data->listobj, MUIA_List_Active, &val);
-        data->intpenspec.p_mui = (LONG) val;
+        if (data->psimode)
+        {
+            data->intpenspec.p_type = PST_SYS;
+            data->intpenspec.p_sys = (LONG) val;
+        }
+        else
+        {
+            data->intpenspec.p_type = PST_MUI;
+            data->intpenspec.p_mui = (LONG) val;
+        }
         break;
 
     case 1:
@@ -175,9 +179,10 @@ static void UpdatePenspec(Object *obj, struct Penadjust_DATA *data)
 }
 
 /*
- * Fill list display columns with a static MUI-pen image escape, empty
+ * Fill list display columns with a static pen image escape (h_Data is the
+ * specification's letter, m or s), empty
  * column and borrowed entry label. Requires valid display-array convention
- * including array[-1]; indices outside 0..7 map to zero. Return zero;
+ * including array[-1]; indices outside 0..11 map to zero. Return zero;
  * static buffer is overwritten by later calls and must be consumed
  * synchronously.
  */
@@ -187,9 +192,10 @@ static IPTR MuipenDisplayFunc(struct Hook *hook, char **array, char *entry)
     static char buf[16];
 
     line = (SIPTR) array[-1];
-    if (line < 0 || line > 7)
+    if (line < 0 || line > 11)
         line = 0;
-    snprintf(buf, sizeof(buf), "\033I[2:m%ld]", (int)line);
+    snprintf(buf, sizeof(buf), "\033I[2:%lc%ld]", (int)(IPTR)hook->h_Data,
+        (int)line);
 
     *array++ = buf;
     *array++ = "";
@@ -202,12 +208,17 @@ static IPTR MuipenDisplayFunc(struct Hook *hook, char **array, char *entry)
  * Construct Register with three owned editor pages and localized static
  * labels, initialize m5 and copy private MUIA_Penadjust_Spec tags. Return
  * object or zero on superclass failure. Spec requires a non-NULL readable
- * full structure; update controls after parsing. PSIMode is not handled.
+ * full structure; update controls after parsing. PSIMode: the first page
+ * lists the system pens and the start is s2.
  */
 IPTR Penadjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 {
     static const char *register_labels[4];
-    register_labels[0] = _(MSG_PENADJUST_MUI);
+    BOOL psimode = GetTagData(MUIA_Penadjust_PSIMode, FALSE,
+        msg->ops_AttrList) != 0;
+
+    register_labels[0] = psimode ? "System"
+        : (const char *)_(MSG_PENADJUST_MUI);
     register_labels[1] = _(MSG_PENADJUST_COLORMAP);
     register_labels[2] = _(MSG_PENADJUST_RGB);
     register_labels[3] = NULL;
@@ -223,8 +234,20 @@ IPTR Penadjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     lv_labels[7] = _(MSG_PENADJUST_MARK);
     lv_labels[8] = NULL;
 
+    /* Intuition's pens in the order of DrawInfo's dri_Pens */
+    static const char *sys_labels[13] = { "Detail", "Block", NULL, NULL,
+        NULL, NULL, "Filltext", NULL, "Highlight", "Bardetail", "Barblock",
+        "Bartrim", NULL };
+    sys_labels[TEXTPEN] = lv_labels[5];
+    sys_labels[SHINEPEN] = lv_labels[0];
+    sys_labels[SHADOWPEN] = lv_labels[4];
+    sys_labels[FILLPEN] = lv_labels[6];
+    sys_labels[BACKGROUNDPEN] = lv_labels[2];
+
     static const struct Hook muipen_display_hook =
-        { {NULL, NULL}, HookEntry, MuipenDisplayFunc, NULL };
+        { {NULL, NULL}, HookEntry, MuipenDisplayFunc, (APTR)'m' };
+    static const struct Hook syspen_display_hook =
+        { {NULL, NULL}, HookEntry, MuipenDisplayFunc, (APTR)'s' };
 
     struct Penadjust_DATA *data;
     struct TagItem *tags;
@@ -239,9 +262,10 @@ IPTR Penadjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         Child, (IPTR) ListviewObject,
             MUIA_Listview_List, (IPTR) (listobj = (Object *)ListObject,
                 InputListFrame,
-                MUIA_List_SourceArray, (IPTR) lv_labels,
+                MUIA_List_SourceArray, (IPTR) (psimode ? sys_labels : lv_labels),
                 MUIA_List_Format,      (IPTR) ",,",
-                MUIA_List_DisplayHook, (IPTR) &muipen_display_hook,
+                MUIA_List_DisplayHook, (IPTR) (psimode ? &syspen_display_hook
+                                                      : &muipen_display_hook),
             End),
         End,
         Child, (IPTR) (sliderobj = (Object *)SliderObject,
@@ -263,7 +287,8 @@ IPTR Penadjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     data->sliderobj = sliderobj;
     data->coloradjobj = coloradjobj;
 
-    strcpy(data->penspec.buf, "m5");
+    data->psimode = psimode;
+    strcpy(data->penspec.buf, psimode ? "s2" : "m5");
 
     /* parse initial taglist */
     for (tags = msg->ops_AttrList; (tag = NextTagItem(&tags));)
@@ -285,7 +310,7 @@ IPTR Penadjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
  * Copy each private MUIA_Penadjust_Spec structure, update controls once if
  * supplied, then return Register setter result. Input must be non-NULL,
  * readable and terminated; parser status is unchecked. No ownership
- * transfer and no PSIMode handling.
+ * transfer.
  */
 IPTR Penadjust__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 {

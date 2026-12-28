@@ -1273,7 +1273,11 @@ IPTR List__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         if ((tag->ti_Tag == MUIA_Frame || tag->ti_Tag == MUIA_FrameTitle)
             && rt < rectattrs + 2)
         {
-            *rt++ = *tag;
+            /* the caller's list gets the tag back below (it may be a
+             * constant one, used again: Popscreen's list was without its
+             * frame the second time) */
+            rt->ti_Tag = tag->ti_Tag;
+            rt++->ti_Data = (IPTR) tag;
             tag->ti_Tag = TAG_IGNORE;
         }
     }
@@ -1289,6 +1293,13 @@ IPTR List__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         MUIA_Background, MUII_ListBack,
         TAG_MORE, (IPTR) msg->ops_AttrList,
         TAG_DONE);
+
+    while (rt > rectattrs)
+    {
+        tag = (struct TagItem *) (--rt)->ti_Data;
+        tag->ti_Tag = rt->ti_Tag;
+        rt->ti_Data = tag->ti_Data;
+    }
 
     if (!obj)
         return FALSE;
@@ -1889,6 +1900,10 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 
         case MUIA_Listview_ScrollerPos: /* private set */
             data->scroller_pos = tag->ti_Data;
+            /* only a Listview sets it, for its List: a Listview that is
+             * the window's active or default object is worked by the
+             * keyboard (MUI 3.8, MUI 5: tests/lean/listkeys.c) */
+            data->ehn.ehn_Flags |= MUI_EHF_PARENTKEYS;
             List_HandleScrollerPos(cl, obj);
             break;
 

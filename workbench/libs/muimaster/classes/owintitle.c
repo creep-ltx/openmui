@@ -161,29 +161,55 @@ static void zmod_window_scrollers(Object *obj, struct MUI_RenderInfo *mri,
         return;
 
     /* gads: the vertical prop, its up and down button, the horizontal
-     * prop, its left and right button (window.c) */
-    if ((which & (ZUNE_BS_RIGHT | ZUNE_BS_LEFT)) && up && down)
+     * prop, its left and right button (window.c). With a scroller in both
+     * side borders (MUI 3.8) gads has the right one's, and the left one's
+     * three gadgets follow its down button, whose user data is the first of
+     * them. */
+    for (i = ZUNE_BS_RIGHT; up && down; i = ZUNE_BS_LEFT)
     {
         int voffset = down->Width / 4;
         /* in the left border a pixel from the edge (MUI 3.8:
          * tests/lean/leftscroll.c) */
-        BOOL lb = !(which & ZUNE_BS_RIGHT);
+        BOOL lb = i == ZUNE_BS_LEFT;
         ULONG htag = lb ? GA_Left : GA_RelRight;
         ULONG border = lb ? GA_LeftBorder : GA_RightBorder;
+        Object *prop, *upb;
 
-        prev = gads[0] = border_prop(obj, NULL,
-            htag, lb ? 1 + voffset : 1 - (up->Width - voffset),
-            GA_Top, mri->mri_BorderTop + 2,
-            GA_Width, up->Width - voffset * 2,
-            GA_RelHeight, -(mri->mri_BorderTop + 2)
-            - up->Height - down->Height - size->Height - 2,
-            border, FREEVERT);
-        prev = gads[1] = border_button(obj, prev, up, htag,
-            lb ? 1 : 1 - up->Width,
-            1 - up->Height - down->Height - size->Height, border);
-        prev = gads[2] = border_button(obj, prev, down, htag,
-            lb ? 1 : 1 - down->Width, 1 - down->Height - size->Height,
-            border);
+        if (which & i)
+        {
+            prop = border_prop(obj, prev,
+                htag, lb ? 1 + voffset : 1 - (up->Width - voffset),
+                GA_Top, mri->mri_BorderTop + 1,
+                GA_Width, up->Width - voffset * 2,
+                GA_RelHeight, -(mri->mri_BorderTop + 2)
+                - up->Height - down->Height - size->Height,
+                border, FREEVERT);
+            upb = border_button(obj, prop, up, htag,
+                lb ? 1 : 1 - up->Width,
+                1 - up->Height - down->Height - size->Height, border);
+            prev = border_button(obj, upb, down, htag,
+                lb ? 1 : 1 - down->Width, 1 - down->Height - size->Height,
+                border);
+            if (!lb || !(which & ZUNE_BS_RIGHT))
+            {
+                gads[0] = prop;
+                gads[1] = upb;
+                gads[2] = prev;
+            }
+            else if (prop && upb && prev && gads[2])
+                ((struct Gadget *)gads[2])->UserData = prop;
+            else
+            {
+                /* no memory: the right one alone */
+                DisposeObject(prop);
+                DisposeObject(upb);
+                DisposeObject(prev);
+                if ((prev = gads[2]))
+                    ((struct Gadget *)prev)->NextGadget = NULL;
+            }
+        }
+        if (lb)
+            break;
     }
     if ((which & ZUNE_BS_BOTTOM) && left && right)
     {
@@ -191,10 +217,10 @@ static void zmod_window_scrollers(Object *obj, struct MUI_RenderInfo *mri,
 
         prev = gads[3] = border_prop(obj, prev,
             GA_RelBottom, 1 - (left->Height - hoffset),
-            GA_Left, mri->mri_BorderLeft,
+            GA_Left, mri->mri_BorderLeft - 1,
             GA_Height, left->Height - hoffset * 2,
             GA_RelWidth, -(mri->mri_BorderLeft)
-            - left->Width - right->Width - size->Width - 2,
+            - left->Width - right->Width - size->Width,
             GA_BottomBorder, FREEHORIZ);
         prev = gads[4] = border_button(obj, prev, left, GA_RelRight,
             1 - left->Width - right->Width - size->Width, 1 - left->Height,

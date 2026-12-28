@@ -6,6 +6,28 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## 1.3b10 (not released)
+
+The last functions of MUI 3.8 that were missing, and two old faults found on the way.
+Tested in emulation (Amiberry) against MUI 3.8, not on a real Amiga.
+
+### Added
+
+- A window can have a scroller in its left and its right border at the same time
+  (`MUIA_Window_UseLeftBorderScroller` with `MUIA_Window_UseRightBorderScroller`). Only the
+  right one was made before.
+- The list of screens that a Popscreen opens is used from the keyboard: the arrow keys
+  choose, Return takes. The names are sorted.
+- `MUIA_Penadjust_PSIMode`: the pen editor lists the screen's pens instead of MUI's.
+
+### Fixed
+
+- A Listview named as a window's active or default object now gets the keys. Before, only
+  the List inside it did.
+- A Popscreen's list kept its frame only the first time it was opened.
+- A window with a scroller in its border keeps its size gadget also when its contents have
+  a fixed size, and the scrollers stand where MUI 3.8 puts them (one or two pixels off before).
+
 ## 1.3b9 (2026-12-27, public beta)
 
 ### Fixed

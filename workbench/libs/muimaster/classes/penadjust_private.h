@@ -9,6 +9,7 @@ struct Penadjust_DATA
     Object *listobj;
     Object *sliderobj;
     Object *coloradjobj;
+    BOOL psimode;               /* the first page lists the system pens */
 };
 
 #endif /* _PENADJUST_PRIVATE_H_ */
