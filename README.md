@@ -14,7 +14,7 @@ use follow MUI 3.8.
 > disassembled to study compatibility. OpenMUI's own `muiscreen.library` was
 > written after that study; no MUI code was copied.
 
-**Version 1.3b10.** All figures in this document come from
+**Version 1.3b11.** All figures in this document come from
 cycle-exact emulation (FS-UAE) of an A1200 and an A600, not from a real Amiga.
 1.2 has also been run on a real A1200 (PiStorm32 with Emu68, OS 3.2), with 18 of
 MUI's demos and 14 programs.

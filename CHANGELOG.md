@@ -6,11 +6,12 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
-## Next beta (not released)
+## 1.3b11 (2026-12-29, public beta)
 
 A bug hunt: every documented attribute of MUI 3.8 set and read on every class, and random
 list operations, on MUI 3.8, MUI 5 and OpenMUI, and the answers compared. Tested in
-emulation (Amiberry), not on a real Amiga.
+emulation (Amiberry); the lists' order, the settings program and Voyager also on a real
+A1200 (PiStorm32, OS 3.2).
 
 ### Fixed
 
