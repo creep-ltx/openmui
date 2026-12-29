@@ -27,7 +27,7 @@ OpenMUI 1.2 measured 2026-12-26, MUI 3.8 and MUI 5 2026-11-23, Zune68 Beta 7
 | Each further program | 186.9 KB | 210.6-218.9 KB | 268.4 KB | 427-435 KB |
 | Inserting 1,000 list rows, A1200 | 210 ms | 6,653 ms | 637-654 ms | 20,244-20,302 ms |
 
-Further figures: [README](../README.md#speed).
+Further figures: [performance.md](performance.md).
 
 ## What you need
 

@@ -1,169 +1,48 @@
 OpenMUI [RELEASE] ([STAGE]) for AmigaOS 3.x / m68k
 =================================================
 
-OpenMUI is a free, open-source replacement for MUI on AmigaOS 3.x. It
-provides muimaster.library, the built-in classes and a preferences
-program, and runs programs written for MUI 3, 4 and 5. Its look and
-memory use follow MUI 3.8.
-
-OpenMUI is not MUI and is not affiliated with MUI's authors. MUI was
-created by Stefan Stuntz; MUI 4 and 5 come from the MUI team. MUI was
-studied by measuring its behaviour and reading its public documentation.
-Parts of MUI 3.8, mainly muiscreen.library, were also disassembled to
-study compatibility. OpenMUI's own muiscreen.library was written after
-that study; no MUI code was copied.
-
-Origins: Zune (The AROS Development Team), ported to AmigaOS 3 as Zune68
-(Stefan Reinauer), with parts of Mushin (amigazen project); OpenMUI is the
-lean edition of Zune68.
-
-Home page, source, releases and problem reports:
-https://github.com/creep-ltx/openmui
-
-Version: [STAGE] ([RELEASE]). All figures were measured in an
-emulator (FS-UAE), not on a real Amiga. 1.2 has also been run on a real
-A1200 (PiStorm32 with Emu68, OS 3.2).
-
-Documentation
--------------
-Docs/OpenMUI/UserGuide.txt       installing, switching, preferences
-Docs/OpenMUI/DeveloperGuide.txt  supported interface, differences, building
-Docs/OpenMUI/Reference/          functions and classes
-Docs/OpenMUI/Changelog.txt       release history
-Compatibility                    compatibility workloads and limits
-
-Requirements
-------------
-AmigaOS 3.1 or newer, a 68000 or better, no FPU. Amiga Installer 43 or
-newer: OS 3.2 has SYS:System/Installer; for OS 3.1 use Installer 43.3
-(Aminet util/misc; the Installer on the OS 3.1 Install disk is older).
-If Workbench cannot find the installer, set the Install icon's Default
-Tool to its full path.
+A free, open-source replacement for MUI. Needs AmigaOS 3.1 or newer and a
+68000 or better. No FPU. muimaster.library [VERSION].
 
 Installing
 ----------
-Double-click Install, or from a Shell in this drawer:
+Double-click Install, then restart the Amiga. On OS 3.1 you need Installer
+43.3 from Aminet (util/misc). If Workbench cannot find the installer, set
+the Install icon's Default Tool to its full path.
 
-  Installer Install MINUSER AVERAGE
+A MUI you already have is left alone. Every file that is replaced is kept,
+and Uninstall puts it back. To update, run Install again: your settings
+are kept.
 
-The installer first shows what it found: an existing MUI (3.x, 4 or 5 in
-SYS:MUI or MUI:, its lines in S:User-Startup), every muimaster.library in
-the LIBS: drawers, and an earlier OpenMUI installation. None of it is
-changed. OpenMUI goes into the first LIBS: drawer (normally SYS:Libs),
-which programs search before MUI's MUI:Libs. S:Startup-Sequence and
-S:User-Startup are not changed.
+Afterwards
+----------
+SYS:Prefs/OpenMUI    the settings
+SYS:OpenMUI          Use real MUI, Use OpenMUI and Uninstall
 
-  Libs/muimaster.library -> first LIBS: drawer
-  Libs/OpenMUI/*         -> LIBS:OpenMUI/ (class files and modules,
-                            loaded when a program first needs them)
-  Libs/MUI/*             -> LIBS:MUI/ of the first LIBS: drawer, never
-                            into a real MUI's own MUI:Libs/mui
-  Prefs/OpenMUI          -> SYS:Prefs/OpenMUI
-  Locale/Catalogs/*      -> LOCALE:Catalogs/<language>/ (option)
-  Tools/OpenMUISwitch    -> SYS:OpenMUI/Data
-  the icons              -> SYS:OpenMUI
+If a program written for MUI 4 or 5 lacks something, give it MUI 5 in the
+settings: System page, "MUI version".
 
-Options (one question; all are chosen unless you untick them):
-  Bundled MUI classes    Libs/MUI/* above (without it only Rawimage.mcc,
-                         which OpenMUI's settings program uses)
-  Translations           the catalogs above
-  UP-MCC classes         UP-MCC 5.3.0, from Extras/68000 on a 68000 or
-                         68010 and from Extras/68020 on a 68020 or better:
-                         Libs/MUI/UP-#?.mc? -> LIBS:MUI (unless yours is
-                         the same or newer), Libs/up-mcc.library ->
-                         LIBS: (the same), Inter-Regular.ttf -> FONTS: and
-                         UP-MCC's Dark and Light themes -> ENVARC:UP-MCC
-                         (only where you have no file of that name)
-  Up Rough themes        Extras/Themes/OpenMUI/#?.prefs ->
-                         ENVARC:OpenMUI/Themes (over older copies, which
-                         go to the backup), for the Theme cycle on the
-                         System page of OpenMUI's settings; none is chosen
-Extras/Docs and Extras/SDK are UP-MCC's documents, licences and headers,
-to read or copy; they are not installed.
+Documentation (Docs/OpenMUI)
+----------------------------
+UserGuide.txt        installing, switching, settings, trouble
+DeveloperGuide.txt   for programmers
+Reference/           functions and classes
+Changelog.txt        what is new
 
-Every file the installer replaces is kept in SYS:OpenMUI/Data/Backup;
-every file it installs is recorded in SYS:OpenMUI/Data/Manifest. UP-MCC
-and the Up Rough themes have their own record, SYS:OpenMUI/Extras/Data:
-"Use real MUI" leaves them in place (UP-MCC works with a real MUI too),
-and Uninstall removes them with OpenMUI.
+With the SDK: add SDK/include to the include path and link with -lmui.
 
-Bundled MUI classes (NList, TextEditor, TheBar and others) are
-installed only when no same or newer version is in a LIBS:MUI drawer; an
-older one is kept in the backup. Classes of a real MUI (MUI:Libs/mui)
-belong to that MUI and are not used by OpenMUI, which has its own copies.
-The last installer page lists what was done with each.
+Problems: https://github.com/creep-ltx/openmui/issues
 
-Running Install again offers "Install this version over it" (an update:
-the earlier installation is removed, your files put back, the new one
-installed; settings are kept) and "Remove OpenMUI".
-
-An installation of an earlier test build is migrated: its settings in
-ENVARC:Zune and ENV:Zune move to ENVARC:OpenMUI and ENV:OpenMUI (a file
-already there is not replaced), and its files leave LIBS:Zune. Other
-files in LIBS:Zune are kept in the backup and returned by Uninstall and
-"Use real MUI". If Zune68, which has its settings there too, is on the
-system, they are copied, not moved.
-
-Zune68 is treated like a real MUI: its muimaster.library is kept in the
-backup and Uninstall puts it back; its other files and its settings are
-not touched.
-
-Novice installs everything without questions; Intermediate and Expert
-ask which of the four options to install. Pretend mode changes nothing.
-
-Use real MUI, Use OpenMUI, Uninstall
-------------------------------------
-Icons in SYS:OpenMUI (Use real MUI and Use OpenMUI only when a real MUI
-was found):
-
-  Use real MUI  moves OpenMUI's libraries and classes to
-                SYS:OpenMUI/Data/Parked and puts back your own files they
-                replaced. After a reboot programs get your MUI.
-  Use OpenMUI   the reverse; after a reboot programs get OpenMUI.
-  Uninstall     deletes every file OpenMUI installed, restores every
-                file of yours it replaced, removes the drawers it made
-                when empty. Asks whether to keep ENVARC:OpenMUI.
-
-From a Shell: SYS:OpenMUI/Data/OpenMUISwitch MUI, OPENMUI, UNINSTALL
-[SETTINGS] or STATUS (what is installed where).
-
-Settings
---------
-SYS:Prefs/OpenMUI is the preferences program. Settings are in
-ENVARC:OpenMUI (saved) and ENV:OpenMUI (in use). MUI's own settings
-(ENVARC:MUI) are not changed. Class files are in LIBS:OpenMUI.
-
-A program written for MUI 3 sees MUI 3.8 (muimaster.library 19.35), one
-asking for MUI 4 sees MUI 4, one asking for MUI 5 sees MUI 5 (21.227).
-Preferences, System page, "MUI version": "Behave as" Automatic (default),
-MUI 3.8, MUI 4 or MUI 5 for all programs, and a list of programs (by file
-name) with a MUI of their own. Many programs written for MUI 4/5 ask for
-version 19 and so get MUI 3.8 under Automatic: give such a program MUI 5
-in that list.
-
-Status
-------
-muimaster.library [VERSION], dated [RELEASE]. Emulator measurements of
-2026-12-26 (A1200, OS 3.1, 4 MB fast RAM): MUI-Demo needs 430 KB for the
-first program (MUI 3.8: 460 KB, Zune68 Beta 7: 683 KB) and 187 KB for each
-further one (MUI 3.8: 211-219 KB, Zune68 Beta 7: 268 KB). Reports:
-https://github.com/creep-ltx/openmui
-
-Developing with the SDK
------------------------
-Add SDK/include to the include path and link with -lmui:
-
-  m68k-amigaos-gcc -noixemul -Os -I../include -o HelloMUI HelloMUI.c -lmui
-
-Source and licences
+Credits and licence
 -------------------
-Source.tar.gz has the corresponding source and the native build tools.
-OpenMUI: https://github.com/creep-ltx/openmui
-Mushin: https://github.com/amigazen/mushin
-Zune68: https://github.com/reinauer/zune68
-AROS:   https://github.com/aros-development-team/AROS
-LICENSE has the AROS Public License; the bundled classes keep their own
-licences and copyright notices, with their sources and under Docs.
-UP-MCC (https://github.com/spotUP/up-mcc) is MIT (Extras/Docs/UP-MCC/
-LICENSE), its Lucide icons ISC, the Inter font SIL Open Font License 1.1;
-the Up Rough themes are MIT, by Spot.
+By Tobias Karlsson. Based on Zune by The AROS Development Team, brought to
+AmigaOS 3 as Zune68 by Stefan Reinauer, with parts of Mushin by the
+amigazen project. UP-MCC and the Up Rough themes by spotUP.
+
+OpenMUI is not MUI and is not affiliated with MUI's authors. MUI was
+created by Stefan Stuntz; MUI 4 and 5 come from the MUI team. Parts of
+MUI 3.8 were disassembled to study compatibility. No MUI code was copied.
+
+AROS Public License (LICENSE). The bundled classes keep their own licences
+(Docs). UP-MCC is MIT, its icons ISC, its Inter font SIL OFL 1.1
+(Extras/Docs/UP-MCC/LICENSE). The complete source is in Source.tar.gz.

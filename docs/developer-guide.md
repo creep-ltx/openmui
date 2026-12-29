@@ -272,3 +272,18 @@ tests, vendored code) names another "OpenMUI x.y" or when the two doc lines
 differ from `VERSION`. The library's compatibility numbers (21.227, 19.35,
 20.6000) are not release versions and do not change. Also move the
 `## Unreleased` section of `CHANGELOG.md` under the new version's heading.
+
+## Repository branches
+
+- `aros-upstream` holds the filtered AROS history (component source, layout,
+  authorship and dates retained; commit messages carry an `AROS-Commit`
+  trailer). `main` is Zune68's work on top of it. `lean` is the OpenMUI line.
+- The importer, the path list and the procedure for merging later AROS
+  updates are in `tools/upstream/` (`import-aros.py`, `paths.txt`,
+  `source.json`, `commit-map`). Use a complete AROS clone and a new output
+  directory; never fetch the unfiltered AROS branch into `aros-upstream`.
+- TheBar is a git submodule: run `git submodule update --init --recursive`
+  after cloning.
+
+GitHub Actions builds and checks every push. A tag such as `v1.2` creates a
+draft pre-release with the archive and its readme.
