@@ -3,11 +3,11 @@
 What you will notice, newest first. Programmers find the details in
 [the long version](docs/lean/changelog-full.md).
 
-## Next
+## 1.3b12 (2026-12-29, beta)
 
 - Programs made for MUI 5 whose windows have tabs open now. Some of them
   could not open their window at all.
-- Those tabs look as in MUI 5: they fill the whole row, the names are in the
+- Those tabs look much more like MUI 5's: they fill the whole row, the names are in the
   middle, and the empty strip above them is gone.
 - Changing tab is about four times faster there (measured in an emulator).
 - A list can no longer be scrolled past its end into an empty page.
