@@ -1,73 +1,68 @@
 # Changelog
 
-Newest first. More detail: [the long version](docs/lean/changelog-full.md).
+What you will notice, newest first. Programmers find the details in
+[the long version](docs/lean/changelog-full.md).
 
 ## Next
 
-- README, changelog and readmes made much shorter.
-- Fixed: `OpenMUI.readme` still said that MUI's code was never read. Parts of MUI
-  3.8 were disassembled to study compatibility. No MUI code was copied.
+- Shorter and plainer README, changelog and readmes.
+- Corrected a readme that said MUI's code was never read. Parts of MUI 3.8 were
+  disassembled to study compatibility. No MUI code was copied.
 
 ## 1.3b11 (2026-12-29, beta)
 
-- Fixed a crash when a program set a text field's maximum length to 0.
-- Fixed a hang with two requesters open at once.
-- Fixed a window that did not open when a picture in it was missing.
-- Fixed lists that opened with their first two rows out of sight.
-- List entries added together, and equal ones in a sorted list, come in MUI's order.
-- Programs are told when the active row moves or a menu item changes.
-- Sorting a list takes about half the comparisons.
+- Fixed a crash in some text fields.
+- Fixed a program hanging when it asked two questions at once.
+- Fixed a window that would not open if a picture in it was missing.
+- Fixed lists that opened with the first two lines hidden.
+- Lists show their lines in the same order as with MUI.
+- Sorting a long list takes less work.
 
 ## 1.3b10 (2026-12-28, beta)
 
-- Scrollbars in both side borders of a window.
-- The screen chooser works from the keyboard.
-- Fixed lists that did not get the keys.
+- Windows can have a scrollbar on both sides.
+- You can choose a screen with the arrow keys and Return.
+- Fixed lists that did not react to the keyboard.
 
 ## 1.3b9 (2026-12-27, beta)
 
-- Fixed Voyager's pages when they are scrolled.
+- Fixed scrolling in the web browser Voyager.
 
 ## 1.3b8 (2026-12-27, beta)
 
-- The amigazen project is credited for the parts that come from Mushin.
+- Thanks to the amigazen project, whose work is part of OpenMUI.
 
 ## 1.3b1 to 1.3b7 (2026-12-27, beta)
 
-- The mouse wheel and the middle mouse button scroll groups.
+- The mouse wheel scrolls more things. So does holding the middle mouse button.
 - Undo and redo in text fields: Amiga-Z and Shift-Amiga-Z.
-- Workbench can reset its screen while programs run (needs `screennotify.library`).
-- Title bar buttons follow ReFrame or VisualPrefs.
-- New classes: Guigfx, GIFAnim, Urltext, Popplaceholder, Pophotkey, Newstring,
-  LayGroup, BetterBalance, NumericString, NumericList and ColorSlider.
-- More of MUI 4 and 5: context menus, double clicks, drawing without flicker.
-- Themes can be set from the Shell.
-- Fixed YAM 2.10's nightly builds, which refused to start.
-- Files with Zune names are renamed. Settings are kept.
+- Workbench can change its screen mode while programs are running. This needs
+  `screennotify.library` from Aminet.
+- The buttons in the title bar match your ReFrame or VisualPrefs theme.
+- iGame, AmigaGPT, YAM, SimpleMail, AmIRC and Voyager find more of what they need
+  without extra downloads.
+- More programs written for MUI 4 and 5 work as they should.
+- Fixed new versions of YAM 2.10, which refused to start.
 
 ## 1.2.2 (2026-12-27)
 
-- Fixed the mouse wheel on OS 3.2.
+- Fixed the mouse wheel on AmigaOS 3.2.
 
 ## 1.2.1 (2026-12-27)
 
-- Fixed dragging of list entries.
+- Fixed dragging lines in a list with the mouse.
 
 ## 1.2 (2026-12-26)
 
-- Faster frames, themes, lists and program starts.
-- Windows larger than the screen open with scrollbars.
-- UP-MCC 5.3.0. The earlier one crashed a 68000.
-- NList 0.128, TextEditor 15.56 and BetterString 11.36.
-- Text input with several lines.
+- Faster: programs start, draw and fill their lists quicker.
+- A window too large for the screen opens with scrollbars. Before, it did not open.
+- Fixed UP-MCC, which crashed on a 68000.
 - Many fixes for crashes, hangs and low memory.
 
 ## 1.1 (2026-12-23)
 
-- One archive and one installer, with UP-MCC and the themes as options.
-- UP-MCC 5.1.6.
-- OpenMUI's own `muiscreen.library`.
-- Fixed "Use real MUI" on systems with MUI 5.
+- Everything in one archive with one installer.
+- Fixed "Use real MUI" for those who have MUI 5.
 
 ## 1.0 (2026-11-19)
 
