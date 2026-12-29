@@ -2219,7 +2219,12 @@ static IPTR Application__OM_GET(struct IClass *cl, Object *obj,
     struct opGet *msg)
 {
     if (app_get(INST_DATA(cl, obj), msg->opg_AttrID, msg->opg_Storage))
+    {
+        /* a NULL title reads as an empty one, as in both MUIs */
+        if (msg->opg_AttrID == MUIA_Application_Title && !*msg->opg_Storage)
+            *msg->opg_Storage = (IPTR)"";
         return TRUE;
+    }
     return DoSuperMethodA(cl, obj, (Msg) msg);
 }
 
