@@ -564,14 +564,13 @@ static inline struct MinList *group_children(struct MUI_GroupData *data)
 *
 *   NOTES
 *       A changed live page hides the previous selection, stores the new index,
-*       lays out and shows the new selection, then redraws content. Before
-*       PageMode is enabled this operation does nothing; initialization tag
-*       order matters. Configure PageMode and children before using relative
-*       selectors. Without content pages any selection stores zero. The getter
+*       lays out and shows the new selection, then redraws content. A
+*       group without PageMode keeps the index too and shows all its children,
+*       as both MUIs. Without content pages any selection stores zero. The getter
 *       returns the stored index.
 *
 *   BUGS
-*       Explicit indices are not clamped. Removing children does not repair an
+*       Removing children does not repair an
 *       out-of-range active index. See PageMode for hidden-child counting
 *       differences.
 *
@@ -1238,7 +1237,7 @@ static __attribute__((noinline)) void group_hide_pages(
 }
 
 /*
- * Change the stored page only in PageMode. Requires valid Group state and a
+ * Change the stored page, and in PageMode the page shown. Requires valid Group state and a
  * nonempty content set for Next/Advance modulo arithmetic.
  * Hide/layout/show/redraw the changed live selection and update the
  * borrowed title group. No bounds validation or error result; explicit
@@ -1249,8 +1248,6 @@ static void change_active_page(struct IClass *cl, Object *obj, LONG page)
     struct MUI_GroupData *data = GDATA(cl, obj);
     LONG newpage, num_children;
 
-    if (!(data->flags & GROUP_PAGEMODE))
-        return;
     num_children = data->num_children - (group_title(data) != NULL);
     if (num_children <= 0)
     {
@@ -1281,7 +1278,11 @@ static void change_active_page(struct IClass *cl, Object *obj, LONG page)
         break;
     }
 
-    if (newpage != data->active_page)
+    /* both MUIs (measured) keep the number in any group, it shows only in
+     * PageMode */
+    if (!(data->flags & GROUP_PAGEMODE))
+        data->active_page = newpage;
+    else if (newpage != data->active_page)
     {
         if (_flags(obj) & MADF_CANDRAW)
             group_hide_pages(data);
@@ -1829,8 +1830,7 @@ IPTR Group__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Group_ActivePage:
             change_active_page(cl, obj, (LONG) v);
             /* TriggerValue: the page, not MUIV_Group_ActivePage_Next */
-            if (data->flags & GROUP_PAGEMODE)
-                tag->ti_Data = data->active_page;
+            tag->ti_Data = data->active_page;
             break;
         case MUIA_Group_ForwardDepth:   /* MUI 5: the levels below */
             depthTag = tag;
@@ -1957,7 +1957,9 @@ IPTR Group__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
     case MUIA_Group_Horiz: v = !!(data->flags & GROUP_HORIZ); break;
     case MUIA_Group_HorizSpacing: v = data->horiz_spacing; break;
     case MUIA_Group_VertSpacing: v = data->vert_spacing; break;
-    case MUIA_Group_ChildCount: v = data->num_children; break;
+    case MUIA_Group_ChildCount: /* the pages: MUI 5 leaves its tabs out */
+        v = data->num_children - (group_title(data) != NULL);
+        break;
     case MUIA_Group_HorizCenter: v = group_get_align(data, 0); break;
     case MUIA_Group_VertCenter: v = group_get_align(data, 1); break;
     case MUIA_Virtgroup_Left: v = GV(data)->virt_offx; break;

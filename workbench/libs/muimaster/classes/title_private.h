@@ -12,6 +12,10 @@ struct Title_DATA
     LONG pressed, first, last;
     BOOL overflow;
     BOOL framed;            /* drawing MUI 5's frame round the pages */
+    BYTE top;               /* framed: the page group's inner top, taken away */
+    BOOL settop;            /* and it is to be put back */
+    WORD oldtab;            /* a switch: the tab that was active, or -1 */
+    WORD each, spare;       /* a tab's width; 0: its own and spare more */
     Object *page_menu;
 };
 

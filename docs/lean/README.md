@@ -6103,3 +6103,28 @@ active row notifies though its number stays.
 Left different on purpose: MUI first reports the active row as -1 and then its new number, once per
 entry inserted (here the new number once); MUI 3.8 leaves the active number alone in a sort (here,
 as in MUI 5, it follows the entry); setting `MUIA_List_First` before the window opens works here.
+
+## Tabs, page numbers and list positions against MUI 5 (2026-12-29)
+
+`scripts/attrdiff-gen.py`'s table made from MUI 5's own `mui.h` (498 attributes, 56 classes) and
+these probes of `tests/lean/hunt/`: `reg.c`, `reg2.c` (Register and page groups with a Title),
+`lf.c` (List_First and TopPixel at run time), `tabt.c` (the time of a page switch, and whether the
+picture after it is a full redraw's).
+
+| Case | MUI 3.8 | MUI 5 | OpenMUI before | now |
+|---|---|---|---|---|
+| Register without `MUIA_Register_Titles` | NULL | a framed group, or the tabs of the Title object that is its first child | NULL | as MUI 5, for every program |
+| Register with an empty title array | page group, empty tab row | framed group | NULL | as MUI 3.8 |
+| `MUIA_Group_ChildCount` with a Title | - | without the Title | with it | as MUI 5 |
+| `MUIA_Group_ActivePage` without PageMode | kept, within the children | the same | 0 | kept |
+| Title: tabs in a 492 pixel row | - | equal widths, names centred, at the group's upper edge | own widths, left, 8 pixels lower | as MUI 5; where the widest name does not fit an equal share: own widths and the rest shared (MUI 5 shortens the names) |
+| TotalPixel / VisiblePixel / TopPixel (our `VertProp_*`) | pixels | pixels | rows | pixels, 0 without a window |
+| `MUIA_List_First` past the end | not settable | last page | blank list | last page |
+| `MUIA_FrameTitle` read | - | the string | not answered | the string |
+
+Page switch with eight tabs in a 584 pixel row (accelerated A1200 in FS-UAE, not cycle-exact, so only
+the ratios count): 2.71 ms before, 0.60 now (the two tabs only are painted), MUI 5 4.0.
+
+Not taken over: `MUIA_List_First` n in MUI 5 puts row n just below the view (10 with 7 rows shown
+gives 3); Pubscreenlist.mui (MUI 5's complete public screen editor, for its own settings program);
+reading `MUIA_Virtgroup_TryFit`, `MUIA_Window_FancyDrawing` and `MUIA_Application_UsedClasses`.

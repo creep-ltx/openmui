@@ -55,6 +55,7 @@ they differ:
 | RegisterGadget's popup menu (MUI 4/5) | not done (docs/lean/README.md, "Left open") |
 | `MUIA_Pixmap_TransparencyThreshold` not set | half-transparent pixels are dithered on a palette screen; MUI 5 cuts them at half (0x80). Set, it works as MUI 5's |
 | `MUIA_Floattext_KeepStyles` | a style is written once per line; MUI 5 repeats it for every paragraph before. The text looks the same |
+| `Pubscreenlist.mui` | not made: MUI 5's public screen editor as a class; OpenMUI has a public screen program of its own |
 | Busy's MUI 5 look (grey with blue blocks) | not done |
 | The custom frames (settings `FST_CUSTOM1` to `16`, pictures loaded per window) | drawn (added in 1.0, see the changelog) |
 

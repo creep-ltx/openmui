@@ -67,6 +67,21 @@ static LONG TitleCount(Object *obj)
     return count;
 }
 
+#define TAB_GAP 4
+
+/* The edges of a shown tab: its object stands in the middle of it */
+static void TitleTab(struct Title_DATA *data, Object *child, LONG *left,
+    LONG *right)
+{
+    LONG own = _width(child) + 8 + (data->closable ? 12 : 0);
+    LONG width = data->each ? data->each : own + data->spare;
+
+    *left = _left(child) - 4 - (width - own) / 2;
+    *right = *left + width - 1;
+    /* MUI 5's tabs stand a little apart, where there is room */
+    if (width - own >= TAB_GAP) *right -= TAB_GAP;
+}
+
 ULONG Tabs_Layout_Function(struct Hook *hook, Object *obj,
     struct MUI_LayoutMsg *lm)
 {
@@ -86,7 +101,7 @@ ULONG Tabs_Layout_Function(struct Hook *hook, Object *obj,
     if (lm->lm_Type == MUILM_MINMAX)
     {
         lm->lm_MinMax.MinWidth = MIN(total, widest + 36) + buttons;
-        lm->lm_MinMax.DefWidth = total + buttons;
+        lm->lm_MinMax.DefWidth = total + count * TAB_GAP + buttons;
         lm->lm_MinMax.MaxWidth = MUI_MAXMAX;
         lm->lm_MinMax.MinHeight = lm->lm_MinMax.DefHeight =
             lm->lm_MinMax.MaxHeight = MAX(height + 8, 18);
@@ -98,17 +113,27 @@ ULONG Tabs_Layout_Function(struct Hook *hook, Object *obj,
         data->overflow = total > available;
         if (data->overflow) available -= 36;
         else data->first = 0;
+        /* MUI 5 (measured): the tabs share the whole row evenly. Where the
+         * widest needs more than its share they keep their own widths and
+         * share the rest */
+        data->each = data->spare = 0;
+        if (!data->overflow && count)
+        {
+            if (widest * count <= available) data->each = available / count;
+            else data->spare = (available - total) / count;
+        }
         data->first = MAX(0, MIN(data->first, count - 1));
         data->last = data->first - 1;
         state = lm->lm_Children->mlh_Head;
         while ((child = NextObject(&state)))
         {
-            LONG width = _minwidth(child) + 8 + (data->closable ? 12 : 0);
+            LONG own = _minwidth(child) + 8 + (data->closable ? 12 : 0);
+            LONG width = data->each ? data->each : own + data->spare;
             BOOL visible = index >= data->first && left + width <= available;
             if (visible)
             {
                 _flags(child) |= MADF_SHOWME;
-                if (!MUI_Layout(child, left + 4, 4, _minwidth(child),
+                if (!MUI_Layout(child, left + 4 + (width - own) / 2, 4, _minwidth(child),
                     MIN(_maxheight(child), lm->lm_Layout.Height - 8), 0)) return FALSE;
                 if ((_flags(obj) & MADF_CANDRAW) && !(_flags(child) & MADF_CANDRAW))
                     DoShowMethod(child);
@@ -158,6 +183,7 @@ IPTR Title__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     data->layout_hook = layout_hook;
     data->activetab = 0;
     data->pressed = -1;
+    data->oldtab = -1;
     data->clickable = GetTagData(MUIA_Title_Clickable, TRUE, msg->ops_AttrList);
     data->closable = GetTagData(MUIA_Title_Closable, FALSE, msg->ops_AttrList);
     data->newable = GetTagData(MUIA_Title_Newable, FALSE, msg->ops_AttrList);
@@ -208,13 +234,21 @@ IPTR Title__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             {
                 if (data->activetab != tag->ti_Data)
                 {
+                    LONG old = data->activetab;
                     data->activetab = tag->ti_Data;
                     if (data->activetab < data->first || data->activetab > data->last)
                     {
                         data->first = MAX(0, data->activetab);
                         if (_flags(obj) & MADF_CANDRAW) DoLayoutMethod(obj);
+                        MUI_Redraw(obj, MADF_DRAWOBJECT);
                     }
-                    MUI_Redraw(obj, MADF_DRAWOBJECT);
+                    else
+                    {
+                        /* the two tabs only */
+                        data->oldtab = old;
+                        MUI_Redraw(obj, MADF_DRAWUPDATE);
+                        data->oldtab = -1;
+                    }
                 }
                 break;
             }
@@ -233,9 +267,10 @@ IPTR Title__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 static void TitleGlyph(Object *obj, LONG x, char glyph)
 {
     struct RastPort *rp = _rp(obj);
-    LONG y = _mtop(obj) + _mheight(obj) / 2;
+    /* on the names' line */
+    LONG y = _mtop(obj) + 4 + _font(obj)->tf_Baseline;
     SetAPen(rp, _pens(obj)[MPEN_TEXT]);
-    Move(rp, x + 4, y + _font(obj)->tf_Baseline / 2);
+    Move(rp, x + 4, y);
     Text(rp, &glyph, 1);
 }
 
@@ -248,8 +283,11 @@ IPTR Title__MUIM_Draw(struct IClass *cl, Object *obj, struct MUIP_Draw *msg)
     APTR state = list->lh_Head;
     struct RastPort *rp = _rp(obj);
     LONG base = _bottom(obj), edge = _left(obj);
-    DoSuperMethodA(cl, obj, (Msg)msg);
-    if (!(msg->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE))) return 0;
+    struct Rectangle clip = muiRenderInfo(obj)->mri_ClipRect;
+    /* a switch paints the two tabs, their names with them */
+    BOOL two = (_flags(obj) & MADF_DRAWUPDATE) && data->oldtab >= 0;
+    if (!two) DoSuperMethodA(cl, obj, (Msg)msg);
+    if (!two && !(msg->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE))) return 0;
     /* Register tabs as MUI 5 draws them: shine on the left and top with
      * cut corners, shadow on the right; the active tab stands 2 pixels
      * higher and is open at the bottom, a shine line runs under the
@@ -258,10 +296,23 @@ IPTR Title__MUIM_Draw(struct IClass *cl, Object *obj, struct MUIP_Draw *msg)
     {
         if (index >= data->first && index <= data->last)
         {
-            LONG left = _left(child) - 4;
-            LONG right = _right(child) + 4 + (data->closable ? 12 : 0);
+            LONG left, right;
             BOOL active = index == data->activetab;
             LONG top = _top(obj) + (active ? 0 : 2);
+            TitleTab(data, child, &left, &right);
+            if (two)
+            {
+                if (!active && index != data->oldtab)
+                {
+                    edge = right + 1;
+                    index++;
+                    continue;
+                }
+                DoMethod(obj, MUIM_DrawBackground, left, _top(obj),
+                    right - left + 1, _height(obj), left, _top(obj), 0);
+                MUI_Redraw(child, MADF_DRAWOBJECT);
+                muiRenderInfo(obj)->mri_ClipRect = clip;
+            }
             SetAPen(rp, _pens(obj)[MPEN_SHINE]);
             Move(rp, edge, base); Draw(rp, left, base);
             Move(rp, left, active ? base : base - 1);
@@ -275,10 +326,11 @@ IPTR Title__MUIM_Draw(struct IClass *cl, Object *obj, struct MUIP_Draw *msg)
             Move(rp, right - 1, top + 1); Draw(rp, right, top + 2);
             Draw(rp, right, active ? base : base - 1);
             edge = right + 1;
-            if (data->closable) TitleGlyph(obj, _right(child) + 3, 'x');
+            if (data->closable) TitleGlyph(obj, right - 13, 'x');
         }
         index++;
     }
+    if (two) return TRUE;
     SetAPen(rp, _pens(obj)[MPEN_SHINE]);
     Move(rp, edge, base); Draw(rp, _right(obj), base);
     if (data->framed)
@@ -318,6 +370,30 @@ static void TitleRoom(Object *p, LONG d)
     pd->mad_subheight += d;
 }
 
+/* MUI 5's tabs stand at the upper edge of the page group: its inner top
+ * (the window's spacing, when it is the root) taken away, or given back.
+ * One the program asked for stays */
+static void TitleTop(struct Title_DATA *data, Object *p, BOOL on)
+{
+    struct MUI_AreaData *pd = muiAreaData(p);
+    LONG d;
+
+    if (on)
+    {
+        data->settop = !(pd->mad_Flags & MADF_INNERTOP);
+        data->top = pd->mad_InnerTop;
+        d = -data->top;
+    }
+    else
+        d = data->top;
+    if (!data->settop)
+        return;
+    pd->mad_Flags ^= MADF_INNERTOP;
+    pd->mad_InnerTop += d;
+    pd->mad_addtop += d;
+    pd->mad_subheight += d;
+}
+
 IPTR Title__MUIM_Setup(struct IClass *cl, Object *obj,
     struct MUIP_Setup *msg)
 {
@@ -347,6 +423,7 @@ IPTR Title__MUIM_Setup(struct IClass *cl, Object *obj,
             if (list && list->lh_Head == (struct Node *)_OBJECT(obj))
             {
                 TitleRoom(p, 4);
+                TitleTop(data, p, TRUE);
                 data->framed = TRUE;
             }
         }
@@ -375,8 +452,10 @@ static IPTR Title__MUIM_DrawBackground(struct IClass *cl, Object *obj,
         if (index >= data->first && index <= data->last
             && index != data->activetab)
         {
-            LONG l = MAX(x0, _left(child) - 3);
-            LONG r = MIN(x1, _right(child) + 3 + (data->closable ? 12 : 0));
+            LONG l, r;
+            TitleTab(data, child, &l, &r);
+            l = MAX(x0, l + 1);
+            r = MIN(x1, r - 1);
             LONG t = MAX(y0, _top(obj) + 3), b = MIN(y1, _bottom(obj) - 1);
             if (l <= r && t <= b)
             {
@@ -396,7 +475,10 @@ IPTR Title__MUIM_Cleanup(struct IClass *cl, Object *obj,
 
     DoMethod(_win(obj), MUIM_Window_RemEventHandler, (IPTR) & data->ehn);
     if (data->framed)
+    {
         TitleRoom(_parent(obj), -4);
+        TitleTop(data, _parent(obj), FALSE);
+    }
 
     return DoSuperMethodA(cl, obj, (Msg) msg);
 }
@@ -506,9 +588,10 @@ IPTR Title__MUIM_HandleEvent(struct IClass *cl, Object *obj,
     for (index = data->first; index <= data->last; index++)
     {
         Object *child = TitleChild(obj, index);
+        LONG left, right;
         if (!child) break;
-        if (imsg->MouseX < _left(child) - 4 ||
-            imsg->MouseX > _right(child) + 4 + (data->closable ? 12 : 0)) continue;
+        TitleTab(data, child, &left, &right);
+        if (imsg->MouseX < left || imsg->MouseX > right) continue;
         if (imsg->Code == SELECTUP && data->sortable)
         {
             LONG from = pressed;
@@ -516,7 +599,7 @@ IPTR Title__MUIM_HandleEvent(struct IClass *cl, Object *obj,
             return MUI_EventHandlerRC_Eat;
         }
         if (imsg->Code != SELECTDOWN) return 0;
-        if (data->closable && imsg->MouseX > _right(child) + 2)
+        if (data->closable && imsg->MouseX > right - 14)
         {
             if (TitleCount(obj) == 1 && data->onlastclose == MUIV_Title_OnLastClose_WindowAction)
                 set(_win(obj), MUIA_Window_CloseRequest, TRUE);

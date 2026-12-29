@@ -2055,6 +2055,10 @@ static IPTR Area__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         STORE = (IPTR)data->mad_Frame;
         return TRUE;
 
+    case MUIA_FrameTitle:   /* MUI 5 */
+        STORE = (IPTR)data->mad_FrameTitle;
+        return TRUE;
+
     case MUIA_DoubleBuffer:
         bit = MADF2_DOUBLEBUFFER;
         goto flag2;

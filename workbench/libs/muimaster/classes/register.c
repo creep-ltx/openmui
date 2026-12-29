@@ -36,15 +36,15 @@
 *   DESCRIPTION
 *       Display labeled tabs for a Group page set. Construction prepends
 *       Group_PageMode TRUE and Background RegisterBack before caller tags;
-*       later caller tags can override these defaults. Supply a nonempty
+*       later caller tags can override these defaults. Supply a
 *       NULL-terminated Titles array and one content child per title, in
 *       matching order. The implementation does not validate that title and
 *       child counts agree.
 *       Group owns attached children. Register owns its tab-item array and
 *       setup-time parsed text objects; it borrows the title array and strings.
 *       Keep titles valid through disposal, including repeated Setup/Cleanup
-*       cycles. Construction returns NULL on superclass failure, missing/empty
-*       Titles or item allocation failure; disposing the partly constructed
+*       cycles. Construction returns NULL on superclass failure
+*       or item allocation failure; disposing the partly constructed
 *       object also disposes adopted children.
 *
 *   METHODS
@@ -87,12 +87,13 @@
 *       MUIA_Register_Titles
 *
 *   FUNCTION
-*       Provide the labels for the content pages, in child order. This attribute
-*       is required at construction.
+*       Provide the labels for the content pages, in child order. Without it
+*       the object is a framed group, or, as in MUI 5, a page group with the
+*       tabs of the Title object that is its first child.
 *
 *   INPUTS
-*       Pointer to STRPTR array; initialize and get. Non-NULL pointer to a
-*       nonempty NULL-terminated array of valid strings.
+*       Pointer to STRPTR array; initialize and get. NULL or a
+*       NULL-terminated array of valid strings.
 *
 *   NOTES
 *       The array and strings are borrowed, not freed by Register. The getter
@@ -104,8 +105,7 @@
 *
 *   BUGS
 *       The number of labels is stored in a WORD and is not checked against the
-*       number of children. Missing or empty arrays fail construction, but
-*       unterminated or excessively long arrays are not safely rejected. Setup
+*       number of children. Unterminated or excessively long arrays are not safely rejected. Setup
 *       does not check parsed-text allocation failure.
 *
 */
@@ -461,6 +461,8 @@ static void RenderRegisterTab(struct IClass *cl, Object *obj, ULONG flags)
 {
     struct Register_DATA *data = INST_DATA(cl, obj);
 
+    if (!data->numitems && !(flags & MADF_DRAWOBJECT))
+        return;
 /*
  * Erase / prepare for drawing
  */
@@ -644,6 +646,26 @@ IPTR Register__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 {
     struct Register_DATA *data;
     IPTR tmp = 0;
+    char **labels =
+        (char **)GetTagData(MUIA_Register_Titles, 0, msg->ops_AttrList);
+
+    /* MUI 5 (measured): without titles this is a plain group, with a frame
+     * or, when a Title object is its first child, a page group with that
+     * object's tabs. Every method but OM_GET is Group's then (the
+     * dispatcher) */
+    if (!labels)
+    {
+        struct TagItem *first = FindTagItem(MUIA_Group_Child,
+            msg->ops_AttrList);
+        BOOL tabs = first && first->ti_Data
+            && (muiAreaData((Object *)first->ti_Data)->mad_Flags2
+                & MADF2_ISTITLE);
+
+        return (IPTR) DoSuperNewTags(cl, obj, NULL,
+            tabs ? TAG_IGNORE : MUIA_Frame, MUIV_Frame_Group,
+            MUIA_Background, MUII_RegisterBack, TAG_MORE,
+            (IPTR) msg->ops_AttrList);
+    }
 
     obj =
         (Object *) DoSuperNewTags(cl, obj, NULL, MUIA_Group_PageMode, TRUE,
@@ -656,30 +678,20 @@ IPTR Register__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 
     data->frame = GetTagData(MUIA_Register_Frame, 0, msg->ops_AttrList);
 
-    data->labels =
-        (char **)GetTagData(MUIA_Register_Titles, 0, msg->ops_AttrList);
-
-    if (!data->labels)
-    {
-        CoerceMethod(cl, obj, OM_DISPOSE);
-        return (IPTR) NULL;
-    }
+    data->labels = labels;
 
     for (data->numitems = 0; data->labels[data->numitems]; data->numitems++)
         ;
 
-    if (data->numitems <= 0)
-    {
-        CoerceMethod(cl, obj, OM_DISPOSE);
-        return (IPTR) NULL;
-    }
-
+    /* no title in the array: an empty tab row, as MUI 3.8 */
     data->columns =
         (WORD) GetTagData(MUIA_Register_Columns, data->numitems,
         msg->ops_AttrList);
     if (data->columns <= 0)
         data->columns = 1;
     data->rows = (data->numitems + data->columns - 1) / data->columns;
+    if (!data->numitems)
+        data->rows = 1;
 
     get(obj, MUIA_Group_ActivePage, &tmp);
     data->active = (WORD) tmp;
@@ -694,7 +706,7 @@ IPTR Register__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         (struct RegisterTabItem *)AllocVec(data->numitems *
         sizeof(struct RegisterTabItem), MEMF_PUBLIC | MEMF_CLEAR);
 
-    if (!data->items)
+    if (!data->items && data->numitems)
     {
         CoerceMethod(cl, obj, OM_DISPOSE);
         return (IPTR) NULL;
@@ -935,7 +947,8 @@ IPTR Register__MUIM_Layout(struct IClass *cl, Object *obj,
 
     get(obj, MUIA_Group_ActivePage, &active);
 
-    if (active != data->active)
+    /* a page without a tab leaves the tabs as they are */
+    if (active != data->active && active < data->numitems)
     {
         data->oldactive = data->active;
         data->active = active;
@@ -1139,6 +1152,10 @@ IPTR Register__MUIM_HandleEvent(struct IClass *cl, Object *obj,
  */
 BOOPSI_DISPATCHER(IPTR, Register_Dispatcher, cl, obj, msg)
 {
+    /* no titles: Group's own work (OM_NEW) */
+    if (msg->MethodID != OM_NEW && msg->MethodID != OM_GET
+        && !((struct Register_DATA *)INST_DATA(cl, obj))->labels)
+        return DoSuperMethodA(cl, obj, msg);
     switch (msg->MethodID)
     {
     case OM_NEW:

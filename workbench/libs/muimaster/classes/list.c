@@ -904,6 +904,14 @@ static void CalcWidths(struct IClass *cl, Object *obj)
 }
 
 
+/* MUIA_List_VertProp_First, _Visible and _Entries (MUI 5: TopPixel,
+ * VisiblePixel, TotalPixel) are pixels in both MUIs (measured); the list
+ * itself counts rows */
+static LONG List_RowPx(struct MUI_ListData *data, LONG rows)
+{
+    return data->entry_maxheight > 1 ? rows * data->entry_maxheight : rows;
+}
+
 /* An attribute of the List's own, set for its notifications only: not
  * passed on to the group's children (the entry area, the scrollbars and
  * their arrows; each takes a set through three dispatchers). On the
@@ -987,7 +995,8 @@ static int CalcVertVisible(struct IClass *cl, Object *obj)
     if (data->entries_visible != old_entries_visible)
     {
         List_Tell(cl, obj, MUIA_List_Visible, data->entries_visible);
-        List_Tell(cl, obj, MUIA_List_VertProp_Visible, data->entries_visible);
+        List_Tell(cl, obj, MUIA_List_VertProp_Visible,
+            List_RowPx(data, data->entries_visible));
     }
 
     return (old_entries_visible != data->entries_visible)
@@ -1051,7 +1060,7 @@ static IPTR List_Function(register struct Hook *hook __asm("a0"),
             get(data->vert, MUIA_Prop_First, &val);
             if (scale > 1)
                 val = (val + scale / 2) / scale;
-            nnset(obj, MUIA_List_VertProp_First, val);
+            nnset(obj, MUIA_List_VertProp_First, List_RowPx(data, val));
         }
         break;
     case PROP_VERT_SYNC:
@@ -1671,10 +1680,20 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_List_VertProp_First:
-            data->vertprop_first = tag->ti_Data;
-            if (data->entries_first != tag->ti_Data)
             {
-                set(obj, MUIA_List_First, tag->ti_Data);
+                LONG first = data->entries_first;
+
+                if (List_RowPx(data, first) != tag->ti_Data)
+                    first = data->entry_maxheight > 1 ?
+                        (LONG)tag->ti_Data / data->entry_maxheight :
+                        (LONG)tag->ti_Data;
+                data->vertprop_first = first;
+                if (data->entries_first != first)
+                {
+                    set(obj, MUIA_List_First, first);
+                    data->vertprop_first = data->entries_first;
+                    tag->ti_Data = List_RowPx(data, data->entries_first);
+                }
             }
             break;
 
@@ -1693,12 +1712,11 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_List_VertProp_Entries:
-            data->vertprop_entries = tag->ti_Data;
+            data->vertprop_entries = data->entries_num;
             break;
 
         case MUIA_List_VertProp_Visible:
-            data->vertprop_visible = tag->ti_Data;
-            data->entries_visible = tag->ti_Data;
+            data->vertprop_visible = data->entries_visible;
             break;
 
         case MUIA_List_Active:
@@ -1802,7 +1820,8 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                         data->flags |= LIST_QUIET;
                         set(obj, MUIA_List_First, first);
                         data->flags &= ~(LIST_QUIET | LIST_CHANGED);
-                        set(obj, MUIA_List_VertProp_First, first);
+                        set(obj, MUIA_List_VertProp_First,
+                            List_RowPx(data, first));
                         data->update_pos = previous;
                         data->update = scroll ? (UPDATEMODE_ENTRY | UPDATEMODE_ALL) : UPDATEMODE_ALL;
                         MUI_Redraw(obj, MADF_DRAWUPDATE);
@@ -1832,6 +1851,16 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_List_First:
+            /* past the end the list was blank: MUI 5 stops at the last
+             * rows, and gives that number to the notifications */
+            if ((_flags(obj) & MADF_CANDRAW) && !(data->flags & LIST_QUIET))
+            {
+                if ((LONG)tag->ti_Data > data->entries_num
+                        - data->entries_visible)
+                    tag->ti_Data = data->entries_num - data->entries_visible;
+                if ((LONG)tag->ti_Data < 0)
+                    tag->ti_Data = 0;
+            }
             data->update_pos = data->entries_first;
             data->entries_first = tag->ti_Data;
             if (!(data->flags & LIST_QUIET))
@@ -1841,7 +1870,8 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 MUI_Redraw(obj, MADF_DRAWUPDATE);
                 if (data->vertprop_first != tag->ti_Data)
                 {
-                    set(obj, MUIA_List_VertProp_First, tag->ti_Data);
+                    set(obj, MUIA_List_VertProp_First,
+                        List_RowPx(data, tag->ti_Data));
                 }
             }
             else
@@ -1860,7 +1890,8 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 data->entries_num = tag->ti_Data;
                 if (!(data->flags & LIST_QUIET))
                 {
-                    set(obj, MUIA_List_VertProp_Entries, data->entries_num);
+                    set(obj, MUIA_List_VertProp_Entries,
+                        List_RowPx(data, data->entries_num));
                 }
             }
             else
@@ -1880,9 +1911,11 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                     MUI_Redraw(obj, MADF_DRAWUPDATE);
                     /* the values OM_GET gives, without its dispatch */
                     if (data->entries_num != data->vertprop_entries)
-                        set(obj, MUIA_List_VertProp_Entries, data->entries_num);
+                        set(obj, MUIA_List_VertProp_Entries,
+                            List_RowPx(data, data->entries_num));
                     if (data->entries_first != data->vertprop_first)
-                        set(obj, MUIA_List_VertProp_First, data->entries_first);
+                        set(obj, MUIA_List_VertProp_First,
+                            List_RowPx(data, data->entries_first));
                 }
                 data->flags &= ~LIST_CHANGED;
             }
@@ -1968,14 +2001,19 @@ IPTR List__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         STORE = (IPTR) data->title;
         return 1;
     case MUIA_List_VertProp_Entries:
-        STORE = data->vertprop_entries;
+        STORE = _flags(obj) & MADF_SETUP ?
+            List_RowPx(data, data->entries_num) : 0;
         return 1;
     case MUIA_List_VertProp_Visible:
+        STORE = _flags(obj) & MADF_SETUP ?
+            List_RowPx(data, data->entries_visible) : 0;
+        return 1;
     case MUIA_List_Visible:
         STORE = _flags(obj) & MADF_SETUP ? data->vertprop_visible : -1;
         return 1;
     case MUIA_List_VertProp_First:
-        STORE = data->vertprop_first;
+        STORE = _flags(obj) & MADF_SETUP ?
+            List_RowPx(data, data->entries_first) : 0;
         return 1;
     case MUIA_List_Format:
         STORE = (IPTR) data->format;
@@ -2399,7 +2437,8 @@ IPTR List__MUIM_Layout(struct IClass *cl, Object *obj,
         MUIA_List_First : TAG_IGNORE, new_entries_first);
 
     /* So the notify happens */
-    set(obj, MUIA_List_VertProp_Visible, data->entries_visible);
+    set(obj, MUIA_List_VertProp_Visible,
+        List_RowPx(data, data->entries_visible));
     /* the scrollbar's units may have changed with the setup */
     List_SyncVertProp(obj, data);
 

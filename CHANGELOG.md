@@ -5,6 +5,13 @@ What you will notice, newest first. Programmers find the details in
 
 ## Next
 
+- Programs made for MUI 5 whose windows have tabs open now. Some of them
+  could not open their window at all.
+- Those tabs look as in MUI 5: they fill the whole row, the names are in the
+  middle, and the empty strip above them is gone.
+- Changing tab is about four times faster there (measured in an emulator).
+- A list can no longer be scrolled past its end into an empty page.
+- Scrollbars that a program makes itself for a list now move in the right steps.
 - Shorter and plainer README, changelog and readmes.
 - Corrected a readme that said MUI's code was never read. Parts of MUI 3.8 were
   disassembled to study compatibility. No MUI code was copied.

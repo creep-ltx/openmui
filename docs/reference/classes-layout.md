@@ -126,7 +126,7 @@ Display labeled tabs for a Group page set.
 |---|---|---|---|---|
 | `MUIA_Register_Columns` |  | i* |  | Choose the number of tab columns. |
 | `MUIA_Register_Frame` |  | ig* |  | Store the requested frame flag and return it through the getter. *This attribute differs from Area Frame and Group register-frame title-child handling.* |
-| `MUIA_Register_Titles` |  | ig* |  | Provide the labels for the content pages, in child order. |
+| `MUIA_Register_Titles` |  | ig* |  | Provide the labels for the content pages, in child order. Without it: a framed group, or, with a Title object as the first child, a page group with its tabs (MUI 5). |
 
 Also handled by the dispatcher: `OM_NEW`, `OM_GET`, `OM_DISPOSE`, `MUIM_Setup`, `MUIM_Cleanup`, `MUIM_AskMinMax`, `MUIM_Zune_Layout`, `MUIM_Show`, `MUIM_Draw`, `MUIM_HandleEvent`, `MUIM_CustomBackfill`.
 
