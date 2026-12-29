@@ -146,6 +146,7 @@ P albin        mui3 albin/x                                AlbIn_MUI            
 P amichess     mui3 amichess/x/AmiChess                    AmiChess68k          90 -
 P aminetchess  mui3 aminetchess/x/aminetchess              AmiNetChess          60 -
 P animmaker    mui3 animmaker/x/AnimMaker                  AnimMaker            40 -
+P rawcon       mui3 rawcon/x/rawcon                       RAWCon               40 -
 P dpoker       mui3 dpoker/x/DPoker                        DPoker               40 -
 P monkeyclock  mui3 monkeyclock/x/MonkeyClockV1.1          MonkeyClock          40 -
 P scaleicon    mui3 scaleicon/x/scaleicon                  ScaleIcon            40 -
@@ -569,6 +570,7 @@ FETCH=(
   "amichess https://aminet.net/game/board/AmiChess.lha"
   "aminetchess https://aminet.net/game/2play/AmiNetChess.lha"
   "animmaker https://aminet.net/gfx/edit/BF_AnimMaker.lha"
+  "rawcon https://aminet.net/mus/misc/RAWCon11.lha"
   "dpoker https://aminet.net/game/wb/DPoker_v1.0b.lha"
   "monkeyclock https://aminet.net/util/time/MonkeyClock.lha"
   "showiconmui https://aminet.net/util/cli/ShowIconMUI13.lha"

@@ -1588,7 +1588,10 @@ static IPTR Application__OM_NEW(struct IClass *cl, Object *obj,
     data->app_Base =
         (STRPTR) GetTagData(MUIA_Application_Base, (IPTR) "UNNAMED",
         msg->ops_AttrList);
-    if (!data->app_Base || strpbrk(data->app_Base, ":/()#?*,"))
+    /* NULL given: an empty name, as both MUIs (RAWCon 1.1 does it) */
+    if (!data->app_Base)
+        data->app_Base = "";
+    if (strpbrk(data->app_Base, ":/()#?*,"))
     {
         data->app_Base = NULL;  /* don't remove */
         goto fail;

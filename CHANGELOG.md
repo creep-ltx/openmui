@@ -3,6 +3,10 @@
 What you will notice, newest first. Programmers find the details in
 [the long version](docs/lean/changelog-full.md).
 
+## Next
+
+- The program RAWCon starts now. It closed at once without a message.
+
 ## 1.3b12 (2026-12-29, beta)
 
 - Programs made for MUI 5 whose windows have tabs open now. Some of them
