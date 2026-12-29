@@ -1465,6 +1465,11 @@ static __attribute__((noinline)) void InitRenderInfoPens(Object *obj, struct MUI
         data->wd_PenHandles[i] = pen;
         if (pen != -1)
             mri->mri_PensStorage[i] = MUIPEN(pen);
+        /* a mark that is no mark: 4 colours have grey nearest to it, and
+         * MUI gives white */
+        if (i == MPEN_MARK
+            && mri->mri_PensStorage[i] == mri->mri_PensStorage[MPEN_BACKGROUND])
+            mri->mri_PensStorage[i] = mri->mri_PensStorage[MPEN_SHINE];
     }
     /* the active object's frame, after the MUI pens it may name ("m0",
      * shine, by default: no pen of its own then) */

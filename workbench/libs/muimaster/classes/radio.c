@@ -163,8 +163,9 @@ IPTR Radio__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 
     entries_num = i;
 
+    /* no such entry: none is selected (MUI 3.8 and 5) */
     if ((entries_active < 0) || (entries_active > entries_num - 1))
-        entries_active = 0;
+        entries_active = -1;
 
     grouptags = AllocateTagItems(entries_num + 1);
     if (!grouptags)
@@ -263,6 +264,8 @@ IPTR Radio__OM_DISPOSE(struct IClass *cl, Object *obj, Msg msg)
 static __attribute__((noinline)) void Radio_SelectRow(struct Radio_DATA *data,
     LONG i, LONG state)
 {
+    if (i < 0)
+        return;
     DoMethod(data->buttons[data->entries_num + i],
         MUIM_NoNotifySet, MUIA_Selected, state);
     DoMethod(data->buttons[2 * data->entries_num + i],

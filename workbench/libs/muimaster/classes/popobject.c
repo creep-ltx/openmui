@@ -384,11 +384,11 @@ IPTR Popobject__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         switch (tag->ti_Tag)
         {
         case MUIA_Popobject_Follow:
-            data->follow = tag->ti_Data;
+            data->follow = tag->ti_Data != 0;
             break;
 
         case MUIA_Popobject_Light:
-            data->light = tag->ti_Data;
+            data->light = tag->ti_Data != 0;
             break;
 
         case MUIA_Popobject_Object:
@@ -404,7 +404,7 @@ IPTR Popobject__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_Popobject_Volatile:
-            data->vol = tag->ti_Data;
+            data->vol = tag->ti_Data != 0;
             break;
 
         case MUIA_Popobject_WindowHook:
@@ -434,7 +434,7 @@ IPTR Popobject__OM_DISPOSE(struct IClass *cl, Object *obj, Msg msg)
 
 /*
  * Store Follow, Volatile and borrowed conversion/window hooks; return
- * Popstring result. Light/Object have no local setter. Does not immediately
+ * Popstring result. Object has no local setter. Does not immediately
  * reposition, hide or recreate a window; callback lifetimes remain caller-
  * owned.
  */
@@ -451,7 +451,11 @@ IPTR Popobject__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         switch (tag->ti_Tag)
         {
         case MUIA_Popobject_Follow:
-            data->follow = tag->ti_Data;
+            data->follow = tag->ti_Data != 0;
+            break;
+
+        case MUIA_Popobject_Light:
+            data->light = tag->ti_Data != 0;
             break;
 
         case MUIA_Popobject_ObjStrHook:
@@ -463,7 +467,7 @@ IPTR Popobject__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_Popobject_Volatile:
-            data->vol = tag->ti_Data;
+            data->vol = tag->ti_Data != 0;
             break;
 
         case MUIA_Popobject_WindowHook:

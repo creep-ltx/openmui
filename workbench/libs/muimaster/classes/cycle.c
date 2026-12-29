@@ -215,6 +215,13 @@ IPTR Cycle__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 
     UpdateEntries(obj, data);
 
+    /* Next, Prev and a number past the end (the last), as MUI */
+    if (data->entries_active == MUIV_Cycle_Active_Next)
+        data->entries_active = data->entries_num > 1;
+    else if (data->entries_active == MUIV_Cycle_Active_Prev
+        || data->entries_active >= data->entries_num)
+        data->entries_active = data->entries_num - 1;
+
     if ((data->entries_active >= 0)
         && (data->entries_active < data->entries_num))
     {
@@ -283,6 +290,8 @@ IPTR Cycle__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 if (l < 0)
                     l = data->entries_num - 1;
             }
+            else if (l >= data->entries_num)
+                l = data->entries_num - 1;      /* the last, as MUI */
 
             if (l >= 0 && l < data->entries_num && l != data->entries_active)
             {

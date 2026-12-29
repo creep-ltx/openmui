@@ -1645,7 +1645,7 @@ static IPTR Application__OM_NEW(struct IClass *cl, Object *obj,
 
     data->app_Active = 1;
     data->app_Title = "Unnamed";
-    data->app_Description = "?";
+    data->app_Description = data->app_Author = data->app_Copyright = "?";
 
     for (tags = msg->ops_AttrList; (tag = NextTagItem(&tags));)
     {
@@ -1693,7 +1693,7 @@ static IPTR Application__OM_NEW(struct IClass *cl, Object *obj,
     /* the default only now: set before the tags, it kept the line above
      * from ever building one from Version_Number */
     if (data->app_Version == NULL)
-        data->app_Version = "Unnamed 0.0";
+        data->app_Version = "$VER: Unnamed 0.0";
 
     if (bad_childs)
     {

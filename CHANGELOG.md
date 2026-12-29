@@ -6,6 +6,43 @@ real Amiga, unless an entry says so. A1200 = 68EC020 14 MHz, A600 = 68000 7 MHz,
 
 OpenMUI is not MUI and is not affiliated with MUI's authors.
 
+## Next beta (not released)
+
+A bug hunt: every documented attribute of MUI 3.8 set and read on every class, and random
+list operations, on MUI 3.8, MUI 5 and OpenMUI, and the answers compared. Tested in
+emulation (Amiberry), not on a real Amiga.
+
+### Fixed
+
+- `MUIA_String_MaxLen` of 0 or less crashed.
+- `MUI_Request` from inside another open `MUI_Request`: a click in the outer one answered the
+  inner one, and the outer one then hung. MUI 3.8 has the same fault.
+- A List given a jump (`MUIM_List_Jump`) before its window opened could open with its first two
+  rows out of sight. The jump is ignored then, as in MUI.
+- Several entries inserted at a numbered position, at the top or at the active entry come in
+  the order MUI gives them (the last one first), and `MUIA_List_InsertPosition` is the
+  last one's row.
+- An entry inserted sorted goes before the entries it is equal to, as in MUI; several inserted
+  sorted at once no longer re-sort the whole list.
+- A program is told when a sorted insert moves the active row.
+- `MUIA_List_First` and `MUIA_List_Visible` are -1 while the window is closed, as documented.
+- A Bodychunk without a picture kept its window from opening.
+- A hook on a Virtgroup's position read the old position, and a position set before the window
+  opened was lost.
+- `MUIA_FramePhantomHoriz, FALSE` removed the frame.
+- Menu items notify changes of title and enabled state; Radio, Cycle, Gauge, Prop, Virtgroup and
+  Group pages keep a value outside their range inside it.
+- Setting an attribute to the value it has does not notify where MUI does not (active row,
+  disabled, shown, colours, menu check marks).
+- A Numericbutton's number is right-aligned, a Palette names its colours from 0, and marked
+  text is readable on four-colour screens.
+
+### Changed
+
+- Sorting a list makes about half the compares (a merge sort instead of a heap sort) and keeps
+  equal entries in their order. It needs 8 bytes per entry while it runs, and does without
+  when they are not there.
+
 ## 1.3b10 (2026-12-28, public beta)
 
 The last functions of MUI 3.8 that were missing, and two old faults found on the way.

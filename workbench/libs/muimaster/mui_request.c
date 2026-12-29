@@ -26,8 +26,10 @@ extern struct Library *MUIMasterBase;
 
 /* The requester's own ReturnIDs: 1..n+1 were the program's too, and a
  * button in another window with one of those answered the requester.
- * Other ReturnIDs arriving meanwhile (Quit) are kept and queued again. */
-#define REQ_ID   0x5A520000UL
+ * Each requester has its own (its window's address), for one opened from
+ * a hook while another is up. Other ReturnIDs arriving meanwhile (Quit)
+ * are kept and queued again. */
+#define REQ_ID ((ULONG)req_wnd)
 #define KEPT_IDS 8
 
 #ifdef __AROS__

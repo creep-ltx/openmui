@@ -1484,7 +1484,7 @@ IPTR List__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             ;
         /* Insert them */
         DoMethod(obj, MUIM_List_Insert, (IPTR) array, i,
-            MUIV_List_Insert_Top);
+            MUIV_List_Insert_Bottom);
     }
 
     /* Selected entry will be moved into visible area. The special values
@@ -1752,7 +1752,16 @@ IPTR List__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                  * not MUIV_List_Active_Down (as Numeric does) */
                 tag->ti_Data = new_entries_active;
 
-                if (data->entries_active != new_entries_active)
+                /* the row it has: no notification (MUI 3.8 and 5), but
+                 * for another entry now in that row (MUIM_List_Remove) */
+                if (data->entries_active == new_entries_active)
+                {
+                    if (data->flags & LIST_TELLACTIVE)
+                        data->flags &= ~LIST_TELLACTIVE; /* only once */
+                    else
+                        tag->ti_Tag = TAG_IGNORE;
+                }
+                else
                 {
                     LONG old = data->entries_active;
                     /* Update selection before moving existing rows. */
@@ -1939,8 +1948,8 @@ IPTR List__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
     case MUIA_List_Quiet:       /* MUI 5; Dirlist asks */
         STORE = !!(data->flags & LIST_QUIET);
         return 1;
-    case MUIA_List_First:
-        STORE = data->entries_first;
+    case MUIA_List_First:       /* -1 without a window, as documented */
+        STORE = _flags(obj) & MADF_SETUP ? data->entries_first : -1;
         return 1;
     case MUIA_List_Active:
         STORE = data->entries_active;
@@ -1963,7 +1972,7 @@ IPTR List__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         return 1;
     case MUIA_List_VertProp_Visible:
     case MUIA_List_Visible:
-        STORE = data->vertprop_visible;
+        STORE = _flags(obj) & MADF_SETUP ? data->vertprop_visible : -1;
         return 1;
     case MUIA_List_VertProp_First:
         STORE = data->vertprop_first;
@@ -3300,7 +3309,10 @@ IPTR List__MUIM_Remove(struct IClass *cl, Object *obj,
                     active_tag = MUIA_List_Active;
                 }
                 else if (i == active)
+                {
                     active_tag = MUIA_List_Active;
+                    data->flags |= LIST_TELLACTIVE;
+                }
             }
             data->confirm_entries_num = w;
             goto removed;
@@ -3320,6 +3332,8 @@ IPTR List__MUIM_Remove(struct IClass *cl, Object *obj,
     {
         if (pos < new_act)
             new_act--;
+        else
+            data->flags |= LIST_TELLACTIVE;
         active_tag = MUIA_List_Active;
     }
 
@@ -3336,6 +3350,7 @@ removed:
         active_tag, new_act,   /* Inform only if necessary (for notify) */
         TAG_DONE);
 
+    data->flags &= ~LIST_TELLACTIVE;
     data->flags |= LIST_CHANGED;
     data->update = UPDATEMODE_ALL;
     if (!(data->flags & LIST_QUIET))
@@ -3560,19 +3575,29 @@ LONG zune_list_compare(Object *obj, struct MUI_ListData *data, APTR a, APTR b)
 #define CompareEntries(obj, data, a, b) \
     zune_list_compare((obj), (data), (a)->data, (b)->data)
 
-/* Insert one appended entry into the sorted prefix, after equal keys. */
-static LONG InsertSortedEntry(Object *obj, struct MUI_ListData *data, struct ListEntry *entries, LONG at)
+/* Sorting keeps equal entries in their order (EQUAL_AFTER). An entry
+ * inserted sorted goes before its equals (EQUAL_BEFORE), as in MUI 3.8 and
+ * MUI 5: the newest of them is the first. The number is what a compare of
+ * the upper with the lower entry must reach for the lower to go first. */
+#define EQUAL_BEFORE 0
+#define EQUAL_AFTER 1
+
+/* Insert the entry at 'at' into the sorted ones above it. */
+static void InsertSortedEntry(Object *obj, struct MUI_ListData *data,
+    struct ListEntry *entries, LONG at, LONG equal)
 {
     ULONG d, hf;
     LONG lo = 0, hi = at, mid;
     while (lo < hi)
     {
         mid = lo + (hi - lo) / 2;
-        if (CompareEntries(obj, data, &entries[mid], &entries[at]) <= 0)
+        if (CompareEntries(obj, data, &entries[mid], &entries[at]) < equal)
             lo = mid + 1;
         else
             hi = mid;
     }
+    if (lo == at)
+        return;
     d = ROW_L(entries, at)[0], hf = ROW_L(entries, at)[1];
     while (at > lo)
     {
@@ -3582,7 +3607,75 @@ static LONG InsertSortedEntry(Object *obj, struct MUI_ListData *data, struct Lis
     }
     ROW_L(entries, lo)[0] = d;
     ROW_L(entries, lo)[1] = hf | ENTRY_RENDER;
-    return lo;
+}
+
+/* Merge the sorted rows from 'up' to 'low' with those from 'low' to 'end'.
+ * tmp has room for the upper ones. Only rows that move are marked. */
+static void MergeEntries(Object *obj, struct MUI_ListData *data,
+    struct ListEntry *up, struct ListEntry *low, struct ListEntry *end,
+    struct ListEntry *tmp, LONG equal)
+{
+    struct ListEntry *out = up, *first = low, *tmpend = tmp + (low - up);
+
+    if (CompareEntries(obj, data, low - 1, low) < equal)
+        return;
+    CopyMem(up, tmp, (UBYTE *)low - (UBYTE *)up);
+    while (tmp < tmpend)
+    {
+        struct ListEntry *from;
+
+        if (low < end && CompareEntries(obj, data, tmp, low) >= equal)
+            from = low++;
+        else
+            from = tmp++;
+        ROW_L(out, 0)[0] = ROW_L(from, 0)[0];
+        ROW_L(out, 0)[1] = ROW_L(from, 0)[1];
+        if (low != first)
+            out->flags |= ENTRY_RENDER;
+        out++;
+    }
+}
+
+/* Sort 'count' rows of which the first 'sorted' are in order. Few new ones
+ * are put in one by one; more by a merge sort, half the compares (each a
+ * method and mostly a hook) of the heap sort that was here. Without the
+ * memory for it, one by one as well. */
+static void SortEntries(Object *obj, struct MUI_ListData *data, LONG sorted,
+    LONG count, LONG equal)
+{
+    struct ListEntry *entries = data->entries, *tmp = NULL;
+    LONG i, width;
+
+    if ((count - sorted) * 16 > sorted && count - sorted > 1)
+        tmp = AllocVec(count * sizeof(struct ListEntry), MEMF_ANY);
+    if (!tmp)
+    {
+        for (i = sorted; i < count; i++)
+            InsertSortedEntry(obj, data, entries, i, equal);
+        return;
+    }
+    for (width = 1; width < count - sorted; width *= 2)
+        for (i = sorted; i + width < count; i += 2 * width)
+            MergeEntries(obj, data, &entries[i], &entries[i + width],
+                &entries[MIN(i + 2 * width, count)], tmp, equal);
+    if (sorted)
+        MergeEntries(obj, data, entries, &entries[sorted], &entries[count],
+            tmp, equal);
+    FreeVec(tmp);
+}
+
+/* The active row, marked (ENTRY_ACTIVEMARK) before a sort: where it is now */
+static LONG FindActiveMark(struct MUI_ListData *data)
+{
+    LONG i;
+
+    for (i = 0; i < data->entries_num; i++)
+        if (data->entries[i].flags & ENTRY_ACTIVEMARK)
+        {
+            data->entries[i].flags &= ~ENTRY_ACTIVEMARK;
+            return i;
+        }
+    return data->entries_active;
 }
 
 IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
@@ -3590,8 +3683,8 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
 {
     struct MUI_ListData *data = INST_DATA(cl, obj);
     if (data->edit_object) ListEndEdit(cl, obj, MUIV_List_EndEdit_Abort, TRUE);
-    LONG pos, count, sort, active, until;
-    BOOL adjusted = FALSE, failed = FALSE, moves;
+    LONG pos, count, sort, active, i, first;
+    BOOL adjusted = FALSE, failed = FALSE, moves, reverse = FALSE;
     APTR *toinsert;
 
     count = msg->count;
@@ -3607,10 +3700,15 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
     if (count <= 0)
         return ~0;
 
+    /* Every entry goes in at the position asked for, so that several come
+     * out in reverse order there, and MUIA_List_InsertPosition is that
+     * position; at the bottom and past the end they keep their order and
+     * it is the last one's row (MUI 3.8 and MUI 5, measured). */
     switch (msg->pos)
     {
     case MUIV_List_Insert_Top:
         pos = 0;
+        reverse = TRUE;
         break;
 
     case MUIV_List_Insert_Active:
@@ -3618,6 +3716,7 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
             pos = data->entries_active;
         else
             pos = 0;
+        reverse = TRUE;
         break;
 
     case MUIV_List_Insert_Sorted:
@@ -3632,40 +3731,44 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
     default:
         if (msg->pos > data->entries_num)
             pos = data->entries_num;
-        else if (msg->pos < 0)
-            pos = 0;
         else
-            pos = msg->pos;
+        {
+            pos = MAX(msg->pos, 0);
+            reverse = TRUE;
+        }
         break;
     }
-    data->insert_position = pos;
+    first = pos;
 
     if (!(SetListSize(data, data->entries_num + count)))
         return ~0;
 
-    until = pos + count;
     toinsert = msg->entries;
 
-    memmove(&data->entries[until], &data->entries[pos],
-        (data->entries_num - pos) * sizeof(struct ListEntry));
+    memmove(&data->entries[first + count], &data->entries[first],
+        (data->entries_num - first) * sizeof(struct ListEntry));
 
-    while (pos < until)
+    for (i = 0; i < count; i++)
     {
         APTR entry = (APTR)DoMethod(obj, MUIM_List_Construct,
             (IPTR)*toinsert, (IPTR)data->pool);
         if (!entry)
         {
-            /* The reserved gap extends past entries_num. Move only the
-             * original tail, never a negative (entries_num - until) size. */
-            memmove(&data->entries[pos], &data->entries[until],
-                (data->entries_num - data->insert_position)
+            /* Close the gap: the original tail (its size is never
+             * negative), and in reverse order the new ones above it too. */
+            LONG from = reverse ? first + count - i : first + count;
+            LONG to = reverse ? first : first + i;
+
+            memmove(&data->entries[to], &data->entries[from],
+                (data->entries_num - first + (reverse ? i : 0))
                 * sizeof(struct ListEntry));
-            count = pos - data->insert_position;
+            count = i;
             if (!count) return ~0;
             failed = TRUE;
             break;
         }
 
+        pos = reverse ? first + count - 1 - i : first + i;
         data->entries[pos].data = entry;
         data->entries[pos].height = 0;
         data->entries[pos].flags = ENTRY_RENDER;
@@ -3683,9 +3786,9 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
         }
 
         toinsert++;
-        pos++;
     }
-    pos--;
+    /* the last one's row */
+    pos = reverse ? first : first + count - 1;
 
     /* Recalculate the number of visible entries */
     if (_flags(obj) & MADF_SETUP)
@@ -3711,49 +3814,41 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
     /* the active row moves down: setting it (below) draws what is pending
      * here too, once and with the cursor in its new place */
     moves = !sort && !data->read_only && !(data->flags & LIST_ACTIVEFIRST)
-        && data->entries_active >= data->insert_position;
+        && data->entries_active >= first;
 
     if (sort)
     {
-        LONG i;
         /* a column width, a row height or the number of rows in view
          * changed: every row, else the rows the insert marked or moved */
         if (adjusted)
             data->update = UPDATEMODE_ALL;
         else if (!(data->update & UPDATEMODE_ALL))
             data->update = UPDATEMODE_NEEDED;
-        if (count == 1)
+        /* As if one by one: the entries there are taken to be in order. The
+         * last one inserted, marked, and the active one are found again. */
+        if (data->entries_active >= 0 && data->entries_active < first)
+            data->entries[data->entries_active].flags |= ENTRY_ACTIVEMARK;
+        data->entries[pos].flags |= ENTRY_INSERTED;
+        SortEntries(obj, data, first, data->entries_num, EQUAL_BEFORE);
+        for (i = 0; i < data->entries_num; i++)
+            if (data->entries[i].flags & ENTRY_INSERTED)
+            {
+                data->entries[i].flags &= ~ENTRY_INSERTED;
+                pos = i;
+                break;
+            }
+        i = FindActiveMark(data);
+        if (i != data->entries_active)
         {
-            /* Insert_Sorted assumes existing entries are in order. An
-             * explicit Sort still rechecks keys changed by the caller. */
-            i = InsertSortedEntry(obj, data, data->entries, data->insert_position);
-            if (data->entries_active >= i &&
-                data->entries_active < data->insert_position)
-                data->entries_active++;
-            data->insert_position = i;
+            data->entries_active = i;
+            data->flags |= LIST_TELLACTIVE;
         }
-        else
-        {
-            /* the first inserted entry, marked, is found after the sort */
-            data->entries[data->insert_position].flags |= ENTRY_INSERTED;
-            DoMethod(obj, MUIM_List_Sort);
-            for (i = 0; i < data->entries_num; i++)
-                if (data->entries[i].flags & ENTRY_INSERTED)
-                {
-                    data->entries[i].flags &= ~ENTRY_INSERTED;
-                    data->insert_position = i;
-                    break;
-                }
-        }
-        /* what is still pending: Sort draws only when it moved a row (new
-         * rows already in order were never drawn) and draws only the
-         * moved ones (not the columns an insert made wider) */
         if (!(data->flags & LIST_QUIET) && data->update)
             MUI_Redraw(obj, MADF_DRAWUPDATE);
     }
     else if (!adjusted && !(data->flags & LIST_QUIET) && !data->update
         && (_flags(obj) & MADF_SETUP)
-        && data->insert_position >= data->entries_first)
+        && first >= data->entries_first)
     {
         /* No row height, column width or visible count changed and the
          * rows above the insert stay: only the rows from the insert to
@@ -3761,20 +3856,20 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
          * no row at all (its scroller is told by MUIA_List_Entries
          * above), as on MUI 3.8 (opbench "list insert 1": 33.6 -> 6.9
          * ms, MUI 3.8 10.3 ms). */
-        LONG i, last = data->entries_first + data->entries_visible;
+        LONG last = data->entries_first + data->entries_visible;
 
         if (last > data->entries_num)
             last = data->entries_num;
-        if (data->insert_position <= data->entries_first)
+        if (first <= data->entries_first)
         {
             /* every row in view moves: one background, as before */
             data->update = UPDATEMODE_ALL;
             if (!moves)
                 MUI_Redraw(obj, MADF_DRAWUPDATE);
         }
-        else if (data->insert_position < last)
+        else if (first < last)
         {
-            for (i = data->insert_position; i < last; i++)
+            for (i = first; i < last; i++)
                 data->entries[i].flags |= ENTRY_RENDER;
             data->update = UPDATEMODE_NEEDED;
             if (!moves)
@@ -3787,7 +3882,8 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
         if (!moves && !(data->flags & LIST_QUIET))
             MUI_Redraw(obj, MADF_DRAWUPDATE);
     }
-    List_Tell(cl, obj, MUIA_List_InsertPosition, data->insert_position);
+    data->insert_position = pos;
+    List_Tell(cl, obj, MUIA_List_InsertPosition, pos);
 
     if ((data->flags & LIST_ACTIVEFIRST) && data->entries_num)
     {
@@ -3795,11 +3891,13 @@ IPTR List__MUIM_Insert(struct IClass *cl, Object *obj,
         SET(obj, MUIA_List_Active, 0);
     }
     /* Update index of active entry */
-    else if (!sort && data->entries_active >= data->insert_position)
+    else if (!sort && data->entries_active >= first)
     {
         active = data->entries_active + count;
         SET(obj, MUIA_List_Active, active);
     }
+    else if (data->flags & LIST_TELLACTIVE)
+        SET(obj, MUIA_List_Active, data->entries_active);
 
     return failed ? ~0UL : (ULONG)pos;
 }
@@ -4204,6 +4302,12 @@ IPTR List__MUIM_Jump(struct IClass *cl, Object *obj,
     struct MUI_ListData *data = INST_DATA(cl, obj);
     LONG pos = msg->pos;
 
+    /* A list not on screen has no rows in view to go by: MUI 3.8 and MUI 5
+     * ignore the jump (here it landed two rows too far, so that a list
+     * opened with its first rows out of sight). */
+    if (!(_flags(obj) & MADF_SETUP) || data->entries_visible < 0)
+        return TRUE;
+
     switch (pos)
     {
     case MUIV_List_Jump_Top:
@@ -4274,30 +4378,6 @@ IPTR List__MUIM_Jump(struct IClass *cl, Object *obj,
 *
 */
 
-/* A fixed-stack heap handles arbitrary input without a scratch array. */
-
-static void SiftEntries(Object *obj, struct MUI_ListData *data, struct ListEntry *entries,
-    LONG root, LONG count)
-{
-    struct ListEntry *r = &entries[root], *c, *end = &entries[count],
-        *half = &entries[count / 2];
-
-    /* the entry sinks by swaps: nothing held across the compares but
-     * where it is */
-    while (r < half)
-    {
-        c = r + (r - entries) + 1;
-        if (c + 1 < end && CompareEntries(obj, data, c, c + 1) < 0)
-            c++;
-        if (CompareEntries(obj, data, r, c) >= 0) break;
-        ULONG *a = (ULONG *)r, *b = (ULONG *)c;
-        ULONG t = a[0]; a[0] = b[0]; b[0] = t;
-        t = a[1]; a[1] = b[1] | ENTRY_RENDER; b[1] = t;
-        r = c;
-    }
-    r->flags |= ENTRY_RENDER;
-}
-
 IPTR List__MUIM_Sort(struct IClass *cl, Object *obj,
     struct MUIP_List_Sort *msg)
 {
@@ -4317,31 +4397,11 @@ IPTR List__MUIM_Sort(struct IClass *cl, Object *obj,
     else
         active = -1;
 
-    if (i == count - 1)
-    {
-        InsertSortedEntry(obj, data, entries, i);
-    }
-    else
-    {
-        for (i = count / 2; i > 0; i--)
-            SiftEntries(obj, data, entries, i - 1, count);
-        for (i = count - 1; i > 0; i--)
-        {
-            ULONG d = ROW_L(entries, 0)[0], hf = ROW_L(entries, 0)[1];
-            entries[0] = entries[i];
-            ROW_L(entries, i)[0] = d;
-            ROW_L(entries, i)[1] = hf | ENTRY_RENDER;
-            SiftEntries(obj, data, entries, 0, i);
-        }
-    }
+    /* what is in order is used when it is a good part of the list (entries
+     * added at the bottom) */
+    SortEntries(obj, data, i > count / 4 ? i : 0, count, EQUAL_AFTER);
     if (active >= 0)
-        for (i = 0; i < count; i++)
-            if (entries[i].flags & ENTRY_ACTIVEMARK)
-            {
-                entries[i].flags &= ~ENTRY_ACTIVEMARK;
-                data->entries_active = i;
-                break;
-            }
+        data->entries_active = FindActiveMark(data);
     data->flags |= LIST_CHANGED;
     if (!(data->update & UPDATEMODE_ALL))
         data->update = UPDATEMODE_NEEDED;

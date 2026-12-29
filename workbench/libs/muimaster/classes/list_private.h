@@ -60,7 +60,7 @@ _Static_assert(sizeof(struct ListEntry) == 8, "ListEntry is 8 bytes");
 
 #define ENTRY_SELECTED   (1<<0)
 #define ENTRY_RENDER     (1<<1)
-#define ENTRY_INSERTED   (1<<2)  /* Insert_Sorted's first entry, while sorting */
+#define ENTRY_INSERTED   (1<<2)  /* Insert_Sorted's last entry, while sorting */
 #define ENTRY_ACTIVEMARK (1<<3)  /* the active entry, while sorting */
 
 
@@ -115,7 +115,7 @@ struct MUI_ListData
     LONG entries_visible;       /* number of visible entries,
                                  * determined at MUIM_Zune_Layout */
     LONG entries_active;
-    LONG insert_position;       /* pos of the last insertion */
+    LONG insert_position;       /* MUIA_List_InsertPosition */
 
     LONG entry_maxheight;       /* Maximum height of an entry */
     WORD entry_minheight;       /* from MUIA_List_MinLineHeight, 0..32767 */
@@ -244,6 +244,7 @@ struct MUI_ListData
 #define LIST_CHANGED    (1<<6)
 #define LIST_HORIZCHECK (1<<7)  /* check the horizontal scroller when quiet ends */
 #define LIST_ACTIVEFIRST (1<<9) /* made with MUIA_List_Active and no entries */
+#define LIST_TELLACTIVE (1<<10) /* tell of the active row's number though List_Active is set to the same */
 #define LIST_DIMSVALID  (1<<8)  /* CalcWidths' results still hold (List_Dispatcher) */
 
 

@@ -1276,7 +1276,8 @@ static void change_active_page(struct IClass *cl, Object *obj, LONG page)
         newpage = (data->active_page + 1) % num_children;
         break;
     default:
-        newpage = page;
+        /* within the pages, as MUI: a number past the end hid them all */
+        newpage = page < 0 ? 0 : page >= num_children ? num_children - 1 : page;
         break;
     }
 
@@ -1720,6 +1721,14 @@ static __attribute__((noinline)) void group_virt_settle(
     GROUP_SET_UPDATE(data, 0);
 }
 
+/* off on an axis of the size shown, kept within the whole size */
+static LONG group_offset(LONG off, LONG whole, LONG shown)
+{
+    if (off > whole - shown)
+        off = whole - shown;
+    return off < 0 ? 0 : off;
+}
+
 /* A virtual group's offsets as OM_SET asks for them (x, y, clamped to its
  * area): its children shifted, shown again and drawn */
 static __attribute__((noinline)) void group_virt_scroll(struct IClass *cl,
@@ -1728,6 +1737,13 @@ static __attribute__((noinline)) void group_virt_scroll(struct IClass *cl,
     struct MUI_GroupData *data = GDATA(cl, obj);
     struct GroupVirtual *v = VX(data);
 
+    if (!v->virt_mwidth)
+    {
+        /* not laid out yet: kept for the first layout, which fits it in */
+        v->virt_offx = x;
+        v->virt_offy = y;
+        return;
+    }
     x = CLAMP(x, 0, MAX(0, v->virt_mwidth - _mwidth(obj)));
     y = CLAMP(y, 0, MAX(0, v->virt_mheight - _mheight(obj)));
 
@@ -1842,15 +1858,33 @@ IPTR Group__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
              * autodoc says otherwise; programs use it */
             group_set_hook(data, (struct Hook *)v);
             break;
-        /* only a virtual group scrolls its children */
+        /* only a virtual group scrolls its children: to within its area,
+         * and the notification says where; none when it is there already
+         * (MUI 3.8 and 5) */
         case MUIA_Virtgroup_Left:
-            virt_offx = v;
-            break;
         case MUIA_Virtgroup_Top:
-            virt_offy = v;
+            if (data->flags & GROUP_VIRTUAL)
+            {
+                BOOL top = tag->ti_Tag == MUIA_Virtgroup_Top;
+
+                if (VX(data)->virt_mwidth)
+                    v = group_offset(v, top ? VX(data)->virt_mheight
+                    : VX(data)->virt_mwidth, top ? _mheight(obj) : _mwidth(obj));
+                tag->ti_Data = v;
+                if ((LONG)v == (top ? virt_offy : virt_offx))
+                    tag->ti_Tag = TAG_IGNORE;
+                else if (top)
+                    virt_offy = v;
+                else
+                    virt_offx = v;
+            }
             break;
         }
     }
+
+    /* before the notifications: their hooks read the new offsets */
+    if (data->flags & GROUP_VIRTUAL)
+        group_virt_scroll(cl, obj, virt_offx, virt_offy);
 
     if (need_recalc && muiRenderInfo(obj))
         DoMethod(_win(obj), MUIM_Window_RecalcDisplay, (IPTR) obj);
@@ -1893,9 +1927,6 @@ IPTR Group__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         DoSuperMethodA(cl, obj, (Msg) msg);
         msg->ops_AttrList = origTags;
     }
-
-    if (data->flags & GROUP_VIRTUAL)
-        group_virt_scroll(cl, obj, virt_offx, virt_offy);
 
     return retval;
 }
@@ -4575,14 +4606,6 @@ static __attribute__((noinline)) LONG group_autoscroll(Object *obj,
             off = 0;
     }
     return off;
-}
-
-/* off on an axis of the size shown, kept within the whole size */
-static LONG group_offset(LONG off, LONG whole, LONG shown)
-{
-    if (off > whole - shown)
-        off = whole - shown;
-    return off < 0 ? 0 : off;
 }
 
 /* The middle button held in a virtual group moves the contents' offsets

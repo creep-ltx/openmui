@@ -270,7 +270,7 @@ IPTR Popstring__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
         switch (tag->ti_Tag)
         {
         case MUIA_Popstring_Toggle:
-            data->toggle = tag->ti_Data;
+            data->toggle = tag->ti_Data != 0;
             break;
         case MUIA_Popstring_CloseHook:
             data->close_hook = (struct Hook *)tag->ti_Data;
@@ -326,7 +326,7 @@ IPTR Popstring__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         switch (tag->ti_Tag)
         {
         case MUIA_Popstring_Toggle:
-            data->toggle = tag->ti_Data;
+            data->toggle = tag->ti_Data != 0;
             break;
         case MUIA_Popstring_CloseHook:
             data->close_hook = (struct Hook *)tag->ti_Data;

@@ -565,6 +565,7 @@ IPTR Coloradjust__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 
     data = INST_DATA(cl, obj);
     data->gradpen = -1;
+    data->modeid = -1;          /* INVALID_ID, as MUI */
 
     data->colorwheelbase = colorwheelbase;
     data->gradientsliderbase = gradientsliderbase;
@@ -733,8 +734,14 @@ IPTR Coloradjust__OM_SET(struct IClass *cl, Object *obj,
     struct TagItem *tag;
     ULONG *rgb;
     BOOL newcol = FALSE;
+    BOOL own;
 
     data = INST_DATA(cl, obj);
+
+    /* NotifyGun, NotifyAll: the array has the new values, the
+     * notifications are still to come */
+    own = (ULONG *)GetTagData(MUIA_Coloradjust_RGB, 0, msg->ops_AttrList)
+        == data->rgb;
 
     for (tags = msg->ops_AttrList; (tag = NextTagItem(&tags));)
     {
@@ -745,16 +752,31 @@ IPTR Coloradjust__OM_SET(struct IClass *cl, Object *obj,
             break;
 
         case MUIA_Coloradjust_Red:
+            if (data->rgb[0] == (ULONG) tag->ti_Data && !own)
+            {
+                tag->ti_Tag = TAG_IGNORE;
+                break;
+            }
             data->rgb[0] = (ULONG) tag->ti_Data;
             newcol = TRUE;
             break;
 
         case MUIA_Coloradjust_Green:
+            if (data->rgb[1] == (ULONG) tag->ti_Data && !own)
+            {
+                tag->ti_Tag = TAG_IGNORE;
+                break;
+            }
             data->rgb[1] = (ULONG) tag->ti_Data;
             newcol = TRUE;
             break;
 
         case MUIA_Coloradjust_Blue:
+            if (data->rgb[2] == (ULONG) tag->ti_Data && !own)
+            {
+                tag->ti_Tag = TAG_IGNORE;
+                break;
+            }
             data->rgb[2] = (ULONG) tag->ti_Data;
             newcol = TRUE;
             break;

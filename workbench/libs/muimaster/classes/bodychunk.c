@@ -544,17 +544,19 @@ IPTR Bodychunk__MUIM_Setup(struct IClass *cl, Object *obj,
 {
     struct MUI_BodychunkData *data = INST_DATA(cl, obj);
 
-    if (!make_bitmap(cl, obj))
-        return FALSE;
+    make_bitmap(cl, obj);       /* without one: an empty picture, as MUI */
 
     set(obj, MUIA_Bitmap_Bitmap, (IPTR) data->bm);
 
     if (!DoSuperMethodA(cl, obj, (Msg) msg))
     {
         set(obj, MUIA_Bitmap_Bitmap, NULL);
-        WaitBlit();
-        FreeBitMap(data->bm);
-        data->bm = NULL;
+        if (data->bm)
+        {
+            WaitBlit();
+            FreeBitMap(data->bm);
+            data->bm = NULL;
+        }
 
         return FALSE;
     }

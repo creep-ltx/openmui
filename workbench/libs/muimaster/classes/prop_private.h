@@ -32,6 +32,7 @@ struct Prop_DATA
     UBYTE usewinborder;
     /* Custom scrollbar type (prefs): MUI draws the knob, no propgclass */
     UBYTE custom;
+    UBYTE slider;               /* MUIA_Prop_Slider: kept, no effect */
 
     Object *prop_object;
     struct MUI_EventHandlerNode ehn;    /* PROP_EVENTS and the knob's */

@@ -56,7 +56,7 @@ static LONG display_func(struct Hook *hook, char **array,
     }
     else
     {
-        IPTR colorargs = (IPTR)(long)(array[-1] + 1);
+        IPTR colorargs = (IPTR)(long)array[-1];     /* from 0, as MUI */
         RawDoFmt(_(MSG_PALETTE_COLOR), (RAWARG)&colorargs, RAWFMTFUNC_STRING, data->buf);
         *array++ = data->buf;
     }
@@ -134,11 +134,10 @@ IPTR Palette__OM_NEW(struct IClass * cl, Object * obj, struct opSet * msg)
     int i;
 
     obj = (Object *) DoSuperNewTags(cl, obj, NULL,
-        GroupFrame,
-        MUIA_Background, MUII_ButtonBack,
         MUIA_Group_Horiz, TRUE,
         Child, (IPTR)(ListviewObject,
                 MUIA_Listview_List, (IPTR)(list = ListObject,
+                    InputListFrame,
             End),
         End),
         Child, (coloradjust = ColoradjustObject,
@@ -167,7 +166,7 @@ IPTR Palette__OM_NEW(struct IClass * cl, Object * obj, struct opSet * msg)
         msg->ops_AttrList);
     data->names =
         (const char **)GetTagData(MUIA_Palette_Names, 0, msg->ops_AttrList);
-    data->group = GetTagData(MUIA_Palette_Groupable, 0, msg->ops_AttrList);
+    data->group = GetTagData(MUIA_Palette_Groupable, TRUE, msg->ops_AttrList);
 
     data->numentries = 0;
     e = data->entries;
@@ -263,6 +262,10 @@ IPTR Palette__OM_GET(struct IClass * cl, Object * obj, struct opGet * msg)
         return TRUE;
     case MUIA_Palette_Names:
         *store = (IPTR) data->names;
+        return TRUE;
+
+    case MUIA_Palette_Groupable:
+        *store = data->group != 0;
         return TRUE;
 
     case MUIA_Coloradjust_Red:

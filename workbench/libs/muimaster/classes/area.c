@@ -1407,7 +1407,7 @@ static IPTR Area__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_FramePhantomHoriz:
-            data->mad_Flags |= MADF_FRAMEPHANTOM;
+            _handle_bool_tag(data->mad_Flags, tag->ti_Data, MADF_FRAMEPHANTOM);
             break;
 
         case MUIA_FrameTitle:
@@ -1723,6 +1723,11 @@ static IPTR Area__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_Disabled:
+            /* no change, no notification (MUI 3.8 and 5: attrdiff.c) */
+            if (!(data->mad_DisableCount & AREA_DISABLED_SELF) == !tag->ti_Data) {
+                tag->ti_Tag = TAG_IGNORE;
+                break;
+            }
             if (tag->ti_Data) {
                 if (data->mad_DisableCount == 0)
                     change_disable = 1;
@@ -1806,7 +1811,8 @@ static IPTR Area__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 if (recalc && muiRenderInfo(obj)) {
                     DoMethod(_win(obj), MUIM_Window_RecalcDisplay, (IPTR)_parent(obj));
                 }
-            }
+            } else
+                tag->ti_Tag = TAG_IGNORE;
         }
         break;
 

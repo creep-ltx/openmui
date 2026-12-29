@@ -1050,7 +1050,10 @@ IPTR Menuitem__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
              * LayoutMenus and SetMenuStrip; a program setting the state
              * it already has, at every event, paid it each time) */
             if (!(data->flags & MENUF_CHECKED) == !tag->ti_Data)
+            {
+                tag->ti_Tag = TAG_IGNORE;
                 break;
+            }
             _handle_bool_tag(data->flags, tag->ti_Data, MENUF_CHECKED);
             if (data->exclude && (data->flags & MENUF_CHECKED))
             {
@@ -1103,8 +1106,14 @@ IPTR Menuitem__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Menustrip_Enabled:
         case MUIA_Menu_Enabled:
         case MUIA_Menuitem_Enabled:
+            /* (MUI notifies on a Menustrip's every time) */
+            if (tag->ti_Tag != MUIA_Menustrip_Enabled
+                && !(data->flags & MENUF_ENABLED) == !tag->ti_Data)
+            {
+                tag->ti_Tag = TAG_IGNORE;
+                break;
+            }
             _handle_bool_tag(data->flags, tag->ti_Data, MENUF_ENABLED);
-            tag->ti_Tag = TAG_IGNORE;
             rebuild = TRUE;
             break;
 
@@ -1126,7 +1135,6 @@ IPTR Menuitem__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         case MUIA_Menu_Title:
         case MUIA_Menuitem_Title:
             Menuitem_SetString(data, &data->title, (char *)tag->ti_Data);
-            tag->ti_Tag = TAG_IGNORE;
             rebuild = TRUE;
             break;
 

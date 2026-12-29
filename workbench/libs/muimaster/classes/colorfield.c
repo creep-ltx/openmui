@@ -278,18 +278,33 @@ IPTR Colorfield__OM_SET(struct IClass *cl, Object *obj,
         switch (tag->ti_Tag)
         {
         case MUIA_Colorfield_Red:
+            if (data->rgb[0] == (ULONG) tag->ti_Data)
+            {
+                tag->ti_Tag = TAG_IGNORE;
+                break;
+            }
             data->rgb[0] = (ULONG) tag->ti_Data;
             newcol = TRUE;
             extra_tags[3].ti_Tag = MUIA_Colorfield_RGB;
             break;
 
         case MUIA_Colorfield_Green:
+            if (data->rgb[1] == (ULONG) tag->ti_Data)
+            {
+                tag->ti_Tag = TAG_IGNORE;
+                break;
+            }
             data->rgb[1] = (ULONG) tag->ti_Data;
             newcol = TRUE;
             extra_tags[3].ti_Tag = MUIA_Colorfield_RGB;
             break;
 
         case MUIA_Colorfield_Blue:
+            if (data->rgb[2] == (ULONG) tag->ti_Data)
+            {
+                tag->ti_Tag = TAG_IGNORE;
+                break;
+            }
             data->rgb[2] = (ULONG) tag->ti_Data;
             newcol = TRUE;
             extra_tags[3].ti_Tag = MUIA_Colorfield_RGB;

@@ -128,7 +128,8 @@ def check(path, baseline=False):
             h = InsertHarness(path, values)
             result, entries = h.insert([incoming])
             assert [h.keys[e] for e in entries] == sorted(values + [incoming])
-            assert h.mem.r32(DATA + INSERT_POSITION) == sum(v <= incoming for v in values)
+            assert h.mem.r32(DATA + INSERT_POSITION) == sum(v < incoming for v in values)
+            assert entries[h.mem.r32(DATA + INSERT_POSITION)] not in h.entries, 'new before its equals'
             if values:
                 assert entries[h.mem.r32(DATA + ENTRIES_ACTIVE)] == h.entries[0]
             assert h.comparisons <= 3
@@ -140,9 +141,28 @@ def check(path, baseline=False):
         h = InsertHarness(path, [2, 4])
         result, entries = h.insert([1, 3])
         assert [h.keys[e] for e in entries] == [1, 2, 3, 4]
-        assert h.mem.r32(DATA + INSERT_POSITION) == 0, 'first inserted entry position'
+        assert h.mem.r32(DATA + INSERT_POSITION) == 2, 'last inserted entry position'
         assert entries[h.mem.r32(DATA + ENTRIES_ACTIVE)] == h.entries[0]
         h.finish()
+        # many at once: as one by one, each before its equals (MUI 3.8, MUI 5),
+        # with the merge sort's memory and without it
+        rng = random.Random(5)
+        for no_memory in False, True:
+            for old, new in (0, 20), (8, 20), (3, 2), (12, 1), (28, 4):
+                h = InsertHarness(path, sorted(rng.randrange(6) for _ in range(old)))
+                h.fail_alloc = no_memory
+                model = list(h.entries)
+                incoming = [rng.randrange(6) for _ in range(new)]
+                result, entries = h.insert(incoming)
+                for key in sorted(k for k in h.keys if k not in h.entries):
+                    at = sum(h.keys[e] < h.keys[key] for e in model)
+                    model.insert(at, key)
+                    last = key
+                assert entries == model, (old, new, no_memory)
+                assert entries[h.mem.r32(DATA + INSERT_POSITION)] == last
+                if old:
+                    assert entries[h.mem.r32(DATA + ENTRIES_ACTIVE)] == h.entries[0]
+                h.finish()
         h = InsertHarness(path, [2, 4])
         h.mem.w32(DATA + ENTRIES_ALLOCATED, 3)  # full: the rows must grow
         h.fail_alloc = True
@@ -153,7 +173,7 @@ def check(path, baseline=False):
             h = InsertHarness(path, [2, 4])
             h.fail_construct = failure
             result, entries = h.insert([1, 3, 5], 0)
-            expected = [1, 3, 5][:failure - 1] + [2, 4]
+            expected = [1, 3, 5][:failure - 1][::-1] + [2, 4]
             assert result == 0xffffffff
             assert [h.keys[e] for e in entries] == expected
             assert entries[h.mem.r32(DATA + ENTRIES_ACTIVE)] == h.entries[0]
@@ -172,7 +192,8 @@ def check(path, baseline=False):
         if active:
             assert result[h.mem.r32(DATA + ENTRIES_ACTIVE)] == active
         if not baseline:
-            assert h.comparisons <= max(1, len(values) * 20)
+            assert h.comparisons <= max(1, len(values) * 9)
+            assert result == sorted(h.entries, key=h.keys.get), 'equal ones keep their order'
             if values == sorted(values):
                 assert h.comparisons == max(0, len(values) - 1)
         h.machine.cleanup()

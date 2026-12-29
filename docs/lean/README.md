@@ -6084,3 +6084,22 @@ port for a moment, `amiberry-test` refused to start ("port is taken by something
 suite went on without a machine. Found by 900 program starts without a freeze, then a restart loop
 with no MUI program in it (one failure in 356). The runner now waits up to 15 s for the port, and
 the suite starts a machine that did not come up once more and says so in its log.
+
+## Attribute and list comparison with MUI 3.8 and MUI 5 (2026-12-29)
+
+`tests/lean/attrdiff.c` sets and reads every attribute of an installed `mui.h` on every class
+(`scripts/attrdiff-gen.py` makes its table `attrs.h`, `scripts/attrdiff-cmp.py` compares the logs);
+`tests/lean/hunt/` has the smaller probes: `methfuzz.c` (random list, group, family, numeric, data
+and notify operations by seed), `ins.c` (inserts by position, removals), `eq.c` (where equal entries
+land), `jump.c` (jumps with the window closed), `nest.c` (a requester in a requester), `vg.c`
+(Virtgroup offsets). Each writes `SYS:b.log`; start them with `stack 60000`.
+
+Measured on both MUIs: an array inserted at a numbered position 0..entries, at the top or at the
+active entry comes out reversed, and InsertPosition is that position; past the end and at the bottom
+it keeps its order and InsertPosition is the last one's row (as for sorted). A sorted insert goes
+before its equals. Jumps are ignored and First/Visible are -1 with the window closed. Removing the
+active row notifies though its number stays.
+
+Left different on purpose: MUI first reports the active row as -1 and then its new number, once per
+entry inserted (here the new number once); MUI 3.8 leaves the active number alone in a sort (here,
+as in MUI 5, it follows the entry); setting `MUIA_List_First` before the window opens works here.

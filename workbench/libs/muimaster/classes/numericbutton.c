@@ -92,7 +92,7 @@ extern struct Library *MUIMasterBase;
 /* MUI draws a Numericbutton's text through its text engine, so formatting
  * codes in MUIM_Numeric_Stringify's result are not shown (YAM's error
  * counter returns "\33c..."; Zune drew "OcError 1/30"). Drop ESC+letter
- * and ESC+I[..]/P[..]/O[..]; the text is centred anyway. Returns buf. */
+ * and ESC+I[..]/P[..]/O[..]; the text is right-aligned anyway. Returns buf. */
 static char *nb_plain(const char *s, char *buf, int size)
 {
     char *d = buf;
@@ -568,8 +568,8 @@ IPTR Numericbutton__MUIM_Hide(struct IClass *cl, Object *obj,
  MUIM_Draw
 **************************************************************************/
 /*
- * Invoke superclass, then render current Stringify result centered over
- * button background for full/update flags. Return FALSE without those
+ * Invoke superclass, then render current Stringify result right-aligned over
+ * the button background for full/update flags. Return FALSE without those
  * flags, otherwise TRUE. Requires live render context and non-NULL borrowed
  * string; does not copy or own it.
  */
@@ -599,7 +599,8 @@ IPTR Numericbutton__MUIM_Draw(struct IClass *cl, Object *obj,
         plainbuf, sizeof(plainbuf));
     width = TextLength(_rp(obj), buf, strlen(buf));
 
-    Move(_rp(obj), _mleft(obj) + (_mwidth(obj) - width) / 2,
+    /* to the right, as MUI: the digits of buttons above each other line up */
+    Move(_rp(obj), _mleft(obj) + _mwidth(obj) - width,
         _mtop(obj) + _font(obj)->tf_Baseline);
 
     Text(_rp(obj), buf, strlen(buf));

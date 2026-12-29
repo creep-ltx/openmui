@@ -261,7 +261,7 @@ IPTR Gauge__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     data = INST_DATA(cl, obj);
 
     data->drawn = -1;
-    data->divide = 1;
+    data->divide = 0;           /* as MUI: none */
     data->max = 100;
     data->horiz = FALSE;
     data->current = 0;
@@ -298,6 +298,10 @@ IPTR Gauge__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
     }
     /* MUI 3.8 and MUI 5 do not divide an initial Current, only clamp it
      * (tests/lean/auditprobe.c gauge2) */
+    /* a negative number is none (MUI 3.8 and 5), unless Max is one of
+     * 2^31 and up */
+    if ((LONG)data->current < 0 && (LONG)data->max >= 0)
+        data->current = 0;
     if (data->current > data->max)
         data->current = data->max;
     if (data->dupinfo)
@@ -368,11 +372,7 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 info_changed = 1;
                 need_redraw |= 1;
             }
-            else
-            {
-                tag->ti_Tag = TAG_IGNORE;
-            }
-            break;
+            break;              /* (MUI notifies either way) */
 
         case MUIA_Gauge_InfoRate:
             data->inforate = tag->ti_Data;
@@ -396,10 +396,6 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 info_changed = 1;
                 need_redraw |= 2;
             }
-            else
-            {
-                tag->ti_Tag = TAG_IGNORE;
-            }
             break;
 
         case MUIA_Gauge_Max:
@@ -408,14 +404,12 @@ IPTR Gauge__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
                 data->max = tag->ti_Data;
                 need_redraw |= 1;
             }
-            else
-            {
-                tag->ti_Tag = TAG_IGNORE;
-            }
             break;
         }
     }
 
+    if ((LONG)data->current < 0 && (LONG)data->max >= 0)
+        data->current = 0;
     if (data->current > data->max)
         data->current = data->max;
 

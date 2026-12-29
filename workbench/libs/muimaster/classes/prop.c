@@ -332,6 +332,7 @@ IPTR Prop__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
             data->horiz = tag->ti_Data != 0;
             break;
         case MUIA_Prop_Slider:
+            data->slider = tag->ti_Data != 0;
             break;
         case MUIA_Prop_UseWinBorder:
             data->usewinborder = tag->ti_Data;
@@ -395,6 +396,7 @@ IPTR Prop__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
 {
     struct TagItem *tags, *tag;
     struct Prop_DATA *data = INST_DATA(cl, obj);
+    struct TagItem *first = NULL;
     int refresh = 0;
     int only_trigger = 0;
 
@@ -418,6 +420,7 @@ IPTR Prop__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             if ((IPTR) data->first != tag->ti_Data)
             {
                 data->first = tag->ti_Data;
+                first = tag;
                 refresh = 1;
             }
             else
@@ -427,6 +430,7 @@ IPTR Prop__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
             break;
 
         case MUIA_Prop_Slider:
+            data->slider = tag->ti_Data != 0;
             break;
 
         case MUIA_Prop_Visible:
@@ -451,8 +455,18 @@ IPTR Prop__OM_SET(struct IClass *cl, Object *obj, struct opSet *msg)
         }
     }
 
-    if (data->first < 0)
-        data->first = 0;
+    if (first)
+    {
+        /* within the range (that a later tag may give), and told so: the
+         * notification's TriggerValue was the number asked for */
+        LONG last = data->entries - data->visible;
+
+        if (data->first > last)
+            data->first = last;
+        if (data->first < 0)
+            data->first = 0;
+        first->ti_Data = data->first;
+    }
 
     if (data->custom && refresh)
         MUI_Redraw(obj, MADF_DRAWUPDATE);
@@ -514,6 +528,9 @@ IPTR Prop__OM_GET(struct IClass *cl, Object *obj, struct opGet *msg)
         return 1;
     case MUIA_Prop_Horiz:
         STORE = data->horiz;
+        return 1;
+    case MUIA_Prop_Slider:
+        STORE = data->slider;
         return 1;
     case MUIA_Prop_DeltaFactor:
         STORE = data->deltafactor;

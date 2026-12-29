@@ -729,7 +729,7 @@ IPTR String__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 
         case MUIA_String_MaxLen:
             data->BufferSize = tag->ti_Data;
-            if (data->BufferSize < 1)
+            if ((LONG)data->BufferSize < 1)     /* -1 too: it crashed */
                 data->BufferSize = 1;
             break;
 
