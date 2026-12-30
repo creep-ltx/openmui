@@ -8,7 +8,7 @@ It looks like MUI 3.8 and runs programs written for MUI 3, 4 and 5.
 
 **Needs** AmigaOS 3.1 or newer and a 68000 or better. No FPU.
 
-**Version 1.3b12.** This is a beta. For everyday use, take
+**Version 1.3b13.** This is a beta. For everyday use, take
 [1.2.2](https://github.com/creep-ltx/openmui/releases/tag/v1.2.2).
 
 ![The settings program with its About window](docs/openmui-prefs.png)

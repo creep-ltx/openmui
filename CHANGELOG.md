@@ -3,7 +3,7 @@
 What you will notice, newest first. Programmers find the details in
 [the long version](docs/lean/changelog-full.md).
 
-## Next
+## 1.3b13 (2026-12-30, beta)
 
 - The program RAWCon starts now. It closed at once without a message.
 - The program PhotoFolio opens its window now. It hung while starting.
