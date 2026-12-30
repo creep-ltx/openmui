@@ -6,6 +6,7 @@ What you will notice, newest first. Programmers find the details in
 ## Next
 
 - The program RAWCon starts now. It closed at once without a message.
+- The program PhotoFolio opens its window now. It hung while starting.
 
 ## 1.3b12 (2026-12-29, beta)
 

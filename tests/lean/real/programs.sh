@@ -147,6 +147,7 @@ P amichess     mui3 amichess/x/AmiChess                    AmiChess68k          
 P aminetchess  mui3 aminetchess/x/aminetchess              AmiNetChess          60 -
 P animmaker    mui3 animmaker/x/AnimMaker                  AnimMaker            40 -
 P rawcon       mui3 rawcon/x/rawcon                       RAWCon               40 -
+P photofolio   mui3 photofolio/x/photofolio               PhotoFolio           60 -
 P dpoker       mui3 dpoker/x/DPoker                        DPoker               40 -
 P monkeyclock  mui3 monkeyclock/x/MonkeyClockV1.1          MonkeyClock          40 -
 P scaleicon    mui3 scaleicon/x/scaleicon                  ScaleIcon            40 -
@@ -280,6 +281,10 @@ quit_wookiechat() {
   # requester in the program's small font, Zune in topaz: no fixed offset fits both)
   w=$(echo "$l" | cut -f5); h=$(echo "$l" | cut -f6)
   clickrel "Quit Program" -$((w * 3 / 10)) -$((h * $(yscale) / 2))
+}
+# PhotoFolio: its own picture libraries, as its installer puts them
+pre_host_photofolio() {
+  cp "$1/libs/"*.library "$1/mysticview.library/mysticview.library" "$2/Libs/"
 }
 # MUIMine: its pictures are in the archive's images drawer, next to progfiles
 pre_host_muimine() { cp -a "$REAL/muimine/x/MUIMineInstall/images" "$1/images"; }
@@ -571,6 +576,7 @@ FETCH=(
   "aminetchess https://aminet.net/game/2play/AmiNetChess.lha"
   "animmaker https://aminet.net/gfx/edit/BF_AnimMaker.lha"
   "rawcon https://aminet.net/mus/misc/RAWCon11.lha"
+  "photofolio https://aminet.net/gfx/show/PhotoFolio1_2.lha"
   "dpoker https://aminet.net/game/wb/DPoker_v1.0b.lha"
   "monkeyclock https://aminet.net/util/time/MonkeyClock.lha"
   "showiconmui https://aminet.net/util/cli/ShowIconMUI13.lha"

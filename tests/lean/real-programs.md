@@ -234,6 +234,8 @@ the round's final run (2026-11-12 02:00-02:20, Amiberry, nine instances side by 
 | amichess | AmiChess | 2.0 | game/board/AmiChess.lha | GPL | chess (GNUChess); **froze the OpenMUI machine once in the suite's quit** |
 | aminetchess | AmiNetChess | 0.9 | game/2play/AmiNetChess.lha | freeware | network chess (its own chess.pmcc) |
 | animmaker | AnimMaker | alpha -20 | gfx/edit/BF_AnimMaker.lha | freeware (source) | vector animation editor |
+| rawcon | RAWCon | 1.1 | mus/misc/RAWCon11.lha | not stated | exits at once before 2026-12-29 (NULL application base) |
+| photofolio | PhotoFolio | 1.2 | gfx/show/PhotoFolio1_2.lha | shareware | hangs before 2026-12-30 (MUIM_Group_Sort with too few children) |
 | dpoker | DPoker | 1.0b | game/wb/DPoker_v1.0b.lha | freeware | poker |
 | monkeyclock | MonkeyClock | 1.1 | util/time/MonkeyClock.lha | freeware | clock |
 | scaleicon | ScaleIcon | 1993 | gfx/misc/ScaleIcon.lha | freeware | scales Workbench icons |

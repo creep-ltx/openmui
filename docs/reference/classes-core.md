@@ -91,7 +91,7 @@ Maintain an ordered list of owned child objects.
 | `MUIM_Family_Insert` | V8 | Object *obj; Object *pred | yes | Attach child immediately after pred in the family list. |
 | `MUIM_Family_Remove` | V8 | Object *obj | yes | Send DisconnectParent, clear the child's stored parent, then send OM_REMOVE to unlink it. |
 | `MUIM_Family_Reorder` |  | Object *after; Object *array[1] | yes |  |
-| `MUIM_Family_Sort` | V8 | Object *obj[1] | yes | Reset the child-list header and relink objects in the supplied order. |
+| `MUIM_Family_Sort` | V8 | Object *obj[1] | yes | Put the children in the supplied order. A sequence not as long as the child list changes nothing, as in MUI 3.8 and 5. Returns 0. |
 | `MUIM_Family_Transfer` | V8 | Object *family | yes | Remove each current child from the source and append it to the destination in source order. |
 
 Also handled by the dispatcher: `OM_NEW`, `OM_DISPOSE`, `OM_GET`, `OM_ADDMEMBER`, `OM_REMMEMBER`, `MUIM_FindUData`, `MUIM_FindObject`, `MUIM_GetUData`, `MUIM_SetUData`, `MUIM_SetUDataOnce`.

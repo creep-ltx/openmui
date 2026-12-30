@@ -454,6 +454,36 @@ Object *ZuneNextObject(APTR iterator)
     return (Object *)BASEOBJECT(header);
 }
 
+static ULONG count_nodes(struct List *list)
+{
+    struct Node *n;
+    ULONG count = 0;
+
+    for (n = list->lh_Head; n->ln_Succ; n = n->ln_Succ)
+        count++;
+    return count;
+}
+
+/* MUI 3.8 and 5 sort only when as many objects are named as the list has,
+ * else they change nothing (PhotoFolio 1.2 names two of three, one of them
+ * another group's: linked in twice, it made a ring). Then each is taken
+ * out of the list it is in and put last (tests/lean/hunt/sort.c). */
+ULONG zune_sort_children(struct List *list, Object **array)
+{
+    ULONG count = count_nodes(list);
+    Object **p;
+
+    for (p = array; *p; p++)
+        ;
+    if ((ULONG)(p - array) != count)
+        return count;
+    for (p = array; *p; p++)
+        Remove((struct Node *)_OBJECT(*p));
+    for (p = array; *p; p++)
+        AddTail(list, (struct Node *)_OBJECT(*p));
+    return count_nodes(list);
+}
+
 /* utility.library's NextTagItem in the library's own code (support.h):
  * every OM_SET and OM_NEW walks its tags once per class, dozens of calls
  * per operation (a radio set 118, a list insert 142: opbench "count",

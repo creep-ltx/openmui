@@ -161,6 +161,8 @@ void ZuneDeleteSharedPort(struct MsgPort *port);
 Object *ZuneNextObject(APTR iterator);
 #undef NextObject
 #define NextObject ZuneNextObject
+/* MUIM_Group_Sort and MUIM_Family_Sort; the number of children now */
+ULONG zune_sort_children(struct List *list, Object **array);
 
 /* classes/numeric.c: Slider's and Numericbutton's widest value text */
 LONG zune_numeric_widest(Object *obj, struct RastPort *rp,

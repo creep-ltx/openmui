@@ -1040,27 +1040,25 @@ static inline struct MinList *group_children(struct MUI_GroupData *data)
 *       (IPTR)NULL);
 *
 *   FUNCTION
-*       Replace the child order with the supplied NULL-terminated
-*       sequence, as Family_Sort does.
+*       Put the children in the order of the supplied NULL-terminated
+*       sequence, as Family_Sort does. A sequence that is not as long as the
+*       child list (a Title object counts) changes nothing, as in MUI 3.8 and 5.
 *
 *   INPUTS
 *       first, ... - Every currently attached child exactly once in the desired
 *       order, followed by NULL. A retained method message must be writable.
 *
 *   RESULT
-*       Always TRUE.
+*       Always 0.
 *
 *   NOTES
 *       This is explicit ordering, not a comparison callback sort. It does not
-*       update the stored child count, reconnect children, change active
-*       page/titlegroup, mark a change or relayout. Use InitChange/ExitChange
-*       for a live reorder.
+*       reconnect children, change active page/titlegroup, mark a change or
+*       relayout. Use InitChange/ExitChange for a live reorder.
 *
 *   BUGS
-*       The implementation resets the list without validating completeness,
-*       uniqueness or membership. Omitting a child detaches its list node
-*       without cleanup/disposal/count repair; duplicates or foreign objects can
-*       corrupt the list.
+*       Only the number of objects is checked: another group's child in a
+*       sequence of the right length moves here without being connected.
 *
 */
 /****** Group.mui/MUIM_Group_DoMethodNoForward ************
@@ -2220,14 +2218,10 @@ IPTR Group__MUIM_Sort(struct IClass *cl, Object *obj,
     struct MUIP_Group_Sort *msg)
 {
     struct MUI_GroupData *data = GDATA(cl, obj);
-    Object **p;
 
-    /* Family_Sort: the list becomes the array, in its order */
-    NewList((struct List *)&data->childlist);
-    for (p = msg->obj; *p; p++)
-        AddTail((struct List *)&data->childlist,
-            (struct Node *)_OBJECT(*p));
-    return TRUE;
+    data->num_children = zune_sort_children((struct List *)&data->childlist,
+        msg->obj);
+    return 0;
 }
 
 /**************************************************************************

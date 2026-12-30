@@ -17,6 +17,7 @@
 #include "debug.h"
 #include "muimaster_intern.h"
 #include "mui.h"
+#include "support.h"
 
 extern struct Library *MUIMasterBase;
 
@@ -511,40 +512,33 @@ IPTR Family__MUIM_Remove(struct IClass *cl, Object *obj,
 *       (IPTR)NULL);
 *
 *   FUNCTION
-*       Reset the child-list header and relink objects in the supplied order. No
-*       comparator is called.
+*       Put the children in the supplied order. A sequence that is not as long
+*       as the child list changes nothing, as in MUI 3.8 and 5. No comparator is
+*       called.
 *
 *   INPUTS
 *       child1, ... - Every current immediate child exactly once, in the desired
 *       order, followed by NULL. For an empty family, pass only NULL.
 *
 *   RESULT
-*       Always TRUE after relinking.
+*       Always 0.
 *
 *   NOTES
 *       Ownership, parent fields, and global-info pointers are not changed. The
 *       sequence is read directly from the method message and is not copied.
 *
 *   BUGS
-*       The implementation does not check completeness, duplicates, membership,
-*       or termination. Omitted children are not disposed of or disconnected but
-*       disappear from the family list. Duplicates or foreign objects can
-*       corrupt list ownership. Use this only to reorder the complete current
-*       membership.
+*       Only the number of objects is checked: another family's child in a
+*       sequence of the right length moves here without being connected.
 *
 */
 IPTR Family__MUIM_Sort(struct IClass *cl, Object *obj,
     struct MUIP_Family_Sort *msg)
 {
     struct MUI_FamilyData *data = INST_DATA(cl, obj);
-    int i;
 
-    NewList(&(data->children));
-    for (i = 0; msg->obj[i]; i++)
-    {
-        AddTail(&(data->children), (struct Node *)_OBJECT(msg->obj[i]));
-    }
-    return TRUE;
+    zune_sort_children((struct List *)&data->children, msg->obj);
+    return 0;
 }
 
 

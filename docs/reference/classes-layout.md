@@ -56,7 +56,7 @@ Own an ordered set of Area-compatible children in a list of its own, as MUI does
 | `MUIM_Group_MoveMember` |  | Object *o; LONG pos | inherited or in a module |  |
 | `MUIM_Group_Remove` | V8 | Object *obj | inherited or in a module | Hide the child when the Group is drawable, clean it when the Group is set up, disconnect it, decrement the stored count and remove it from the child list. |
 | `MUIM_Group_Reorder` |  | Object *after; Object *array[1] | inherited or in a module |  |
-| `MUIM_Group_Sort` | V4 | Object *obj[1] | inherited or in a module | Replace the child order with the supplied NULL-terminated sequence, as Family_Sort does. |
+| `MUIM_Group_Sort` | V4 | Object *obj[1] | inherited or in a module | Put the children in the order of the NULL-terminated sequence. A sequence not as long as the child list changes nothing, as in MUI 3.8 and 5. Returns 0. |
 
 Also handled by the dispatcher: `MUIM_Draw`, `OM_SET`, `OM_GET`, `MUIM_DrawBackground`, `MUIM_AskMinMax`, `MUIM_Zune_Layout`, `MUIM_Layout`, `MUIM_HandleEvent`, `MUIM_Show`, `MUIM_Hide`.
 
