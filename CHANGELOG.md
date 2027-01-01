@@ -3,21 +3,17 @@
 What you will notice, newest first. Programmers find the details in
 [the long version](docs/lean/changelog-full.md).
 
-## Next
+## 1.3b14 (2027-01-01, beta)
 
-- New: a panel for choosing a screen mode, as in MUI 5.
-- New: a graph that draws values over time, for programs that want to show load
-  or speed.
-- Programs can now find out why something could not be opened, for example that
-  a part is missing or the memory is full.
-- The settings program saves about twice as fast, and can save even if an
+- The settings program saves about twice as fast. It can also save when an
   add-on's settings page does not work.
-- The Tab key goes through a window in the right order also after a program has
-  added buttons or fields to it.
-- Programs that give their colours back late when a window closes do it
-  correctly now.
-- Programs that keep their own files in MUI's settings drawer find that drawer.
-- Hidden functions that programs by MUI's own authors use now work.
+- The Tab key goes through a window in the right order, also when a program
+  adds buttons while the window is open.
+- New for programs to use: a panel for choosing a screen mode, and a graph
+  that shows values over time.
+- Programs can find out why something could not be opened, for example that
+  the memory is full.
+- Small fixes that make more programs behave as they do with MUI 3.8.
 
 ## 1.3b13 (2026-12-30, beta)
 
