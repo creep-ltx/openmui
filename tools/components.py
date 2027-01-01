@@ -31,7 +31,7 @@ PLUGINS = {
 }
 IMAGE_CLASSES = ('Rawimage.mcc', 'Pixmap.mui', 'Listtree.mcc', 'Listtree.mcp', 'Busy.mcc', 'Busy.mcp',
                  'Calltips.mcc', 'Textinput.mcc', 'Textinputscroll.mcc', 'Aboutbox.mcc', 'AboutWindow.mcc',
-                 'BetterBalance.mcc', 'Calendar.mcc', 'Clock.mcc', 'ColorSlider.mcc', 'Flexgroup.mcc', 'Frimagedisplay.mui',
+                 'BetterBalance.mcc', 'Calendar.mcc', 'Clock.mcc', 'ColorSlider.mcc', 'Flexgroup.mcc', 'Frimagedisplay.mui', 'Graph.mcc',
                  'GIFAnim.mcc', 'Guigfx.mcc',
                  'Hyperlink.mcc', 'IconImage.mcc',
                  'Lamp.mcc', 'LayGroup.mcc', 'Newstring.mcc', 'NumericList.mcc', 'NumericString.mcc', 'Popfrimage.mui', 'Pophotkey.mcc', 'Popplaceholder.mcc', 'PrefsWindow.mcc', 'QRCode.mcc',
@@ -200,7 +200,7 @@ def sdk(build):
                  'numericstring/NumericString_mcc.h', 'colorslider/ColorSlider_mcc.h', 'gifanim/GIFAnim_mcc.h', 'laygroup/LayGroup_mcc.h',
                  'newstring/Newstring_mcc.h'):
         copy(CLASSES / path, build / 'SDK/include/mui' / Path(path).name)
-    for name in ('aboutwindow', 'calendar', 'clock', 'flexgroup', 'iconimage',
+    for name in ('aboutwindow', 'calendar', 'clock', 'flexgroup', 'graph', 'iconimage',
                  'prefswindow', 'qrcode'):
         copy(CLASSES / name / (name + '.h'), build / 'SDK/include/zune' / (name + '.h'))
     copy(CLASSES / 'rawimage/MCC_Rawimage.doc', build / 'Docs/Rawimage/MCC_Rawimage.doc')

@@ -110,6 +110,9 @@ static const struct __MUIBuiltinClass *const builtins[] = {
     &_MUI_Fontpanel_desc,
     &_MUI_Fontdisplay_desc,
 #endif
+#if ZUNE_BUILTIN_SCREENMODEPANEL
+    &_MUI_Screenmodepanel_desc,
+#endif
 #if ZUNE_BUILTIN_KEYADJUST
     &_MUI_Keyadjust_desc,
 #endif

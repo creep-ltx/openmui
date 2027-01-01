@@ -205,6 +205,7 @@ void zune_identity_load(void);     /* read ENV:OpenMUI/BehaveAs (a process) */
  * arguments: the callers' frames stay as they were */
 void zune_identity_nest(register LONG delta __asm("d0"));
 void zune_identity_release(void);  /* LibClose's release of the classes */
+void zune_set_error(LONG error);    /* mui_error.c */
 /* mui_newobject.c: the child objects of a tag list nothing has read yet */
 void zune_dispose_children(struct TagItem *tags __asm("a0"));
 /* support_classes.c: MakeClass(id, superid, super, size, 0) with OS 3.1's

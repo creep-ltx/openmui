@@ -1346,6 +1346,7 @@ static __attribute__((noinline)) void app_make_base(struct IClass *cl,
                 TRUE);
             FreeVec(data->app_Base);
             data->app_Base = NULL;
+            zune_set_error(MUIE_SingleTask);
         }
         ReleaseSemaphore(&MUIMB(MUIMasterBase)->ZuneSemaphore);
     }

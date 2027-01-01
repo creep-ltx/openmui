@@ -95,11 +95,11 @@ $(BUILD)/Libs/MUI/Listtree.mcc: $(OBJ)/listtree.o $(OBJ)/format.o
 	@mkdir -p $(@D)
 	$(CC) $(CPUFLAGS) -noixemul -nostdlib -o $@ $^ -Wl,--start-group -lmui -lgcc -lnix20 -lnix -lamiga -ldebug -Wl,--end-group
 # AROS classes whose library envelope is generated from their .conf file. Not
-# built: Graph, LoginWindow, PrefsEditor and SystemPrefsWindow,
+# built: LoginWindow, PrefsEditor and SystemPrefsWindow,
 # AROS's own, which no MUI program uses.
 ZUNE := $(ROOT)/workbench/classes/zune
 CLASS_NAMES := Aboutbox AboutWindow BetterBalance Calendar Clock ColorSlider Flexgroup \
- GIFAnim Guigfx Hyperlink IconImage Lamp LayGroup Newstring NumericList NumericString Pophotkey Popplaceholder PrefsWindow QRCode Urltext
+ GIFAnim Graph Guigfx Hyperlink IconImage Lamp LayGroup Newstring NumericList NumericString Pophotkey Popplaceholder PrefsWindow QRCode Urltext
 # (MUI 5's own names; they go to Libs/OpenMUI in the archive)
 MUI_NAMES := Frimagedisplay Popfrimage
 CLASS_BINS := $(CLASS_NAMES:%=$(BUILD)/Libs/MUI/%.mcc) $(MUI_NAMES:%=$(BUILD)/Libs/MUI/%.mui)
@@ -149,6 +149,7 @@ $(eval $(call CLASS_RULE,Calendar,calendar))
 $(eval $(call CLASS_RULE,Clock,clock))
 $(eval $(call CLASS_RULE,ColorSlider,colorslider))
 $(eval $(call CLASS_RULE,Flexgroup,flexgroup))
+$(eval $(call CLASS_RULE,Graph,graph))
 $(eval $(call CLASS_RULE,Frimagedisplay,frimagedisplay,,,mui))
 $(eval $(call CLASS_RULE,GIFAnim,gifanim))
 $(eval $(call CLASS_RULE,Guigfx,guigfx))

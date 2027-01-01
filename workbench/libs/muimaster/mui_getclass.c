@@ -64,6 +64,8 @@
 
     if (!cl)
         cl = ZUNE_GetExternalClass(classid, MUIMasterBase);
+    if (!cl)
+        zune_set_error(MUIE_MissingLibrary);
 
     return cl;
 

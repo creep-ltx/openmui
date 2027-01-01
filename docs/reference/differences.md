@@ -42,7 +42,7 @@ they differ:
 | Name | Status |
 |---|---|
 | `MUIC_Scrmodelist` | declared in `classes/list.h`; no class of that name is built (MUI 3.8 and MUI 5 21.227 cannot make one either) |
-| Imagespace, Screenspace, Pubscreen, Winborder, Colorring, Imagebrowser, Aboutpage, Backgroundadjust, Screenmodepanel | not made: named in MUI 5's header without any attribute or method, parts of its own preferences |
+| Imagespace, Screenspace, Pubscreen, Winborder, Colorring, Imagebrowser, Aboutpage, Backgroundadjust | not made: named in MUI 5's header without any attribute or method, parts of its own preferences |
 | `MUIM_Application_BuildSettingsPanel`, `MUIM_UpdateConfig` | not sent: a program's own pages in MUI 5's preferences window; OpenMUI's preferences are a program of their own. `MUIM_Application_DefaultConfigItem` works |
 | Textinput: `DoRevert`, `DoToggleWordwrap`, `DoubleClick`, `TranslateEvent`; `MaxLines`, `Blinkrate`, `Cursorstyle`, `CursorSize`, `Quiet`, `PreParse`, `HandleURLHook`, `IsOld`, `MinimumWidth`, `SuggestParse`, `ProhibitParse` | accepted without effect, as in MUI 5 21.227 (tests/lean/textin18.c); the values MUI 5 answers are answered. `DoPopup`: not handled |
 | `MUIM_Application_Iconify` | declared, not handled by the Application dispatcher |

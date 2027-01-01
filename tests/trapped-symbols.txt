@@ -263,6 +263,7 @@ __MUI_Radio_desc
 __MUI_Rectangle_desc
 __MUI_Register_desc
 __MUI_Scale_desc
+__MUI_Screenmodepanel_desc
 __MUI_Scrollbar_desc
 __MUI_Scrollbutton_desc
 __MUI_Scrollgroup_desc

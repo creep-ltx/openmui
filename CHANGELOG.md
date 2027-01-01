@@ -3,6 +3,14 @@
 What you will notice, newest first. Programmers find the details in
 [the long version](docs/lean/changelog-full.md).
 
+## Next
+
+- New: a panel for choosing a screen mode, as in MUI 5.
+- New: a graph that draws values over time, for programs that want to show load
+  or speed.
+- Programs can now find out why something could not be opened, for example that
+  a part is missing or the memory is full.
+
 ## 1.3b13 (2026-12-30, beta)
 
 - The program RAWCon starts now. It closed at once without a message.

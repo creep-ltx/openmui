@@ -17,7 +17,7 @@ not affiliated with MUI's authors. None of MUI's code is used.
 | [classes-input.md](classes-input.md) | String, Prop, Numeric, Slider, Numericbutton, Knob, Cycle, Radio, Palette |
 | [classes-lists.md](classes-lists.md) | List, Listview, Floattext, Volumelist, Dirlist |
 | [classes-popups.md](classes-popups.md) | Popstring, Popobject, Poplist, Popasl, Popscreen, Poppen, Popimage, Popframe |
-| [classes-mui45.md](classes-mui45.md) | classes MUI 4/5 added: Title, Panel (requester panels), Fontpanel, Fontdisplay, Filepanel, Keyadjust, Datamap, Objectmap, Textdata, Process |
+| [classes-mui45.md](classes-mui45.md) | classes MUI 4/5 added: Title, Panel (requester panels), Fontpanel, Fontdisplay, Filepanel, Screenmodepanel, Keyadjust, Datamap, Objectmap, Textdata, Process |
 | [classes-prefs.md](classes-prefs.md) | Settingsgroup, Settings, Aboutmui, Mccprefs and the adjust classes |
 | [custom-classes.md](custom-classes.md) | writing a custom class and an external `.mcc`; a compiling example |
 | [differences.md](differences.md) | where OpenMUI differs from MUI 3.8 and MUI 5, dated |
@@ -58,7 +58,7 @@ The release archive carries them in `SDK/include` (staged by `tools/components.p
 | `libraries/mui.h` | the one MUI header: made by `buildincludes` from `mui.h` and `classes/*.h`; every class identifier, attribute, method, message structure, `MUIM_*`/`MUIV_*` value, the object macros (`ApplicationObject`, `VGroup`, `SimpleButton`, `Child`, `End` ...) and the area macros (`_left`, `_mleft`, `_rp` ...) |
 | `libraries/muiscreen.h`, `clib/`, `proto/`, `pragmas/`, `fd/`, `inline/` | the library's prototypes, `.fd`/`.sfd` files and inline calls for `muimaster.library` and `muiscreen.library` |
 | `mui/` | the bundled add-on classes' headers (`TheBar_mcc.h`, `NList_mcc.h`, `TextEditor_mcc.h`, `BetterString_mcc.h`, `Listtree_mcc.h`, `Busy_mcc.h`, `Hyperlink_mcc.h`, `Urltext_mcc.h`, `Popplaceholder_mcc.h`, `Pophotkey_mcc.h`, `Guigfx_mcc.h`, `BetterBalance_mcc.h`, `NumericString_mcc.h`, `NumericList_mcc.h`, `ColorSlider_mcc.h`, `GIFAnim_mcc.h`, `LayGroup_mcc.h`, `Newstring_mcc.h`, `Rawimage_mcc.h` ...) and Spot's UP-MCC headers |
-| `zune/` | headers of the Zune-originated classes (`aboutwindow.h`, `calendar.h`, `clock.h`, `flexgroup.h`, `iconimage.h`, `prefswindow.h`, `qrcode.h`) |
+| `zune/` | headers of the Zune-originated classes (`aboutwindow.h`, `calendar.h`, `clock.h`, `flexgroup.h`, `graph.h`, `iconimage.h`, `prefswindow.h`, `qrcode.h`) |
 
 `SDK/examples` has the example sources (the step-by-step tutorial programs, `TheBarDemo.c` and
 `CustomClass.c`, the custom-class example); the archive's `Examples` drawer has the built programs of the

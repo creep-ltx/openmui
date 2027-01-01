@@ -27,8 +27,7 @@
         Always zero. This is not the previous error value.
 
     NOTES
-        Calling this function does not change the result of MUI_Error()
-        or the process's DOS error value.
+        The number is what the calling task's next MUI_Error() returns.
 
     SEE ALSO
         MUI_Error(), dos.library/SetIoErr()
@@ -37,6 +36,7 @@
 {
     AROS_LIBFUNC_INIT
 
+    zune_set_error(num);
     return 0;
 
     AROS_LIBFUNC_EXIT

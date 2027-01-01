@@ -226,7 +226,7 @@ Offset -66, registers none.
 
 **Function**
 
-Return zero. This obsolete compatibility entrypoint does not read an error variable or call dos.library/IoErr().
+Tell why the calling task's last object could not be made, and forget it. MUI 3.8 and MUI 5 always return 0.
 
 **Inputs**
 
@@ -234,11 +234,11 @@ None.
 
 **Result**
 
-Always zero, regardless of preceding MUI calls.
+`MUIE_OK` (0) nothing known, `MUIE_OutOfMemory` (1) memory was low, `MUIE_MissingLibrary` (4) a class was not found, `MUIE_SingleTask` (6) the application runs already, or the number given to MUI_SetError().
 
 **Notes**
 
-Do not use this return value to determine whether another call succeeded. Check that call's documented return value and error interface. IoErr() is relevant only when that interface uses it.
+Ask only after a call failed: a program that did without a missing class finds 4 here too.
 
 ## MUI_SetError
 
@@ -250,19 +250,19 @@ Offset -72, registers d0.
 
 **Function**
 
-Return zero without storing an error value. This obsolete compatibility entrypoint does not call dos.library/SetIoErr().
+Set the number the calling task's next MUI_Error() returns.
 
 **Inputs**
 
-- `num` - Ignored.
+- `num` - The number.
 
 **Result**
 
-Always zero. This is not the previous error value.
+Always zero.
 
 **Notes**
 
-Calling this function does not change the result of MUI_Error() or the process's DOS error value.
+The process's DOS error value is not changed.
 
 ## MUI_GetClass
 

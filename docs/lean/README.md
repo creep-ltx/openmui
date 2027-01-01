@@ -6128,3 +6128,12 @@ the ratios count): 2.71 ms before, 0.60 now (the two tabs only are painted), MUI
 Not taken over: `MUIA_List_First` n in MUI 5 puts row n just below the view (10 with 7 rows shown
 gives 3); Pubscreenlist.mui (MUI 5's complete public screen editor, for its own settings program);
 reading `MUIA_Virtgroup_TryFit`, `MUIA_Window_FancyDrawing` and `MUIA_Application_UsedClasses`.
+
+## Against Zune68 Beta 7 (2027-01-01)
+
+Zune68's published archive was run and its names listed; its source was not read. No public MUI
+attribute or method in its library is missing here. What it had alone: Screenmodepanel.mui (here
+written against MUI 5, `tests/lean/hunt/smp.c`), causes from MUI_Error (`hunt/err.c`), and AROS's
+Graph.mcc (here written anew, `hunt/graph.c`: no floating point, drawn off screen, Reset works,
+source handles stay valid). Left out: LoginWindow, PrefsEditor and SystemPrefsWindow, parts of
+AROS's own system that no MUI program uses.

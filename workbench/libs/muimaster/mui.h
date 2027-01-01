@@ -144,6 +144,15 @@ enum
 /* flag for MUIO_Menuitem */
 #define MUIO_Menuitem_CopyStrings (1<<30)
 
+/* MUI_Error() */
+#define MUIE_OK                  0
+#define MUIE_OutOfMemory         1
+#define MUIE_OutOfGfxMemory      2
+#define MUIE_InvalidWindowObject 3
+#define MUIE_MissingLibrary      4
+#define MUIE_NoARexx             5
+#define MUIE_SingleTask          6
+
 /* flags for MUIO_Label type */
 #define MUIO_Label_SingleFrame   (1<< 8)
 #define MUIO_Label_DoubleFrame   (1<< 9)

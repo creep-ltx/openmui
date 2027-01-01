@@ -45,6 +45,9 @@ typedef void (*VOID_FUNC)(void);
 
 /* Classes the GNUmakefile builds as files of their own (CLASSFILES) are
  * 0 in the library and 1 in their file (classfile.h). */
+#ifndef ZUNE_BUILTIN_SCREENMODEPANEL
+#define ZUNE_BUILTIN_SCREENMODEPANEL 1
+#endif
 #ifndef ZUNE_BUILTIN_FONTPANEL
 #define ZUNE_BUILTIN_FONTPANEL 1
 #endif

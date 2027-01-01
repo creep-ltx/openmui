@@ -147,6 +147,8 @@ void __attribute__((noinline)) zune_dispose_children(struct TagItem *tags __asm(
          * instead of MUI_DisposeObject() then leaves nothing behind. */
         MUI_FreeClass(cl);
         if (obj) return obj;
+        if (AvailMem(MEMF_ANY | MEMF_LARGEST) < 8192)
+            zune_set_error(MUIE_OutOfMemory);
 
         bug("*** Could not create object of %s\n", classid);
     }
