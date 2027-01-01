@@ -6137,3 +6137,9 @@ written against MUI 5, `tests/lean/hunt/smp.c`), causes from MUI_Error (`hunt/er
 Graph.mcc (here written anew, `hunt/graph.c`: no floating point, drawn off screen, Reset works,
 source handles stay valid). Left out: LoginWindow, PrefsEditor and SystemPrefsWindow, parts of
 AROS's own system that no MUI program uses.
+
+The settings program makes another class's page (.mcp) only when it is shown; Save, Use and Save As
+keep what it would have written. Measured (A1200 in FS-UAE, 19 classes): Save 904 -> 417 ms; with
+a page that hangs, 1.3b13 never saved, now 800 ms; a settings file of 390 records comes back
+unchanged from Save and Save As (1.3b13 changed six). Without settings for those classes the file is
+178 bytes, not 12 KB: their own defaults are no longer written out.

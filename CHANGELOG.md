@@ -10,6 +10,8 @@ What you will notice, newest first. Programmers find the details in
   or speed.
 - Programs can now find out why something could not be opened, for example that
   a part is missing or the memory is full.
+- The settings program saves about twice as fast, and can save even if an
+  add-on's settings page does not work.
 
 ## 1.3b13 (2026-12-30, beta)
 

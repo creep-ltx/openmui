@@ -234,28 +234,36 @@ static void main_page_list_display(struct Hook *h, char **strings, struct page_e
 /****************************************************************
  Pages are made when first shown: making all 17 at start took more
  time than anything else but opening the window. A page made later
- shows the settings the others were last given (LastSavedConfigdata);
- everything that reads or replaces all pages' settings makes the
- missing ones first (all_pages()).
+ shows the settings the others were last given (shown_config());
+ what reads or replaces all pages' settings makes the missing ones of
+ our own first (own_pages()). Other classes' pages (.mcp) are made only
+ when shown: what they would have written stays as the settings have it,
+ and one that does not work stops nobody from saving.
 *****************************************************************/
+static Object *shown_config(void)
+{
+    return OpenedConfigdata ? OpenedConfigdata : LastSavedConfigdata;
+}
+
 static Object *page_group(struct page_entry *p)
 {
     if (!p->group && p->cl)
     {
         if ((p->group = NewObject(p->cl->mcc_Class, NULL, TAG_DONE))
-            && LastSavedConfigdata)
+            && shown_config())
             DoMethod(p->group, MUIM_Settingsgroup_ConfigToGadgets,
-                (IPTR)LastSavedConfigdata);
+                (IPTR)shown_config());
     }
     return p->group;
 }
 
-static void all_pages(void)
+static void own_pages(void)
 {
     struct page_entry *p;
 
     for (p = main_page_entries; p->name; p++)
-        page_group(p);
+        if (!p->mcp_library)
+            page_group(p);
 }
 
 /****************************************************************
@@ -977,8 +985,6 @@ static void open_file(CONST_STRPTR filename)
             MUI_DisposeObject(OpenedConfigdata);
         OpenedConfigdata = configdata;
 
-        all_pages(); /* every page takes the file's settings */
-
         /* Call MUIM_Settingsgroup_ConfigToGadgets for every group */
         for (i=0;main_page_entries[i].name;i++)
         {
@@ -1098,7 +1104,7 @@ BOOL save_prefs(CONST_STRPTR name, BOOL envarc)
     Object *configdata;
     BOOL saved = TRUE;
 
-    all_pages(); /* every page writes its settings */
+    own_pages(); /* every page writes its settings */
 
     /* the base name too: Configdata uses appaddr (the program that
      * opened these settings, for its window positions) only while that
@@ -1171,7 +1177,7 @@ void main_saveas_menu(void)
                      MUIA_Configdata_ApplicationBase, "dummyfile",
                      TAG_DONE);
 
-        all_pages(); /* every page writes its settings */
+        own_pages(); /* every page writes its settings */
 
         /* check for ".prefs" suffix in filename, add if not existing */
         if ( !strstr( filename, ".prefs") ) strcat(filename, ".prefs");
@@ -1180,7 +1186,9 @@ void main_saveas_menu(void)
         {
             int i;
 
-            /*      D(bug("zune::save_prefs: created configdata %p\n", configdata)); */
+            /* what no page shown writes, as it is */
+            if (shown_config())
+                DoMethod(configdata, MUIM_Dataspace_Merge, (IPTR)shown_config());
 
             /* Call MUIM_Settingsgroup_GadgetsToConfig for every group */
             for (i=0;main_page_entries[i].name;i++)

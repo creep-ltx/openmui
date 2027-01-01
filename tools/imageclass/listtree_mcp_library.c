@@ -30,7 +30,7 @@ struct ListtreeP_DATA
 #define INSTDATAP ListtreeP_DATA
 #define VERSION 11
 #define REVISION 1
-#define USERLIBID CLASS " 11.1 (24.11.2026) Zune68k"
+#define USERLIBID CLASS " 11.1 (24.11.2026) OpenMUI"
 #define MASTERVERSION 19
 #define MIN_STACKSIZE 8192
 #define CLASSEXPUNGE
@@ -103,7 +103,7 @@ static Object *BuildPage(struct ListtreeP_DATA *d)
             Child, HSpace(0),
         End,
         Child, TextObject, MUIA_Font, MUIV_Font_Tiny, MUIA_Text_PreParse, "\33c",
-            MUIA_Text_Contents, "Listtree.mcp 11.1 (Zune68k)", End,
+            MUIA_Text_Contents, "Listtree.mcp 11.1 (OpenMUI)", End,
     End;
 }
 
