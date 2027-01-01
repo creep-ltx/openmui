@@ -126,8 +126,21 @@ IPTR DoSetupMethod(Object * obj, struct MUI_RenderInfo * info)
 {
     /* MUI set the correct render info *before* it calls MUIM_Setup so please
      * only use this function instead of DoMethodA() */
+    IPTR ok;
+
     muiRenderInfo(obj) = info;
-    return DoMethod(obj, MUIM_Setup, (IPTR) info);
+    if (!(ok = DoMethod(obj, MUIM_Setup, (IPTR) info)))
+        muiRenderInfo(obj) = NULL;
+    return ok;
+}
+
+/* MUIM_Cleanup, and only then no render info: a class may release its pens
+ * with it after its superclass has cleaned up (HTMLview), as on MUI 3.8
+ * (tests/lean/hunt/cleanup.c) */
+void DoCleanupMethod(Object *obj)
+{
+    DoMethod(obj, MUIM_Cleanup);
+    muiRenderInfo(obj) = NULL;
 }
 
 IPTR DoShowMethod(Object * obj)

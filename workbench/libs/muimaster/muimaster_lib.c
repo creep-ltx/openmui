@@ -28,12 +28,27 @@ ULONG LibReserved(ULONG magic __asm("d0"))
         zune_identity_load();
     return 0;
 }
-void MUI_Priv1(void) { }
-void MUI_Priv2(void) { }
-void MUI_Priv3(void) { }
-void MUI_Priv4(void) { }
-void MUI_Priv5(void) { }
-void MUI_Priv6(void) { }
+/* The private functions MUI's own classes and preferences program call
+ * (tests/lean/hunt/priv.c, on MUI 3.8): cleared memory and its release
+ * (-132 and -138, -144 and -150), an image made and released (-204, -210) */
+APTR MUI_Priv1(ULONG size __asm("d0"))
+{
+    return AllocVec(size, MEMF_ANY | MEMF_CLEAR);
+}
+void MUI_Priv2(APTR mem __asm("a1")) { FreeVec(mem); }
+__asm__ (".globl _MUI_Priv3, _MUI_Priv4\n"
+    "_MUI_Priv3 = _MUI_Priv1\n_MUI_Priv4 = _MUI_Priv2");
+void MUI_Priv3(void);
+void MUI_Priv4(void);
+void Gfx_ReleaseImage(APTR image __asm("a0"));  /* muigfx.c */
+APTR Gfx_GetImage(struct MUI_RenderInfo *mri __asm("a0"),
+    STRPTR spec __asm("a1"), ULONG flags __asm("d0"));
+APTR MUI_Priv5(struct MUI_RenderInfo *mri __asm("a0"),
+    STRPTR spec __asm("a1"), ULONG flags __asm("d0"))
+{
+    return Gfx_GetImage(mri, spec, flags);
+}
+void MUI_Priv6(APTR image __asm("a1")) { Gfx_ReleaseImage(image); }
 void MUIP_GetVirtualRect(Object *obj __asm("a0"), LONG *rect __asm("a1"));
 /* MUI 3.8's jump table goes down to LVO -306 (lib_NegSize 308), MUI 5's
  * further; the slots past MUIP_GetVirtualRect are private there. Programs
@@ -42,9 +57,20 @@ void MUIP_GetVirtualRect(Object *obj __asm("a0"), LONG *rect __asm("a1"));
  * zune_applist_get). A table that ended at -240 sent that call into
  * whatever memory lay below the library base: a guru (8000000B,
  * 80000008, 80000004, by what happened to be there), which on OS 3.1
- * reboots the machine. Every slot MUI 3.8 has now exists; those whose
- * purpose is unknown return 0. */
+ * reboots the machine. Every slot MUI 3.8 and MUI 5 have now exists;
+ * those whose purpose is unknown return 0. */
 ULONG MUI_PrivNone(void) { return 0; }
+/* -246: does the object's box meet rect (MUIP_GetVirtualRect's kind) */
+ULONG MUI_PrivMeets(Object *obj __asm("a0"), const LONG *rect __asm("a1"))
+{
+    struct MUI_AreaData *a = muiAreaData(obj);
+
+    return a->mad_Box.Left <= rect[2] && a->mad_VirtualTop <= rect[3]
+        && a->mad_Box.Left + a->mad_Box.Width > rect[0]
+        && a->mad_VirtualTop + a->mad_Box.Height > rect[1];
+}
+/* -270: may this setting be changed (not in an unregistered MUI) */
+ULONG MUI_PrivYes(void) { return 1; }
 Object *MUI_PrivApplist(void) { return zune_applist_get(); }
 /* Exec calls Open of the base in its library list and returns what
  * Open returns: the base for the program's identity (identity.c). The
@@ -184,17 +210,19 @@ static const APTR LibVectors[] = {
   MUI_VECTOR(MUI_LayoutObj),
   MUI_VECTOR(MUI_Offset),
   (APTR) MUIP_GetVirtualRect,
-  (APTR) MUI_PrivNone,          /* -246 */
+  (APTR) MUI_PrivMeets,         /* -246 */
   (APTR) MUI_PrivNone,          /* -252 */
   (APTR) MUI_PrivNone,          /* -258 */
   (APTR) MUI_PrivApplist,       /* -264 */
-  (APTR) MUI_PrivNone,          /* -270 */
+  (APTR) MUI_PrivYes,           /* -270 */
   (APTR) MUI_PrivNone,          /* -276 */
   (APTR) MUI_PrivNone,          /* -282 */
   (APTR) MUI_PrivNone,          /* -288 */
   (APTR) MUI_PrivNone,          /* -294 */
   (APTR) MUI_PrivNone,          /* -300 */
   (APTR) MUI_PrivNone,          /* -306 */
+  /* MUI 5's further ones, to -762: its own classes call them */
+  [51 ... 126] = (APTR) MUI_PrivNone,
   (APTR) -1
 };
 

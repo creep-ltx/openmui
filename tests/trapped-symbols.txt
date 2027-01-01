@@ -120,7 +120,9 @@ _MUI_Priv4
 _MUI_Priv5
 _MUI_Priv6
 _MUI_PrivApplist
+_MUI_PrivMeets
 _MUI_PrivNone
+_MUI_PrivYes
 _MUI_Redraw
 _MUI_RejectIDCMP
 _MUI_ReleasePen

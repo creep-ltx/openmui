@@ -25,10 +25,10 @@ Library base `_MUIMasterBase` (`struct Library *MUIMasterBase`), `libname muimas
 | -114 | `MUI_DeleteCustomClass` | a0 |
 | -120 | `MUI_MakeObjectA` | d0,a0 |
 | -126 | `MUI_Layout` | a0,d0,d1,d2,d3,d4 |
-| -132 | `MUI_Priv1` (private, reserved) | - |
-| -138 | `MUI_Priv2` (private, reserved) | - |
-| -144 | `MUI_Priv3` (private, reserved) | - |
-| -150 | `MUI_Priv4` (private, reserved) | - |
+| -132 | `MUI_Priv1` (private: cleared memory) | d0 |
+| -138 | `MUI_Priv2` (private: frees it) | a1 |
+| -144 | `MUI_Priv3` (private: as `MUI_Priv1`) | d0 |
+| -150 | `MUI_Priv4` (private: as `MUI_Priv2`) | a1 |
 | -156 | `MUI_ObtainPen` | a0,a1,d0 |
 | -162 | `MUI_ReleasePen` | a0,d0 |
 | -168 | `MUI_AddClipping` | a0,d0,d1,d2,d3 |
@@ -37,8 +37,8 @@ Library base `_MUIMasterBase` (`struct Library *MUIMasterBase`), `libname muimas
 | -186 | `MUI_RemoveClipRegion` | a0,a1 |
 | -192 | `MUI_BeginRefresh` | a0,d0 |
 | -198 | `MUI_EndRefresh` | a0,d0 |
-| -204 | `MUI_Priv5` (private, reserved) | - |
-| -210 | `MUI_Priv6` (private, reserved) | - |
+| -204 | `MUI_Priv5` (private: image from a specification) | a0,a1,d0 |
+| -210 | `MUI_Priv6` (private: releases it) | a1 |
 | -216 | `MUI_Show` | a0 |
 | -222 | `MUI_Hide` | a0 |
 | -228 | `MUI_LayoutObj` | a0,d0,d1,d2,d3,d4 |

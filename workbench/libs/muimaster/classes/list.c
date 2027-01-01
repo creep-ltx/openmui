@@ -2080,7 +2080,7 @@ _Static_assert(offsetof(struct MUI_ListData, list_selcur)
 static void ListImageCleanup(Object *img)
 {
     if (_flags(img) & MADF_SETUP)
-        DoMethod(img, MUIM_Cleanup);
+        DoCleanupMethod(img);
     if (muiNotifyData(img)->mnd_GlobalInfo)
         DoMethod(img, MUIM_DisconnectParent);
 }

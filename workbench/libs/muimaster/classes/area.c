@@ -3549,7 +3549,8 @@ static IPTR Area__MUIM_Setup(struct IClass *cl, Object *obj,
 *
 *   FUNCTION
 *       Unregister shortcuts, timer and event handlers, clear window focus if
-*       this is active, clean prepared backgrounds and clear RenderInfo.
+*       this is active and clean prepared backgrounds. RenderInfo is cleared
+*       when the method has returned from every subclass.
 *
 *   INPUTS
 *       No arguments beyond MethodID. Match successful Setup after Hide and
@@ -3640,8 +3641,8 @@ static IPTR Area__MUIM_Cleanup(struct IClass *cl, Object *obj,
         data->mad_Background = NULL;
     }
 
-    muiRenderInfo(obj) = NULL;
-
+    /* (the render info stays until every subclass is done:
+     * DoCleanupMethod) */
     return TRUE;
 }
 

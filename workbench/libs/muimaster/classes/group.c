@@ -2003,7 +2003,7 @@ IPTR Group__MUIM_Remove(struct IClass *cl, Object *obj,
     if (_flags(obj) & MADF_CANDRAW)
         DoHideMethod(child);
     if (_flags(obj) & MADF_SETUP)
-        DoMethod(child, MUIM_Cleanup);
+        DoCleanupMethod(child);
     if (muiNotifyData(obj)->mnd_GlobalInfo)
     {
         DoMethod(child, MUIM_DisconnectParent);
@@ -2311,7 +2311,7 @@ IPTR Group__MUIM_Setup(struct IClass *cl, Object *obj,
             {
                 if (child == failed)
                     break;
-                DoMethod(child, MUIM_Cleanup);
+                DoCleanupMethod(child);
             }
             /* And undo our own (Area's) setup: a failed MUIM_Setup leaves
              * the object as it was. The group stayed marked as set up, so
@@ -2359,7 +2359,7 @@ IPTR Group__MUIM_Cleanup(struct IClass *cl, Object *obj, Msg msg)
             (IPTR) &VX(data)->wheel);
     }
     FOR_CHILD(&data->childlist, n, child)
-        DoMethodA(child, msg);
+        DoCleanupMethod(child);
     return DoSuperMethodA(cl, obj, msg);
 }
 

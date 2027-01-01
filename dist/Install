@@ -778,6 +778,9 @@
 (P_Library (tackon #package "Libs/muiscreen.library") "muiscreen.library")
 (P_Retire #libsdir "zunemaster.library")
 (P_MakeDir #zunedir)
+; programs keep files of their own in MUI's settings drawer (AmFTP)
+(P_MakeDir "ENVARC:MUI")
+(P_MakeDir "ENV:MUI")
 (foreach (tackon #package "Libs/OpenMUI") "#?.mui"
     (P_Put (tackon (tackon #package "Libs/OpenMUI") @each-name) #zunedir @each-name)
 )

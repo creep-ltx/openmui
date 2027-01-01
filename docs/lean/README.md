@@ -6131,12 +6131,21 @@ reading `MUIA_Virtgroup_TryFit`, `MUIA_Window_FancyDrawing` and `MUIA_Applicatio
 
 ## Against Zune68 Beta 7 (2027-01-01)
 
-Zune68's published archive was run and its names listed; its source was not read. No public MUI
+Zune68's published archive was run, its names listed and its source and change list read for features and
+fixes missing here; what was added was written for OpenMUI and checked against MUI 3.8, nothing was copied. No public MUI
 attribute or method in its library is missing here. What it had alone: Screenmodepanel.mui (here
 written against MUI 5, `tests/lean/hunt/smp.c`), causes from MUI_Error (`hunt/err.c`), and AROS's
 Graph.mcc (here written anew, `hunt/graph.c`: no floating point, drawn off screen, Reset works,
 source handles stay valid). Left out: LoginWindow, PrefsEditor and SystemPrefsWindow, parts of
 AROS's own system that no MUI program uses.
+
+His change list and 28 test programs, run on MUI 3.8 and here, showed five things missing: render info kept until
+`MUIM_Cleanup` has returned (`hunt/cleanup.c`; HTMLview releases pens there), the private vectors -132 to -150, -204, -210,
+-246 and -270 (`hunt/priv.c`) and slots down to -762, Floattext's hooks set without the subclass, the Tab order
+of objects that join an open window or are disabled while active, and the drawer `ENVARC:MUI`. All are in now and
+answer as MUI 3.8. Differences left: `MUIA_CycleChain` read from a Listview named in `MUIM_Window_SetCycleChain`
+(1, MUI 0), border arrows repeat every 60 ms (MUI about 100), and of the windows too tall for the
+screen one (16 lines) is 4 pixels wider, and from 22 lines on a window opens where MUI opens none.
 
 The settings program makes another class's page (.mcp) only when it is shown; Save, Use and Save As
 keep what it would have written. Measured (A1200 in FS-UAE, 19 classes): Save 904 -> 417 ms; with

@@ -12,6 +12,12 @@ What you will notice, newest first. Programmers find the details in
   a part is missing or the memory is full.
 - The settings program saves about twice as fast, and can save even if an
   add-on's settings page does not work.
+- The Tab key goes through a window in the right order also after a program has
+  added buttons or fields to it.
+- Programs that give their colours back late when a window closes do it
+  correctly now.
+- Programs that keep their own files in MUI's settings drawer find that drawer.
+- Hidden functions that programs by MUI's own authors use now work.
 
 ## 1.3b13 (2026-12-30, beta)
 

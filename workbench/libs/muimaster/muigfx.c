@@ -94,7 +94,7 @@ static void Gfx_DrawFrame(struct MUI_RenderInfo *mri __asm("a0"),
  * specs and missing files report 0x0 to 10000x10000 with an 8x8 default
  * (TearOffPanel sizes its handles from that), fixed-size images their
  * own size. */
-static struct MUIGfxImage *Gfx_GetImage(struct MUI_RenderInfo *mri __asm("a0"),
+struct MUIGfxImage *Gfx_GetImage(struct MUI_RenderInfo *mri __asm("a0"),
     STRPTR spec __asm("a1"), ULONG flags __asm("d0"))
 {
     static const struct MUI_MinMax scalable = {
@@ -128,7 +128,7 @@ static struct MUIGfxImage *Gfx_GetImage(struct MUI_RenderInfo *mri __asm("a0"),
     return image;
 }
 
-static void Gfx_ReleaseImage(struct MUIGfxImage *image __asm("a0"))
+void Gfx_ReleaseImage(struct MUIGfxImage *image __asm("a0"))
 {
     if (!image)
         return;

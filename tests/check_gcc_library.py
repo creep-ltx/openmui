@@ -52,9 +52,10 @@ def check(path):
         assert long(vectors + i * 4) == symbols[name], name
     # MUIP_GetVirtualRect follows the FD entries; Voyager calls LVO -240.
     assert long(vectors + len(expected) * 4) == symbols['_MUIP_GetVirtualRect']
-    # Then MUI 3.8's private slots down to LVO -306 (lib_NegSize 308):
-    # AmIRC calls -264 (the application list object), the rest return 0.
-    private = ['_MUI_PrivNone'] * 3 + ['_MUI_PrivApplist'] + ['_MUI_PrivNone'] * 7
+    # Then MUI's private slots down to MUI 5's LVO -762: AmIRC calls -264
+    # (the application list object), the unknown ones return 0.
+    private = (['_MUI_PrivMeets'] + ['_MUI_PrivNone'] * 2 + ['_MUI_PrivApplist', '_MUI_PrivYes']
+               + ['_MUI_PrivNone'] * 82)
     for i, name in enumerate(private):
         assert long(vectors + (len(expected) + 1 + i) * 4) == symbols[name], \
             'LVO -%d' % (6 * (len(expected) + 1 + i) + 6)

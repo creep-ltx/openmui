@@ -710,8 +710,18 @@ IPTR Floattext__OM_NEW(struct IClass *cl, Object *obj, struct opSet *msg)
 
     data = INST_DATA(cl, obj);
 
-    SetAttrs(obj, MUIA_List_ConstructHook, MUIV_List_ConstructHook_String,
-        MUIA_List_DestructHook, MUIV_List_DestructHook_String, TAG_DONE);
+    /* not through a subclass: its OM_NEW has not run yet (MUI 3.8) */
+    {
+        struct TagItem hooks[] =
+        {
+            { MUIA_List_ConstructHook, MUIV_List_ConstructHook_String },
+            { MUIA_List_DestructHook, MUIV_List_DestructHook_String },
+            { TAG_DONE, 0 }
+        };
+        struct opSet set = { OM_SET, hooks, NULL };
+
+        DoSuperMethodA(cl, obj, (Msg)&set);
+    }
 
     for (tags = msg->ops_AttrList; (tag = NextTagItem(&tags));)
     {

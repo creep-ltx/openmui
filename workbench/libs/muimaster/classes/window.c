@@ -1246,6 +1246,8 @@ struct MUI_WindowData
 #define MUIWF_NEEDSMOUSE        (1<<24) /* MUIA_Window_NeedsMouseObject */
 #define MUIWF_USELEFTSCROLLER   (1<<25) /* a vertical scroller in the left
                                          * border */
+#define MUIWF_CHAINSORT         (1<<26) /* an object joined the cycle
+                                         * chain while the window was open */
 #define MUIWF_SCROLLERS (MUIWF_USERIGHTSCROLLER | MUIWF_USEBOTTOMSCROLLER \
     | MUIWF_USELEFTSCROLLER)
 #define LEFTSCROLLER(data) ((data)->wd_Flags & MUIWF_USELEFTSCROLLER)
@@ -4055,6 +4057,8 @@ Basically, it will:
  * not filter hidden/disabled state. Return no status; keep all callback
  * targets alive.
  */
+static void ChainSort(struct MUI_WindowData *data);
+
 static void SetActiveObject(struct MUI_WindowData *data, Object *obj,
     IPTR newval)
 {
@@ -4080,8 +4084,10 @@ static void SetActiveObject(struct MUI_WindowData *data, Object *obj,
     {
         if ((IPTR) data->wd_ActiveObject != newval)
         {
-            /* a hidden active object steps as none (MUI 3.8) */
-            if (_flags(data->wd_ActiveObject) & MADF_CANDRAW)
+            /* a hidden or disabled active object steps as none (MUI 3.8) */
+            if (data->wd_Flags & MUIWF_CHAINSORT)
+                ChainSort(data);
+            if (ChainEligible(data->wd_ActiveObject))
                 old_active = ChainIndex(data, data->wd_ActiveObject);
             if ((data->wd_Flags & MUIWF_OBJECTGOACTIVESENT)
                 && (_flags(data->wd_ActiveObject) & MADF_SETUP))
@@ -4561,7 +4567,7 @@ IPTR Window__OM_DISPOSE(struct IClass *cl, Object *obj, Msg msg)
         WindowClose(cl, obj);
     if (root) {
         if (_flags(root) & MADF_CANDRAW) DoHideMethod(root);
-        if (_flags(root) & MADF_SETUP) DoMethod(root, MUIM_Cleanup);
+        if (_flags(root) & MADF_SETUP) DoCleanupMethod(root);
         MUI_DisposeObject(root);
         data->wd_RootObject = NULL;
     }
@@ -5291,7 +5297,7 @@ static __attribute__((noinline)) void WindowUnsetup(Object *obj,
     struct MUI_WindowData *data, LONG level)
 {
     if (level > 1)
-        DoMethod(data->wd_RootObject, MUIM_Cleanup);
+        DoCleanupMethod(data->wd_RootObject);
     if (level > 0)
         DoMethod(obj, MUIM_Window_Cleanup);
     CleanupWindowSetup(data);
@@ -5386,7 +5392,7 @@ static __attribute__((noinline)) ULONG WindowOpen(struct IClass *cl, Object *obj
         struct MUI_RenderInfo *mri = &data->wd_RenderInfo;
         Object *sg = NULL;
 
-        DoMethod(data->wd_RootObject, MUIM_Cleanup);
+        DoCleanupMethod(data->wd_RootObject);
         CloseRenderInfoFonts(mri);
         /* MUI 5 (its ChangeLog, 5.0-2018R1) first puts the contents into a
          * scrollable virtual group, for this window only, the stages being
@@ -5948,6 +5954,23 @@ static __attribute__((noinline)) Object *TreeNext(Object *root, Object *o)
     return NULL;
 }
 
+/* The cycle chain in the tree's order */
+static void ChainSort(struct MUI_WindowData *data)
+{
+    Object *root = data->wd_RootObject, *o;
+    LONG i, k = 0;
+
+    data->wd_Flags &= ~MUIWF_CHAINSORT;
+    for (o = root; o && k < data->wd_ChainCount; o = TreeNext(root, o))
+    {
+        if ((_flags(o) & MADF_CYCLECHAIN) && (i = ChainIndex(data, o)) >= k)
+        {
+            data->wd_Chain[i] = data->wd_Chain[k];
+            data->wd_Chain[k++] = o;
+        }
+    }
+}
+
 /* MUI 3.8's MUIM_Window_SetCycleChain (tests/lean/cyclechain.c): the
  * listed objects get MUIA_CycleChain, every other object of the window
  * loses it, and the chain is in the window's tree order (an object that
@@ -5957,20 +5980,14 @@ IPTR Window__MUIM_SetCycleChain(struct IClass *cl, Object *obj,
 {
     struct MUI_WindowData *data = INST_DATA(cl, obj);
     Object *root = data->wd_RootObject, *o, **l;
-    LONG i, k = 0;
-
     for (o = root; o; o = TreeNext(root, o))
     {
         for (l = msg->obj; *l && *l != o; l++)
             ;
         if (!*l != !(_flags(o) & MADF_CYCLECHAIN))
             set(o, MUIA_CycleChain, *l != NULL);
-        if ((i = ChainIndex(data, o)) >= k)
-        {
-            data->wd_Chain[i] = data->wd_Chain[k];
-            data->wd_Chain[k++] = o;
-        }
     }
+    ChainSort(data);
     return TRUE;
 }
 
@@ -5988,9 +6005,14 @@ IPTR Window__MUIM_AddControlCharHandler(struct IClass *cl, Object *obj,
 
     if (msg->ccnode->ehn_Events)
         Enqueue((struct List *)&data->wd_CCList, (struct Node *)msg->ccnode);
-    /* at the window's setup in tree order; later at the end */
+    /* at the window's setup in tree order; later at the end, and sorted
+     * when Tab next needs it */
     if ((muiAreaData(target)->mad_Flags & MADF_CYCLECHAIN) && ChainRoom(data))
+    {
         data->wd_Chain[data->wd_ChainCount++] = target;
+        if (data->wd_Flags & MUIWF_OPENED)
+            data->wd_Flags |= MUIWF_CHAINSORT;
+    }
     return TRUE;
 }
 
